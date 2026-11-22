@@ -34,7 +34,12 @@ console.log('Hạt giống 7 cho trận khác:', c.hash !== a.hash ? 'CÓ' : 'KH
 const room = new Sim({ ...DEFAULT_TUNING }, 5); room.diff = 'hard';
 room.setupRoom(['Xám', 'Đỏ', 'Rơm', 'Rừng', 'Tro'].map((n, i) => ({ name: n, short: n, tab: 0, weapon: WEAPONS[i % 2 ? 'axe' : 'sword'], human: false })));
 room.startMatch();
-let rt = 0; while (room.phase !== 'matchEnd' && rt < 60 * 60 * 15) { room.step(TICK); room.drain(); rt++; }
+let rt = 0, rhash = 0;
+while (room.phase !== 'matchEnd' && rt < 60 * 60 * 15) { room.step(TICK); rt++; for (const e of room.drain() as SimEvent[]) rhash = (Math.imul(rhash, 31) + e.k.length * 7 + rt) | 0; }
+for (const f of room.fighters) rhash = (Math.imul(rhash, 31) + Math.round(f.pos.x * 1000) + Math.round(f.pos.z * 1000) + f.wins) | 0;
 console.log('Phòng 5 người:', room.phase === 'matchEnd' ? 'xong trận' : 'KHÔNG xong', `(${(rt * TICK).toFixed(1)} giây, ${room.round} hiệp, ${room.fighters.map(f => `${f.short} ${f.wins}`).join(' · ')})`);
 if (room.phase !== 'matchEnd') process.exitCode = 1;
 console.log(`Thời gian chạy 4 trận: ${Date.now() - t0} ms`);
+// một dòng dấu vân tay để so tự động: đổi luật / số liệu thì dòng này đổi, chỉ đổi cấu trúc code thì phải giữ nguyên
+const fp = { s42: a.hash, s7: c.hash, room5: rhash, ticks: [a.ticks, c.ticks, rt] };
+if (process.argv.includes('--hash')) console.log('HASH ' + JSON.stringify(fp));

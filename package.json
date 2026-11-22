@@ -12,6 +12,7 @@
     "build": "npm run build -w client",
     "typecheck": "tsc -p shared && tsc -p server",
     "sim": "npm run sim -w server",
+    "sim:hash": "npm run sim -w server -- --hash",
     "server": "npm run dev -w server"
   }
 }
