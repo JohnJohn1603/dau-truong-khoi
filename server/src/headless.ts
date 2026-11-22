@@ -1,13 +1,13 @@
 // Chạy lõi chiến đấu trên Node.js, không có trình duyệt: một trận đánh tự do 3 người (người chơi đứng yên, 2 bot Khó).
 // Dùng để kiểm tra (1) lõi chạy được trên máy chủ, (2) cùng hạt giống thì kết quả giống hệt nhau (tất định).
-import { Sim, WEAPONS, TICK, DEFAULT_TUNING, type SimEvent } from '@dtk/shared';
+import { Sim, weaponById, TICK, DEFAULT_TUNING, type SimEvent } from '@dtk/shared';
 
 function runMatch(seed: number) {
   const sim = new Sim({ ...DEFAULT_TUNING }, seed);
   sim.diff = 'hard';
   sim.setRoster([
-    { name: 'Hiệp Sĩ Xám', short: 'Xám', tab: 0x4b5a78, weapon: WEAPONS.sword },
-    { name: 'Kiếm Sư Đỏ', short: 'Đỏ', tab: 0x8e2222, weapon: WEAPONS.axe },
+    { name: 'Hiệp Sĩ Xám', short: 'Xám', tab: 0x4b5a78, weapon: weaponById('sword') },
+    { name: 'Kiếm Sư Đỏ', short: 'Đỏ', tab: 0x8e2222, weapon: weaponById('axe') },
   ]);
   sim.startMatch();
   const counts: Record<string, number> = {};
@@ -32,7 +32,7 @@ console.log('Chạy lại hạt giống 42 cho cùng kết quả:', a.hash === b
 console.log('Hạt giống 7 cho trận khác:', c.hash !== a.hash ? 'CÓ' : 'KHÔNG', `(${c.seconds} giây, ${c.wins})`);
 // phòng 5 người qua mạng: máy chủ dựng bằng setupRoom (ở đây cả 5 đều là bot)
 const room = new Sim({ ...DEFAULT_TUNING }, 5); room.diff = 'hard';
-room.setupRoom(['Xám', 'Đỏ', 'Rơm', 'Rừng', 'Tro'].map((n, i) => ({ name: n, short: n, tab: 0, weapon: WEAPONS[i % 2 ? 'axe' : 'sword'], human: false })));
+room.setupRoom(['Xám', 'Đỏ', 'Rơm', 'Rừng', 'Tro'].map((n, i) => ({ name: n, short: n, tab: 0, weapon: weaponById(i % 2 ? 'axe' : 'sword'), human: false })));
 room.startMatch();
 let rt = 0, rhash = 0;
 while (room.phase !== 'matchEnd' && rt < 60 * 60 * 15) { room.step(TICK); rt++; for (const e of room.drain() as SimEvent[]) rhash = (Math.imul(rhash, 31) + e.k.length * 7 + rt) | 0; }

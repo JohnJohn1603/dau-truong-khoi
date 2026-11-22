@@ -4,7 +4,7 @@
 // và đòn trúng người chơi thật được xét muộn đúng chừng ấy để những thao tác đó kịp tính.
 import { createServer } from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
-import { Sim, WEAPONS, DEFAULT_TUNING, TICK, type Diff, type Fighter, type WeaponId } from '@dtk/shared';
+import { Sim, DEFAULT_TUNING, DEFAULT_WEAPON, TICK, WEAPON_LIST, makeRng, weaponById, type Diff, type Fighter, type WeaponId } from '@dtk/shared';
 import { FIELDS, type ClientMsg, type ServerMsg, type RosterWire } from './protocol.ts';
 
 const PORT = Number(process.env.PORT || 8787);
@@ -33,10 +33,13 @@ function lobby(r: Room) {
 
 function startRoom(r: Room) {
   if (r.sim) return;
-  const pickW = (): WeaponId => Math.random() < .5 ? 'sword' : 'axe';
-  const entries = r.clients.map((c, i) => ({ name: c.name, short: c.name.slice(0, 6), tab: HUMAN_TABS[i % HUMAN_TABS.length], weapon: WEAPONS[c.weapon], human: true }));
-  for (let i = 0; entries.length < ROOM_SIZE; i++) entries.push({ ...FFA_BOTS[i], weapon: WEAPONS[pickW()], human: false });
-  const sim = new Sim({ ...DEFAULT_TUNING }, (Math.random() * 2 ** 31) | 0);
+  const seed = (Math.random() * 2 ** 31) | 0;
+  // bot chọn vũ khí trong danh mục; dùng bộ ngẫu nhiên riêng để không làm lệch chuỗi ngẫu nhiên của trận
+  const pickRng = makeRng(seed ^ 0x5eed);
+  const pickW = () => WEAPON_LIST[Math.floor(pickRng.next() * WEAPON_LIST.length) % WEAPON_LIST.length];
+  const entries = r.clients.map((c, i) => ({ name: c.name, short: c.name.slice(0, 6), tab: HUMAN_TABS[i % HUMAN_TABS.length], weapon: weaponById(c.weapon), human: true }));
+  for (let i = 0; entries.length < ROOM_SIZE; i++) entries.push({ ...FFA_BOTS[i], weapon: pickW(), human: false });
+  const sim = new Sim({ ...DEFAULT_TUNING }, seed);
   sim.diff = r.diff;
   sim.setupRoom(entries);
   r.clients.forEach((c, i) => { c.fid = i; c.ack = 0; });
@@ -81,7 +84,7 @@ function onMsg(c: Client, m: ClientMsg) {
   switch (m.t) {
     case 'ping': send(c, { t: 'pong', ct: m.ct }); break;
     case 'create': {
-      leave(c); c.name = cleanName(m.name); c.weapon = m.weapon === 'axe' ? 'axe' : 'sword';
+      leave(c); c.name = cleanName(m.name); c.weapon = weaponById(m.weapon).id;
       const room: Room = { code: newCode(), clients: [c], host: c, diff: 'med', sim: null, loop: null, tick: 0 };
       rooms.set(room.code, room); c.room = room; lobby(room); console.log(`phòng ${room.code} mở bởi ${c.name}`); break;
     }
@@ -90,7 +93,7 @@ function onMsg(c: Client, m: ClientMsg) {
       if (!room) { send(c, { t: 'error', msg: 'Không có phòng nào với mã này.' }); break; }
       if (room.sim) { send(c, { t: 'error', msg: 'Phòng đang trong trận, chờ trận xong rồi vào lại.' }); break; }
       if (room.clients.length >= ROOM_SIZE) { send(c, { t: 'error', msg: `Phòng đã đủ ${ROOM_SIZE} người.` }); break; }
-      leave(c); c.name = cleanName(m.name); c.weapon = m.weapon === 'axe' ? 'axe' : 'sword'; room.clients.push(c); c.room = room; lobby(room); break;
+      leave(c); c.name = cleanName(m.name); c.weapon = weaponById(m.weapon).id; room.clients.push(c); c.room = room; lobby(room); break;
     }
     case 'start':
       if (r && r.host === c && !r.sim) { if (['easy', 'med', 'hard'].includes(m.diff)) r.diff = m.diff; startRoom(r); }
@@ -134,7 +137,7 @@ const http = createServer((req, res) => {
 });
 const wss = new WebSocketServer({ server: http, maxPayload: 4096 });
 wss.on('connection', ws => {
-  const c: Client = { ws, pid: nextPid++, name: 'Người chơi', weapon: 'sword', room: null, rtt: .08, fid: null, ack: 0 };
+  const c: Client = { ws, pid: nextPid++, name: 'Người chơi', weapon: DEFAULT_WEAPON, room: null, rtt: .08, fid: null, ack: 0 };
   ws.on('message', data => { let m: ClientMsg; try { m = JSON.parse(String(data)); } catch { return; } if (m && typeof m === 'object') onMsg(c, m); });
   ws.on('close', () => leave(c));
 });

@@ -57,9 +57,9 @@
         </div></div>
       <div class="row" style="gap:22px">
         <div class="opt"><span class="lbl">Vũ khí của bạn</span>
-          <div class="seg" data-key="pw"><button type="button" data-v="sword">Kiếm<small>Nhanh, đâm tốt</small></button><button type="button" data-v="axe">Rìu<small>Chậm, đập mạnh</small></button></div></div>
+          <div class="seg" data-key="pw" data-weapons="desc"></div></div>
         <div class="opt"><span class="lbl">Vũ khí của bot</span>
-          <div class="seg" data-key="bw"><button type="button" data-v="rand">Ngẫu nhiên</button><button type="button" data-v="sword">Kiếm</button><button type="button" data-v="axe">Rìu</button></div></div>
+          <div class="seg" data-key="bw" data-weapons="name"><button type="button" data-v="rand">Ngẫu nhiên</button></div></div>
       </div>
       <label class="chk"><input type="checkbox" id="optInd"> Hiện chỉ báo đòn của bot (cho người mới)</label>
       <div class="opt"><label class="lbl" for="testerName">Tên của bạn (ghi kèm kết quả gửi cho người làm game)</label><input class="txt" id="testerName" maxlength="32" placeholder="Ví dụ: Minh" autocomplete="nickname"></div>
@@ -125,7 +125,7 @@
         <div class="opt"><span class="lbl">Ra đòn</span>
           <div class="vacts"><button class="ghost" type="button" data-pv-act="slash">Chém</button><button class="ghost" type="button" data-pv-act="stab">Đâm</button><button class="ghost" type="button" data-pv-act="over">Đập</button><button class="ghost" type="button" data-pv-act="parry">Đỡ (giữ)</button><button class="ghost" type="button" data-pv-act="stun">Bị choáng</button><button class="ghost" type="button" data-pv-act="hit">Trúng đòn</button><button class="ghost" type="button" data-pv-act="die-slash">Chết do chém</button><button class="ghost" type="button" data-pv-act="die-stab">Chết do đâm</button><button class="ghost" type="button" data-pv-act="die-over">Chết do đập</button></div></div>
         <div class="opt"><span class="lbl">Vũ khí</span>
-          <div class="seg" data-pv-opt="w"><button type="button" data-v="sword">Kiếm</button><button type="button" data-v="axe">Rìu</button></div></div>
+          <div class="seg" data-pv-opt="w" data-weapons="name"></div></div>
         <div class="opt"><span class="lbl">Giáp</span>
           <div class="seg" data-pv-opt="skin"><button type="button" data-v="easy">Lính Gác Rơm</button><button type="button" data-v="med">Hiệp Sĩ Xám</button><button type="button" data-v="hard">Kiếm Sư Đỏ</button></div></div>
         <div class="opt"><span class="lbl">Tốc độ xem</span>

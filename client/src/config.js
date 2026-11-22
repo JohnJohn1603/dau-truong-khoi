@@ -1,5 +1,5 @@
 // Tiện ích, thông số chỉnh được, bảng vũ khí và cấu hình bot
-import { DEFAULT_TUNING } from '@dtk/shared';
+import { DEFAULT_TUNING, DEFAULT_WEAPON, WEAPONS, WEAPON_LIST } from '@dtk/shared';
 export const $=id=>document.getElementById(id);
 export const rand=(a,b)=>a+Math.random()*(b-a);
 export const rr=a=>rand(a[0],a[1]);
@@ -14,6 +14,13 @@ export const DEF={...DEFAULT_TUNING,ping:0,hitstop:70,sens:1,volume:.6};
 export const S=Object.assign({},DEF);
 export const CFG={gm:'duel',diff:'med',pw:'sword',bw:'rand',indicator:true,tType:'rand',tSpeed:'slow',name:''};
 try{const s=JSON.parse(localStorage.getItem('dtk-settings')||'{}');Object.assign(S,s.S||{});Object.assign(CFG,s.CFG||{});}catch(e){}
+// a saved weapon may have been removed from the catalog since: fall back instead of breaking the menu
+if(!Object.prototype.hasOwnProperty.call(WEAPONS,CFG.pw))CFG.pw=DEFAULT_WEAPON;
+if(CFG.bw!=='rand'&&!Object.prototype.hasOwnProperty.call(WEAPONS,CFG.bw))CFG.bw='rand';
+/** Fill every [data-weapons] selector with one button per weapon in the catalog ("desc" adds the short description). */
+export function fillWeaponButtons(root=document){root.querySelectorAll('[data-weapons]').forEach(seg=>{if(seg.dataset.filled)return;seg.dataset.filled='1';
+  for(const w of WEAPON_LIST){const b=document.createElement('button');b.type='button';b.dataset.v=w.id;b.textContent=w.name;
+    if(seg.dataset.weapons==='desc'){const s=document.createElement('small');s.textContent=w.desc;b.appendChild(s);}seg.appendChild(b);}});}
 export function save(){try{localStorage.setItem('dtk-settings',JSON.stringify({S,CFG}));}catch(e){}}
 
 /* ---------------- labels ---------------- */

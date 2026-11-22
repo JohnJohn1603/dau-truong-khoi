@@ -4,7 +4,7 @@ import { $, ATK_NAME, BOT_NAMES, CFG, S, TABARD, clamp, lerp } from './config.js
 import { SFX, initAudio } from './effects.js';
 import { K_WPN, POSE, buildKnight, buildWeapon, poseFor, updateKnight } from './models.js';
 import { MATS } from './world.js';
-import { WEAPONS } from '@dtk/shared';
+import { weaponById } from '@dtk/shared';
 /* ---------------- model viewer ----------------
    Own renderer + scene on a small canvas, so it never touches the arena or the match state.
    The knight here is driven by a tiny local state machine (idle → windup → release → recovery)
@@ -40,13 +40,13 @@ export function pvResize(){if(!PV.renderer)return;const st=$('vStage'),w=st.clie
 
 export function pvBuild(){
   if(PV.k){PV.scene.remove(PV.k.g);PV.k.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
-  const k=buildKnight(TABARD[PV.skin]);const wp=buildWeapon(PV.w);wp.w.scale.setScalar(K_WPN);k.pivot.add(wp.w);k.weapon=wp;
+  const k=buildKnight(TABARD[PV.skin]);const wp=buildWeapon(weaponById(PV.w).class);wp.w.scale.setScalar(K_WPN);k.pivot.add(wp.w);k.weapon=wp;
   PV.scene.add(k.g);PV.k=k;
-  PV.f={weapon:WEAPONS[PV.w],state:'idle',t:0,dur:0,atkType:null,atk:null,riposte:false,buffer:null,
+  PV.f={weapon:weaponById(PV.w),state:'idle',t:0,dur:0,atkType:null,atk:null,riposte:false,buffer:null,
     pose:Object.assign({},POSE.idle),walk:0,vel:new THREE.Vector3(),flash:0};
   // settle into the idle stance before the first frame is shown
   for(let i=0;i<30;i++)updateKnight(k,PV.f,poseFor(PV.f,.033),.033);
-  $('vName').textContent=BOT_NAMES[PV.skin];$('vWpn').textContent=WEAPONS[PV.w].name;pvLabel();
+  $('vName').textContent=BOT_NAMES[PV.skin];$('vWpn').textContent=weaponById(PV.w).name;pvLabel();
 }
 
 /* ---- tiny combat state machine (no opponent, no stamina) ---- */
@@ -63,7 +63,7 @@ export function pvHit(){initAudio();PV.idleT=0;PV.f.flash=1;SFX.hit();}
 export function pvDie(type){initAudio();PV.idleT=0;PV.f.buffer=null;PV.f.flash=1;PV.f.deadT=0;PV.f.killType=type;SFX.boom();pvSet('dead',2.6);}
 export function pvStep(dt){const f=PV.f;f.t+=dt;f.flash=Math.max(0,f.flash-dt*4);
   if(f.state==='dead'){f.deadT+=dt;if(f.t>=f.dur){f.deadT=0;pvSet('idle');}return;}
-  if(f.state==='windup'&&f.t>=f.dur){pvSet('release',f.atk.rel/S.atkSpeed);SFX.whoosh(f.atkType==='over'||f.weapon.id==='axe',false);}
+  if(f.state==='windup'&&f.t>=f.dur){pvSet('release',f.atk.rel/S.atkSpeed);SFX.whoosh(f.atkType==='over'||f.weapon.heavy,false);}
   else if(f.state==='release'&&f.t>=f.dur)pvSet('recovery',f.atk.rec/S.atkSpeed);
   else if((f.state==='recovery'||f.state==='stun')&&f.t>=f.dur){pvSet('idle');if(f.buffer){const b=f.buffer;f.buffer=null;pvAttack(b);}}
   if(f.state!=='idle'&&f.state!=='parry'&&f.dur>0)$('vBar').style.transform=`scaleX(${clamp(f.t/f.dur,0,1)})`;
@@ -125,7 +125,7 @@ export function pvBindInput(cv){
 export function pvSyncOpts(){document.querySelectorAll('[data-pv-opt]').forEach(s=>s._sync&&s._sync());$('vAuto').checked=PV.auto;}
 
 export function pvOpen(){
-  PV.w=CFG.bw==='axe'?'axe':'sword';PV.skin=CFG.diff;
+  PV.w=weaponById(CFG.bw).id;PV.skin=CFG.diff;
   $('menu').hidden=true;$('viewScr').hidden=false;
   pvInit();pvResize();pvBuild();pvSyncOpts();
   PV.open=true;PV.last=performance.now();PV.idleT=0;cancelAnimationFrame(PV.raf);PV.raf=requestAnimationFrame(pvFrame);

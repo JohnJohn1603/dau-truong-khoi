@@ -2,7 +2,7 @@
 // và luồng hiệp. Chạy theo bước cố định, không biết gì về hiển thị: mọi thứ cần vẽ hay phát âm thanh
 // được báo ra ngoài bằng sự kiện (sim.events). Client và máy chủ chạy cùng đoạn code này.
 import {
-  AtkType, Attack, BOT_CFG, COUNTDOWN_S, DEFAULT_TUNING, Diff, DODGE_T, ROUND_END_S, Tuning, TURN_CAP, WEAPONS, Weapon, WINS_TO_WIN,
+  AtkType, Attack, BOT_CFG, COUNTDOWN_S, DEFAULT_TUNING, DEFAULT_WEAPON, Diff, DODGE_T, ROUND_END_S, Tuning, TURN_CAP, Weapon, weaponById, WINS_TO_WIN,
 } from './data.ts';
 import { collideArena } from './arena.ts';
 import { Brain, makeBrain } from './ai.ts';
@@ -67,7 +67,7 @@ export function makeFighter(id: number, isBot: boolean): Fighter {
     id, isBot, name: isBot ? 'Bot' : 'Bạn', short: isBot ? 'Bot' : 'Bạn', tab: 0x4b5a78,
     pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, yaw: 0, radius: .42,
     hp: 100, st: 100, wins: 0, state: 'idle', t: 0, dur: 0,
-    weapon: WEAPONS.sword, atk: null, atkType: null, atkStart: 0,
+    weapon: weaponById(DEFAULT_WEAPON), atk: null, atkType: null, atkStart: 0,
     riposte: false, morphed: false, hitDone: false, hitSet: [],
     parryStart: -9, perfectOK: true, lastParryRelease: -9, riposteUntil: 0,
     lastSpend: -9, buffer: null, lastDodge: -9, dodgeReady: 0, dodgeSide: 0,
@@ -113,7 +113,7 @@ export class Sim {
     this.player = makeFighter(0, false);
     this.bots = [makeFighter(1, true)];
     this.fighters = [this.player, ...this.bots];
-    this.setRoster([{ name: 'Bot', short: 'Bot', tab: 0x4b5a78, weapon: WEAPONS.sword }]);
+    this.setRoster([{ name: 'Bot', short: 'Bot', tab: 0x4b5a78, weapon: weaponById(DEFAULT_WEAPON) }]);
   }
 
   emit(e: SimEvent) { this.events.push(e); }
@@ -329,7 +329,7 @@ export class Sim {
     f.t += dt; f.flash = Math.max(0, f.flash - dt * 4);
     switch (f.state) {
       case 'windup':
-        if (f.t >= f.dur) { this.setState(f, 'release', f.atk!.rel / this.tune.atkSpeed); this.emit({ k: 'release', f: f.id, heavy: f.atkType === 'over' || f.weapon.id === 'axe' }); }
+        if (f.t >= f.dur) { this.setState(f, 'release', f.atk!.rel / this.tune.atkSpeed); this.emit({ k: 'release', f: f.id, heavy: f.atkType === 'over' || f.weapon.heavy }); }
         break;
       case 'release': {
         const p0 = clamp((f.t - dt) / f.dur, 0, 1), p1 = clamp(f.t / f.dur, 0, 1);

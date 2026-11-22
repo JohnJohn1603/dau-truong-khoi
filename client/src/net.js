@@ -10,7 +10,7 @@ import { resetStats, toMenu } from './match.js';
 import { requestLock, readMove } from './input.js';
 import { canvas } from './world.js';
 import { testerName } from './results.js';
-import { WEAPONS, BOT_CFG } from '@dtk/shared';
+import { weaponById, BOT_CFG } from '@dtk/shared';
 
 export const INTERP = .1;
 const FIELDS = ['id', 'x', 'z', 'vx', 'vz', 'yaw', 'hp', 'st', 'state', 't', 'dur', 'atkType', 'riposte', 'morphed', 'flash', 'deadT', 'killType', 'wins', 'dodgeSide', 'walk'];
@@ -110,7 +110,7 @@ function onStart(m) {
   initAudio(); resetStats(); G.score = { p: 0, b: 0 }; G.mode = 'net';
   net.you = m.you; net.seq = 0; net.ack = 0; net.lastSnap = null; net.inTick = 0;
   sim.diff = net.diff; sim.noDamage = false;
-  sim.setupView(m.roster.map(r => ({ id: r.id, name: r.name, short: r.short, tab: r.tab, weapon: WEAPONS[r.weapon] })), m.you);
+  sim.setupView(m.roster.map(r => ({ id: r.id, name: r.name, short: r.short, tab: r.tab, weapon: weaponById(r.weapon) })), m.you);
   syncCore();
   for (const b of bots) { b.hist = []; b.ghost = null; b.pose = null; }
   player.pose = null; player.name = 'Bạn'; player.short = 'Bạn';

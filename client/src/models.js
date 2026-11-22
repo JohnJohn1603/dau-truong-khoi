@@ -4,6 +4,7 @@ import { CFG, TABARD, clamp, easeOut, lerp, rand } from './config.js';
 import { bots, player } from './core.js';
 import { fill, hex2rgb, mkTex, px, scene, srand, vmScene } from './world.js';
 /* ---------------- weapons & knights ---------------- */
+// kind = weapon.class: which built-in voxel weapon to draw (imported weapon models come later)
 export function buildWeapon(kind){
   const w=new THREE.Group();const spin=new THREE.Group();w.add(spin);
   const M=c=>new THREE.MeshLambertMaterial({color:c});
@@ -288,7 +289,7 @@ export let knight=null,knights=[];
 export function setupKnight(){
   for(const k of knights)scene.remove(k.g);knights=[];
   for(const b of bots){const k=buildKnight(b.tab||TABARD[CFG.diff]);
-    const wp=buildWeapon(b.weapon.id);wp.w.scale.setScalar(K_WPN);k.pivot.add(wp.w);k.weapon=wp;scene.add(k.g);knights.push(k);}
+    const wp=buildWeapon(b.weapon.class);wp.w.scale.setScalar(K_WPN);k.pivot.add(wp.w);k.weapon=wp;scene.add(k.g);knights.push(k);}
   knight=knights[0]||null;
 }
 export let vm=null;export const vmRoot=new THREE.Group();vmScene.add(vmRoot);
@@ -298,7 +299,7 @@ export const VM_SH=[new THREE.Vector3(K_DIM.shX,K_DIM.torsoY+K_DIM.shY-EYE_H,-SH
 export const VM_POLE=[new THREE.Vector3(.7,-.7,.1),new THREE.Vector3(-.7,-.7,.1)],_vg=new THREE.Vector3(),_ve=new THREE.Euler(0,0,0,'YXZ');
 export function setupViewmodel(){
   if(vm)for(const o of vm.parts)vmRoot.remove(o);
-  const pivot=new THREE.Group();pivot.rotation.order='YXZ';const wp=buildWeapon(player.weapon.id);wp.w.scale.setScalar(VM_WPN);pivot.add(wp.w);
+  const pivot=new THREE.Group();pivot.rotation.order='YXZ';const wp=buildWeapon(player.weapon.class);wp.w.scale.setScalar(VM_WPN);pivot.add(wp.w);
   const {M}=knightMats(PLAYER_TAB);const arms=[buildArm(M,vmRoot,1),buildArm(M,vmRoot,-1)];
   // upper arms sit right at the camera: only forearms and gauntlets are drawn, slimmed so they don't wall off the view
   for(const a of arms){a.up.visible=false;a.w=.6;a.hw=.8;}

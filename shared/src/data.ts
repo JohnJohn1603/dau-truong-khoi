@@ -3,7 +3,10 @@
 
 export type AtkType = 'slash' | 'stab' | 'over';
 export type Diff = 'easy' | 'med' | 'hard';
-export type WeaponId = 'sword' | 'axe';
+/** Id vũ khí: chuỗi bất kỳ có trong danh mục WEAPONS (kiếm, rìu là hai mục dựng sẵn). */
+export type WeaponId = string;
+/** Nhóm tư thế cầm ở client (hình vũ khí voxel dựng sẵn, cách cầm hai tay). Không ảnh hưởng luật. */
+export type WeaponClass = 'sword' | 'axe';
 
 export interface Attack {
   wind: number;   // giây vào đòn
@@ -18,6 +21,10 @@ export interface Attack {
 export interface Weapon {
   id: WeaponId;
   name: string;
+  desc: string;      // mô tả ngắn hiện dưới nút chọn
+  class: WeaponClass;
+  heavy: boolean;    // tiếng vung nặng cho mọi đòn (không chỉ đòn đập)
+  order: number;     // thứ tự hiển thị
   blockCost: number; // hệ số thể lực mất khi cầm vũ khí này đỡ
   drainMul: number;  // hệ số thể lực vũ khí này rút của người đỡ
   slash: Attack;
@@ -27,18 +34,26 @@ export interface Weapon {
 
 export const WEAPONS: Record<WeaponId, Weapon> = {
   sword: {
-    id: 'sword', name: 'Kiếm', blockCost: 1.0, drainMul: 1.0,
+    id: 'sword', name: 'Kiếm', desc: 'Nhanh, đâm tốt', class: 'sword', heavy: false, order: 10, blockCost: 1.0, drainMul: 1.0,
     slash: { wind: .49, rel: .22, rec: .32, dmg: 28, range: 2.35, arc: 110, cost: 12 },
     stab: { wind: .50, rel: .14, rec: .38, dmg: 33, range: 2.75, arc: 14, cost: 10 },
     over: { wind: .63, rel: .20, rec: .45, dmg: 40, range: 2.3, arc: 30, cost: 16, stun: .45 },
   },
   axe: {
-    id: 'axe', name: 'Rìu', blockCost: 1.15, drainMul: 1.3,
+    id: 'axe', name: 'Rìu', desc: 'Chậm, đập mạnh', class: 'axe', heavy: true, order: 20, blockCost: 1.15, drainMul: 1.3,
     slash: { wind: .57, rel: .26, rec: .40, dmg: 34, range: 2.25, arc: 100, cost: 15 },
     stab: { wind: .54, rel: .16, rec: .42, dmg: 24, range: 2.3, arc: 14, cost: 11 },
     over: { wind: .73, rel: .22, rec: .52, dmg: 52, range: 2.25, arc: 28, cost: 20, stun: .6 },
   },
 };
+
+export const DEFAULT_WEAPON: WeaponId = 'sword';
+/** Danh mục theo thứ tự hiển thị. */
+export const WEAPON_LIST: Weapon[] = Object.values(WEAPONS).sort((a, b) => a.order - b.order);
+/** Vũ khí theo id; id lạ, rỗng hoặc đã bị xoá khỏi danh mục thì trả về vũ khí mặc định. */
+export function weaponById(id: unknown): Weapon {
+  return (typeof id === 'string' && Object.prototype.hasOwnProperty.call(WEAPONS, id)) ? WEAPONS[id] : WEAPONS[DEFAULT_WEAPON];
+}
 
 /** Phần của pha ra đòn mà lưỡi thường chạm người đứng giữa (dùng để bot dự đoán lúc chạm). */
 export const IMPACT_P: Record<AtkType, number> = { slash: .5, stab: .35, over: .6 };

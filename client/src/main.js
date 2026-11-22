@@ -9,7 +9,7 @@ import { EYE_H, knights, poseFor, setupKnight, setupViewmodel, updateKnight, upd
 import { setResDocs } from './results.js';
 import { G } from './state.js';
 import { camera, renderer, scene, sky, torches, vmScene } from './world.js';
-import { TICK, TURN_CAP, WEAPONS } from '@dtk/shared';
+import { TICK, TURN_CAP, weaponById } from '@dtk/shared';
 /* ---------------- render loop ---------------- */
 export let last=performance.now(),fpsAcc=0,fpsN=0,fpsT=0;
 // The sim runs in fixed steps of 1/60 s (the same rule the game server will run); rendering uses whatever time passed.
@@ -86,7 +86,7 @@ export function step(t){
 }
 
 // start on the menu with one knight turning slowly in the middle of the arena
-setRoster(1);bot.weapon=WEAPONS[CFG.bw==='axe'?'axe':'sword'];sim.resetFighter(bot,0,0,Math.PI);setupKnight();setupViewmodel();
+setRoster(1);bot.weapon=weaponById(CFG.bw);sim.resetFighter(bot,0,0,Math.PI);setupKnight();setupViewmodel();
 requestAnimationFrame(frame);
 
 // debug hook for automated checks: advance the simulation by n fixed steps

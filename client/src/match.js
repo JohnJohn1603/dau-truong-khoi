@@ -10,12 +10,12 @@ import { openNet, netLeaveMatch, net } from './net.js';
 import { endTraining, startTraining } from './training.js';
 import { mountTune } from './ui.js';
 import { canvas } from './world.js';
-import { BOT_CFG, WEAPONS } from '@dtk/shared';
+import { BOT_CFG, WEAPON_LIST, weaponById } from '@dtk/shared';
 // Đếm ngược, hiệp và thắng thua do lõi chiến đấu quyết định; ở đây chỉ phản ứng với sự kiện của nó.
 /* ---------------- match flow ---------------- */
 export const resetStats=()=>{G.stats={swings:0,hits:0,dmg:0,perfect:0,counters:0,blocks:0,broken:0,taken:0,feintBaits:0,morphs:0,morphBaits:0,
   botPerfect:0,botCounters:0,botMorphs:0,dodges:0,dodgeAvoids:0,botDodges:0,botDodgeAvoids:0,kills:0};};
-export const pickW=()=>WEAPONS[CFG.bw==='rand'?(Math.random()<.5?'sword':'axe'):CFG.bw];
+export const pickW=()=>CFG.bw==='rand'?WEAPON_LIST[Math.floor(Math.random()*WEAPON_LIST.length)]:weaponById(CFG.bw);
 // who is in the arena: one bot for a duel or training, two for a three-way free-for-all
 export function setRoster(n){
   const ffa=n>1;
@@ -33,7 +33,7 @@ export function enterArena(){
 export function startMatch(){
   initAudio();resetStats();G.score={p:0,b:0};G.mode='match';
   sim.diff=CFG.diff;sim.noDamage=false;setRoster(CFG.gm==='ffa3'?2:1);
-  player.weapon=WEAPONS[CFG.pw];
+  player.weapon=weaponById(CFG.pw);
   setupKnight();setupViewmodel();
   $('botName').textContent=bots.length>1?'Đánh tự do · 3 người':BOT_NAMES[CFG.diff]+' · '+bot.weapon.name;$('botDiff').textContent=BOT_CFG[CFG.diff].name;$('wpnName').textContent=player.weapon.name;
   $('trainHud').hidden=true;$('bBars').hidden=false;$('quitBtn').textContent='Về menu';
@@ -73,12 +73,12 @@ export function showEnd(entry,isMatch){
 export function pause(){if(!inMatch())return;G.paused=true;$('pause').hidden=false;mountTune('tuneHostPause');clearInput();parryRelease(player);}
 export function resume(){G.paused=false;$('pause').hidden=true;if(!pointerFree())requestLock();canvas.focus();}
 export function toMenu(){
-  G.paused=false;setPhase('attract');G.mode='match';sim.noDamage=false;setRoster(1);bot.weapon=WEAPONS[CFG.bw==='axe'?'axe':'sword'];
+  G.paused=false;setPhase('attract');G.mode='match';sim.noDamage=false;setRoster(1);bot.weapon=weaponById(CFG.bw);
   $('pause').hidden=true;$('endScr').hidden=true;$('trainScr').hidden=true;$('resScr').hidden=true;$('hud').hidden=true;$('menu').hidden=false;
   mountTune('tuneHostMenu');if(document.pointerLockElement)document.exitPointerLock();sim.resetFighter(bot,0,0,Math.PI);setupKnight();
 }
 $('startBtn').onclick=startMatch;$('menuBtn').onclick=toMenu;$('resumeBtn').onclick=resume;
-$('againBtn').onclick=()=>{$('menuBtn').hidden=false;if(endIsNet){endIsNet=false;setPhase('attract');setRoster(1);bot.weapon=WEAPONS[CFG.bw==='axe'?'axe':'sword'];sim.resetFighter(bot,0,0,Math.PI);setupKnight();openNet();}else if(endIsMatch)startMatch();else startTraining();};
+$('againBtn').onclick=()=>{$('menuBtn').hidden=false;if(endIsNet){endIsNet=false;setPhase('attract');setRoster(1);bot.weapon=weaponById(CFG.bw);sim.resetFighter(bot,0,0,Math.PI);setupKnight();openNet();}else if(endIsMatch)startMatch();else startTraining();};
 $('quitBtn').onclick=()=>{if(G.mode==='training')endTraining();else{if(G.mode==='net')netLeaveMatch();toMenu();}};
 $('trainBtn').onclick=()=>{$('menu').hidden=true;$('trainScr').hidden=false;};
 $('trainBack').onclick=()=>{$('trainScr').hidden=true;$('menu').hidden=false;};
