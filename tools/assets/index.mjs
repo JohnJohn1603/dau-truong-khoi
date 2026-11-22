@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { loadContent } from './check.mjs';
 import { buildShared, buildClient } from './gen.mjs';
-import { packWeapon, BUILTIN_GRIP_L } from './glb.mjs';
+import { packGlb, BUILTIN_GRIP_L } from './glb.mjs';
 import { selftest } from './selftest.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -25,7 +25,7 @@ export async function run({ contentDir, outRoot = null, mode = 'write' }) {
     rep.error('REF', DEFAULT_CHARACTER, '', `thiếu nhân vật mặc định "${DEFAULT_CHARACTER}"`, 'dùng khi id nhân vật không hợp lệ');
   rep.weaponCount = weapons.length; rep.characterCount = characters.length;
   if (rep.errors.length || !outRoot) return rep;
-  const client = await buildClient(weapons, packWeapon, BUILTIN_GRIP_L, characters);
+  const client = await buildClient(weapons, packGlb, BUILTIN_GRIP_L, characters);
   const outputs = [
     { rel: 'shared/src/content.gen.ts', bytes: Buffer.from(buildShared(weapons, characters)) },
     { rel: 'client/src/content.gen.js', bytes: Buffer.from(client.js) },

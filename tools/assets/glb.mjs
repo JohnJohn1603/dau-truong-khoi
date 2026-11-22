@@ -81,10 +81,10 @@ export async function inspectGlb(file) {
 }
 
 /** GLB gọn để phát hành: bỏ animation, skin, camera (vũ khí không cần), ghi nhị phân. */
-export async function packWeapon(doc) {
+export async function packGlb(doc, { keepSkin = false } = {}) {
   const root = doc.getRoot();
   for (const a of root.listAnimations()) a.dispose();
-  for (const s of root.listSkins()) s.dispose();
+  if (!keepSkin) for (const s of root.listSkins()) s.dispose();
   for (const c of root.listCameras()) c.dispose();
   return io.writeBinary(doc);
 }

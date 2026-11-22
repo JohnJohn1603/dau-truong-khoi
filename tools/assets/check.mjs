@@ -1,7 +1,8 @@
 // Đọc và kiểm tra content/. Model GLB đọc bằng @gltf-transform/core (glb.mjs).
 // Mỗi lỗi: { code, level: 'error' | 'warn', asset, file, msg, hint }.
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { BUILTIN_LENGTH, WEAPON_BUDGET, inspectGlb, v3, weaponMatrix } from './glb.mjs';
 import { inspectCharacter } from './character.mjs';
 
@@ -11,6 +12,8 @@ export const BUILTIN_WEAPONS = ['sword', 'axe'];         // hình vũ khí voxel
 export const BUILTIN_SKINS = ['grey', 'red', 'straw'];   // bộ giáp của hiệp sĩ voxel dựng sẵn (client/src/rig/builtin-knight.js)
 const ATK_SLOTS = ['slash', 'stab', 'over'];
 const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const PRESET_DIR = join(dirname(fileURLToPath(import.meta.url)), 'presets');
+const PRESETS = () => readdirSync(PRESET_DIR).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort();
 
 // Khoảng hợp lệ cho số gameplay. Ngoài khoảng là lỗi: thường là gõ nhầm đơn vị (ms thay vì giây, cm thay vì m).
 const ATTACK_RANGES = {
@@ -139,7 +142,7 @@ async function checkWeaponGlb(rep, id, dir, m) {
 }
 
 function checkCharacterManifest(rep, id, file, m) {
-  unknownKeys(rep, id, file, m, ['id', 'kind', 'version', 'name', 'order', 'builtin', 'skin', 'file', 'rig', 'scale', 'facing', 'parts', 'eye', 'tint', 'artifact', 'source'], 'manifest');
+  unknownKeys(rep, id, file, m, ['id', 'kind', 'version', 'name', 'order', 'builtin', 'skin', 'file', 'rig', 'preset', 'scale', 'facing', 'parts', 'eye', 'tint', 'artifact', 'source'], 'manifest');
   if (m.id !== id) rep.error('REF', id, file, `manifest.id = "${m.id}" khác tên thư mục "${id}"`, 'đặt id trùng tên thư mục');
   if (m.kind !== 'character') rep.error('FORMAT', id, file, `kind phải là "character", đang là ${JSON.stringify(m.kind)}`);
   if (!Number.isInteger(m.version) || m.version < 1) rep.error('FORMAT', id, file, 'version phải là số nguyên ≥ 1', 'tăng version mỗi khi đổi nội dung');
@@ -157,8 +160,15 @@ async function checkCharacterGlb(rep, id, dir, m) {
   const file = join(dir, m.file);
   if (!/^[a-z0-9-]+\.glb$/.test(m.file)) { rep.error('FORMAT', id, file, `"file" phải là tên file .glb trong cùng thư mục, đang là "${m.file}"`, 'FBX / OBJ chuyển sang GLB bằng Blender'); return null; }
   if (!existsSync(file)) { rep.error('FORMAT', id, file, 'không thấy file model'); return null; }
-  if (m.rig !== 'rigid') { rep.error('FORMAT', id, file, m.rig === 'skinned' ? 'nhân vật da bọc xương (skinned) chưa hỗ trợ' : '"rig" phải là "rigid" (mỗi bộ phận là một mesh gắn vào một nút)', m.rig === 'skinned' ? 'đang làm ở giai đoạn 5b' : ''); return null; }
+  if (m.rig !== 'rigid' && m.rig !== 'skinned') { rep.error('FORMAT', id, file, '"rig" phải là "rigid" (mỗi bộ phận là một mesh gắn vào một nút) hoặc "skinned" (một lưới bọc quanh khung xương)'); return null; }
   if (m.tint !== undefined && typeof m.tint !== 'string') rep.error('FORMAT', id, file, '"tint" là tên vật liệu sẽ đổi theo màu áo của người đấu');
+  // bảng xương mẫu (tools/assets/presets/<tên>.json) điền sẵn "parts"; "parts" trong manifest ghi đè từng vai trò
+  if (m.preset !== undefined) {
+    const pf = join(PRESET_DIR, `${m.preset}.json`);
+    if (typeof m.preset !== 'string' || !/^[a-z0-9-]+$/.test(m.preset) || !existsSync(pf)) { rep.error('BONE_MAP', id, file, `bảng xương mẫu "${m.preset}" không có`, `có sẵn: ${PRESETS().join(', ')}`); return null; }
+    const { _note, ...preset } = JSON.parse(readFileSync(pf, 'utf8'));
+    m = { ...m, parts: { ...preset, ...(m.parts || {}) } };
+  }
   return inspectCharacter(rep, id, file, m);
 }
 

@@ -1,4 +1,6 @@
-// Nhân vật GLB kiểu khối cứng (rigid): mỗi bộ phận là một mesh gắn vào một nút (khớp) trong model.
+// Nhân vật GLB, hai kiểu:
+//  - khối cứng (rigid): mỗi bộ phận là một mesh gắn vào một nút (khớp) trong model;
+//  - da bọc xương (skinned): một lưới bọc quanh khung xương; "bộ phận" là xương, đỉnh thuộc về xương có trọng số lớn nhất.
 // Đọc vị trí khớp ở tư thế gốc, đưa model về khung của game (nhìn về -Z, chân chạm y = 0, cao chuẩn), rồi tính số đo rig
 // (cùng dạng với hiệp sĩ dựng sẵn: client/src/rig/builtin-knight.js) và hộp va chạm đầu / thân / chân.
 import { inspectGlb, v3 } from './glb.mjs';
@@ -11,7 +13,37 @@ export const PART_ROLES = {
   upperarm_L: 'bắp tay trái', lowerarm_L: 'cẳng tay trái', hand_L: 'bàn tay trái',
   upperleg_R: 'đùi phải', lowerleg_R: 'ống chân phải', upperleg_L: 'đùi trái', lowerleg_L: 'ống chân trái',
 };
-export const CHARACTER_BUDGET = { tris: [3000, 5000], draws: [14, 24], materials: [4, 6], tex: [256, 1024], bytes: [300e3, 600e3] };
+export const CHARACTER_BUDGET = { tris: [3000, 5000], draws: [14, 24], materials: [4, 6], tex: [256, 1024], bytes: [300e3, 600e3], bones: [70, 120] };
+
+/** Đỉnh của lưới skinned ở tư thế gốc (toạ độ thế giới của file): khung bao toàn bộ và khung bao theo từng xương
+ *  (mỗi đỉnh tính cho xương có trọng số lớn nhất). */
+function skinnedBounds(root) {
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity], per = new Map();
+  for (const node of root.listNodes()) {
+    const mesh = node.getMesh(), skin = node.getSkin(); if (!mesh || !skin) continue;
+    const joints = skin.listJoints(), ibm = skin.getInverseBindMatrices();
+    const M = joints.map((j, i) => mul4(j.getWorldMatrix(), ibm ? ibm.getElement(i, []) : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
+    for (const prim of mesh.listPrimitives()) {
+      const pos = prim.getAttribute('POSITION'), jn = prim.getAttribute('JOINTS_0'), wt = prim.getAttribute('WEIGHTS_0');
+      if (!pos || !jn || !wt) continue;
+      const p = [], j = [], w = [];
+      for (let i = 0; i < pos.getCount(); i++) {
+        pos.getElement(i, p); jn.getElement(i, j); wt.getElement(i, w);
+        const sum = w[0] + w[1] + w[2] + w[3] || 1, q = [0, 0, 0];
+        let best = 0;
+        for (let k = 0; k < 4; k++) {
+          if (!w[k]) continue;
+          const r = apply4(M[j[k]], p); for (let c = 0; c < 3; c++) q[c] += r[c] * w[k] / sum;
+          if (w[k] > w[best]) best = k;
+        }
+        for (let c = 0; c < 3; c++) { min[c] = Math.min(min[c], q[c]); max[c] = Math.max(max[c], q[c]); }
+        const jt = joints[j[best]]; if (!per.has(jt)) per.set(jt, { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity], n: 0 });
+        const b = per.get(jt); b.n++; for (let c = 0; c < 3; c++) { b.min[c] = Math.min(b.min[c], q[c]); b.max[c] = Math.max(b.max[c], q[c]); }
+      }
+    }
+  }
+  return { min, max, per };
+}
 
 const apply4 = (m, p) => [0, 1, 2].map(r => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]);
 function mul4(a, b) { const o = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; }
@@ -28,10 +60,19 @@ export async function inspectCharacter(rep, id, file, m) {
   const unknownRole = Object.keys(m.parts).filter(r => !PART_ROLES[r]);
   if (missing.length) rep.error('BONE_MAP', id, file, `thiếu vai trò: ${missing.map(r => `${r} (${PART_ROLES[r]})`).join(', ')}`);
   if (unknownRole.length) rep.error('BONE_MAP', id, file, `vai trò lạ: ${unknownRole.join(', ')}`, `các vai trò: ${Object.keys(PART_ROLES).join(', ')}`);
-  if (notFound.length) rep.error('BONE_MAP', id, file, `không có nút tên ${notFound.map(([, n]) => `"${n}"`).join(', ')} trong model`, `các nút có trong file: ${[...byName.keys()].filter(Boolean).join(', ')}`);
+  const skinned = m.rig === 'skinned', skins = root.listSkins();
+  const jointNames = skins.length ? skins[0].listJoints().map(j => j.getName()) : [];
+  if (notFound.length) rep.error('BONE_MAP', id, file, `không có ${skinned ? 'xương' : 'nút'} tên ${notFound.map(([, n]) => `"${n}"`).join(', ')} trong model`, skinned && jointNames.length ? `các xương có trong file: ${jointNames.join(', ')}` : `các nút có trong file: ${[...byName.keys()].filter(Boolean).join(', ')}`);
   if (missing.length || notFound.length || unknownRole.length) return null;
   if (m.facing !== '+Z' && m.facing !== '-Z') { rep.error('FORMAT', id, file, '"facing" phải là "+Z" hoặc "-Z" (hướng mặt nhân vật trong file)', 'model xuất từ Blender theo chuẩn glTF thường nhìn về +Z'); return null; }
-  if (g.skins) rep.warn('FORMAT', id, file, 'model có khung xương (skin) nhưng đang nhập kiểu khối cứng: skin bị bỏ qua');
+  if (!skinned && g.skins) rep.warn('FORMAT', id, file, 'model có khung xương (skin) nhưng đang nhập kiểu khối cứng: skin bị bỏ qua', 'đổi "rig" thành "skinned" nếu lưới bọc quanh xương');
+  if (skinned) {
+    if (!skins.length) { rep.error('FORMAT', id, file, '"rig": "skinned" nhưng model không có khung xương (skin)', 'model mỗi bộ phận một mesh thì dùng "rig": "rigid"'); return null; }
+    if (skins.length > 1) { rep.error('FORMAT', id, file, `model có ${skins.length} khung xương, chỉ nhận một`, 'gộp các lưới vào cùng một armature trong Blender'); return null; }
+    const notJoint = Object.entries(m.parts).filter(([, n]) => !jointNames.includes(n));
+    if (notJoint.length) { rep.error('BONE_MAP', id, file, `nút ${notJoint.map(([r, n]) => `"${n}" (${r})`).join(', ')} không phải xương của khung xương`, `các xương có trong file: ${jointNames.join(', ')}`); return null; }
+    if (g.animations) rep.warn('FORMAT', id, file, `model kèm ${g.animations} clip chuyển động: chưa dùng (giai đoạn 6), chỉ làm file nặng thêm`, 'bỏ animation khi xuất nếu không cần');
+  }
   // ngân sách
   const B = CHARACTER_BUDGET, before = rep.errors.length;
   const budget = (code, v, [w, e], what, hint) => { if (v > e) rep.error(code, id, file, `${what} ${v} vượt giới hạn ${e}`, hint); else if (v > w) rep.warn(code, id, file, `${what} ${v} trên mức khuyên ${w}`, hint); };
@@ -40,7 +81,10 @@ export async function inspectCharacter(rep, id, file, m) {
   budget('BUDGET_DRAW', g.materials, B.materials, 'số vật liệu', 'gộp vật liệu hoặc dùng chung texture');
   budget('BUDGET_SIZE', g.bytes, B.bytes, 'dung lượng (byte)', 'thu nhỏ texture, bỏ animation không dùng');
   for (const t of g.tex) { const s = Math.max(...t.size); if (s > B.tex[1]) rep.error('BUDGET_TEX', id, file, `texture "${t.name}" ${t.size.join('×')} px vượt ${B.tex[1]} px`); else if (s > B.tex[0]) rep.warn('STYLE_TEX', id, file, `texture "${t.name}" ${t.size.join('×')} px lớn hơn ${B.tex[0]} px`, 'game theo phong cách voxel: texture nhỏ, lọc nearest'); }
+  if (skinned) budget('BUDGET_BONES', jointNames.length, B.bones, 'số xương', 'bỏ xương ngón tay / xương phụ không cần');
   if (rep.errors.length > before) return null;
+  const sk = skinned ? skinnedBounds(root) : null;
+  if (sk) { g.min = sk.min; g.max = sk.max; } // lưới skinned: vị trí thật do xương quyết định, không theo nút chứa lưới
   // chuẩn hoá: quay về -Z, chân chạm đất, tâm hông ở gốc, cao chuẩn
   const R = m.facing === '+Z' ? [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1] : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   const raw = n => n.getWorldMatrix().slice(12, 15);
@@ -52,7 +96,17 @@ export async function inspectCharacter(rep, id, file, m) {
   const N = mul4(S, mul4(T, R)).map(v => Math.abs(v) < 1e-9 ? 0 : +v.toFixed(6));
   const J = Object.fromEntries(Object.entries(m.parts).map(([role, name]) => [role, apply4(N, raw(byName.get(name))).map(v => +v.toFixed(4))]));
   // hộp bao của từng bộ phận trong khung game (để tính hộp va chạm)
+  const partNodes = new Set(Object.values(m.parts).map(n => byName.get(n)));
+  const grow = (mn, mx, wm, a, b) => { for (let i = 0; i < 8; i++) { const q = apply4(wm, [i & 1 ? b[0] : a[0], i & 2 ? b[1] : a[1], i & 4 ? b[2] : a[2]]); for (let j = 0; j < 3; j++) { mn[j] = Math.min(mn[j], q[j]); mx[j] = Math.max(mx[j], q[j]); } } };
+  // skinned: bộ phận = xương đó + các xương con không thuộc vai trò nào (cổ, xương vai, ngón tay... đi theo xương cha)
+  const skinnedPart = role => {
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity]; let n = 0;
+    const walk = nd => { const b = sk.per.get(nd); if (b) { n += b.n; grow(mn, mx, N, b.min, b.max); } for (const c of nd.listChildren()) if (!partNodes.has(c)) walk(c); };
+    walk(byName.get(m.parts[role]));
+    return n ? { min: mn, max: mx, n } : null;
+  };
   const partBox = role => {
+    if (sk) return skinnedPart(role);
     const node = byName.get(m.parts[role]), mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
     const mesh = node.getMesh(); if (!mesh) return null;
     const wm = mul4(N, node.getWorldMatrix());
@@ -60,8 +114,8 @@ export async function inspectCharacter(rep, id, file, m) {
       for (let i = 0; i < 8; i++) { const q = apply4(wm, [i & 1 ? b[0] : a[0], i & 2 ? b[1] : a[1], i & 4 ? b[2] : a[2]]); for (let j = 0; j < 3; j++) { mn[j] = Math.min(mn[j], q[j]); mx[j] = Math.max(mx[j], q[j]); } } }
     return { min: mn, max: mx };
   };
-  const emptyParts = Object.keys(PART_ROLES).filter(r => r !== 'hips' && !byName.get(m.parts[r]).getMesh());
-  if (emptyParts.length) rep.warn('BONE_MAP', id, file, `bộ phận không có lưới: ${emptyParts.join(', ')}`, 'nút đó sẽ không hiện gì; kiểu khối cứng cần mỗi bộ phận là một mesh');
+  const emptyParts = Object.keys(PART_ROLES).filter(r => r !== 'hips' && (sk ? !skinnedPart(r) : !byName.get(m.parts[r]).getMesh()));
+  if (emptyParts.length) rep.warn('BONE_MAP', id, file, `bộ phận không có lưới: ${emptyParts.join(', ')}`, sk ? 'không đỉnh nào bám chủ yếu vào xương đó: kiểm tra bảng parts có trỏ đúng xương không' : 'nút đó sẽ không hiện gì; kiểu khối cứng cần mỗi bộ phận là một mesh');
   // số đo rig (khung game: nhìn về -Z, bên phải nhân vật là +X)
   const avg = (a, b) => a.map((v, i) => (v + b[i]) / 2), dist = (a, b) => v3.len(v3.sub(a, b));
   const hip = avg(J.upperleg_L, J.upperleg_R), sh = avg(J.upperarm_L, J.upperarm_R);
@@ -92,6 +146,6 @@ export async function inspectCharacter(rep, id, file, m) {
   const lbx = box(lb, J.lowerleg_R);
   return {
     glb: g, height: +height.toFixed(3), scale: +k.toFixed(4),
-    client: { rig: 'rigid', matrix: N, parts: m.parts, joints: J, dims, headBox, torsoBox, legBox: lbx ? { hx: lbx.hx, hz: lbx.hz } : { hx: .16, hz: .13 }, tint: m.tint || null, tab: 0x4b5a78 },
+    client: { rig: skinned ? 'skinned' : 'rigid', matrix: N, parts: m.parts, joints: J, dims, headBox, torsoBox, legBox: lbx ? { hx: lbx.hx, hz: lbx.hz } : { hx: .16, hz: .13 }, tint: m.tint || null, tab: 0x4b5a78 },
   };
 }

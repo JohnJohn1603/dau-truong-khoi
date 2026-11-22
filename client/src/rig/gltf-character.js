@@ -1,8 +1,12 @@
-// Nhân vật nhập từ GLB kiểu khối cứng: mỗi bộ phận trong model được gắn vào đúng nhóm của rig
-// (chân, ống chân, thân, đầu, đoạn tay của IK), nên mọi chuyển động tự tính (IK hai tay, né thân, thở, giật, ngã)
-// chạy y như với hiệp sĩ dựng sẵn. Dữ liệu (khớp, số đo, hộp va chạm, ma trận chuẩn hoá) do `npm run assets` sinh ra.
+// Nhân vật nhập từ GLB: mỗi bộ phận trong model được gắn vào đúng nhóm của rig (chân, ống chân, thân, đầu, đoạn tay của IK),
+// nên mọi chuyển động tự tính (IK hai tay, né thân, thở, giật, ngã) chạy y như với hiệp sĩ dựng sẵn.
+//  - khối cứng (rigid): lưới của từng bộ phận được chuyển vào nhóm;
+//  - da bọc xương (skinned): xương của từng vai trò được chuyển vào nhóm, lưới da đi theo xương; xương phụ (cổ, xương vai,
+//    ngón tay, bàn chân) vẫn là con của xương cha nên đi theo luôn.
+// Dữ liệu (khớp, số đo, hộp va chạm, ma trận chuẩn hoá) do `npm run assets` sinh ra.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { SkeletonUtils } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { rand } from '../config.js';
 import { BUILTIN_RIG } from './builtin-knight.js';
 
@@ -10,17 +14,17 @@ const loader = new GLTFLoader();
 const pending = new Map(), loaded = new Map(); // url → Promise / mẫu đã tải
 
 /** Vật liệu PBR của GLB → Phong (đồng bộ ánh sáng với giáp hiệp sĩ, nhẹ hơn); texture lọc nearest giữ chất voxel. */
-export function toPhong(m) {
+export function toPhong(m, skinning = false) {
   if (m.map) { m.map.magFilter = THREE.NearestFilter; m.map.needsUpdate = true; }
   const metal = (m.metalness ?? 0) > .3;
   const p = new THREE.MeshPhongMaterial({ color: m.color, map: m.map || null, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest,
-    side: m.side, specular: metal ? 0x3a3f46 : 0x111111, shininess: metal ? 28 : 6 });
+    side: m.side, skinning, specular: metal ? 0x3a3f46 : 0x111111, shininess: metal ? 28 : 6 });
   p.name = m.name; return p;
 }
 /** Tải (một lần) model nhân vật; lỗi tải thì null (nhân vật sẽ không có lưới, vẫn chạy được). */
 export function loadCharacterModel(url) {
   if (!pending.has(url)) pending.set(url, new Promise(res => loader.load(url, gl => {
-    gl.scene.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(toPhong) : toPhong(o.material); });
+    gl.scene.traverse(o => { if (o.isMesh) { const c = m => toPhong(m, !!o.isSkinnedMesh); o.material = Array.isArray(o.material) ? o.material.map(c) : c(o.material); } });
     loaded.set(url, gl.scene); res(gl.scene);
   }, undefined, e => { console.warn('Không tải được model nhân vật', url, e); res(null); })));
   return pending.get(url);
@@ -31,13 +35,63 @@ const Zv = new THREE.Vector3(0, 0, 1), V = (a) => new THREE.Vector3().fromArray(
 const segFrame = (a, b, at = a) => new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromUnitVectors(Zv, b.clone().sub(a).normalize()), new THREE.Vector3(1, 1, 1));
 const at = p => new THREE.Matrix4().makeTranslation(p.x, p.y, p.z);
 
+const clean = n => THREE.PropertyBinding.sanitizeNodeName(n);
+const ARM_ROLES = ['upperarm_R', 'lowerarm_R', 'hand_R', 'upperarm_L', 'lowerarm_L', 'hand_L'];
+const probeBoxes = new Map(); // url → { vai trò → Box3 trong khung gốc của nhóm }
+
+/** Gắn xương của các vai trò vào nhóm đích (kiểu skinned). Trả về nút gốc chứa lưới da, hoặc null nếu model chưa tải.
+ *  Mỗi đoạn tay còn có một hộp ẩn bọc phần da của nó, để Kiểm tra rig đo xuyên thân như với lưới khối cứng. */
+function attachSkinned(v, tab, targets, mats) {
+  const tpl = loaded.get(v.url); if (!tpl) return null;
+  const scene = SkeletonUtils.clone(tpl), root = new THREE.Group();
+  root.matrixAutoUpdate = false; root.matrix.fromArray(v.matrix); root.add(scene); root.updateMatrixWorld(true);
+  const matCopy = new Map(), skinned = [];
+  const mat = m => { if (!matCopy.has(m)) { const c = m.clone(); if (v.tint && m.name === v.tint) c.color.setHex(tab); matCopy.set(m, c); mats.push(c); } return matCopy.get(m); };
+  scene.traverse(o => { if (!o.isMesh) return; o.material = Array.isArray(o.material) ? o.material.map(mat) : mat(o.material); o.castShadow = true; o.frustumCulled = false; if (o.isSkinnedMesh) skinned.push(o); });
+  const roleOf = new Map(Object.entries(v.parts).map(([r, n]) => [clean(n), r]));
+  const bones = {}, local = {};
+  for (const [role, [, frame]] of Object.entries(targets)) {
+    const b = scene.getObjectByName(clean(v.parts[role])); if (!b) { console.warn('Không thấy xương', role, v.parts[role]); continue; }
+    bones[role] = b; local[role] = frame.clone().invert().multiply(b.matrixWorld);
+  }
+  // hộp ẩn của đoạn tay: đỉnh thuộc xương có trọng số lớn nhất, tính lùi lên xương vai trò gần nhất
+  if (!probeBoxes.has(v.url)) {
+    const boxes = {}, P = new THREE.Vector3(), I = new THREE.Vector4(), W = new THREE.Vector4();
+    const inv = Object.fromEntries(ARM_ROLES.filter(r => targets[r]).map(r => [r, targets[r][1].clone().invert()]));
+    for (const sm of skinned) {
+      const g = sm.geometry, n = g.attributes.position.count;
+      for (let i = 0; i < n; i++) {
+        I.fromBufferAttribute(g.attributes.skinIndex, i); W.fromBufferAttribute(g.attributes.skinWeight, i);
+        let k = 0; for (let c = 1; c < 4; c++) if (W.getComponent(c) > W.getComponent(k)) k = c;
+        let b = sm.skeleton.bones[I.getComponent(k)]; while (b && !roleOf.has(b.name)) b = b.parent;
+        const role = b && roleOf.get(b.name); if (!inv[role]) continue;
+        sm.boneTransform(i, P).applyMatrix4(sm.matrixWorld).applyMatrix4(inv[role]);
+        (boxes[role] ||= new THREE.Box3()).expandByPoint(P);
+      }
+    }
+    if (Object.keys(inv).length === ARM_ROLES.length) probeBoxes.set(v.url, boxes); // chỉ lưu khi đo đủ cả hai tay
+    else { for (const [role, [group]] of Object.entries(targets)) addProbe(group, boxes[role]); return finish(); }
+  }
+  for (const [role, [group]] of Object.entries(targets)) addProbe(group, probeBoxes.get(v.url)[role]);
+  return finish();
+  function finish() {
+    for (const [role, b] of Object.entries(bones)) { b.matrixAutoUpdate = false; b.matrix.copy(local[role]); targets[role][0].add(b); }
+    return root;
+  }
+}
+function addProbe(group, box) {
+  if (!box) return;
+  const s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const m = new THREE.Mesh(new THREE.BoxGeometry(s.x, s.y, s.z)); m.geometry.computeBoundingBox();
+  m.position.copy(c); m.visible = false; m.userData.probe = true; group.add(m);
+}
+
 /** Gắn lưới của các bộ phận vào nhóm đích. targets: vai trò → [nhóm, khung gốc lúc tư thế gốc]. */
 function attachParts(v, tab, targets, mats) {
   const tpl = loaded.get(v.url); if (!tpl) return false;
   const scene = tpl.clone(true), root = new THREE.Group();
   root.matrixAutoUpdate = false; root.matrix.fromArray(v.matrix); root.add(scene); root.updateMatrixWorld(true);
-  // GLTFLoader làm sạch tên nút (bỏ . : / [ ], khoảng trắng → _): tra tên theo đúng cách đó
-  const clean = n => THREE.PropertyBinding.sanitizeNodeName(n);
+  // GLTFLoader làm sạch tên nút (bỏ . : / [ ], khoảng trắng → _): tra tên theo đúng cách đó (clean)
   const partNames = new Set(Object.values(v.parts).map(clean)), matCopy = new Map();
   const mat = m => { // mỗi nhân vật một bản vật liệu: nháy đỏ khi trúng đòn và màu áo không lan sang người khác
     if (!matCopy.has(m)) { const c = m.clone(); if (v.tint && m.name === v.tint) c.color.setHex(tab); matCopy.set(m, c); mats.push(c); }
@@ -86,7 +140,7 @@ export function buildGltfCharacter(v, tab) {
     const S = J['upperarm_' + s], E = J['lowerarm_' + s], W = J['hand_' + s];
     targets['upperarm_' + s] = [a.up, segFrame(S, E)]; targets['lowerarm_' + s] = [a.lo, segFrame(E, W)]; targets['hand_' + s] = [a.hand, segFrame(E, W, W)];
   }
-  const attach = () => attachParts(v, tab, targets, mats);
+  const attach = v.rig === 'skinned' ? () => { const r = attachSkinned(v, tab, targets, mats); if (r) g.add(r); return !!r; } : () => attachParts(v, tab, targets, mats);
   k.ready = attach() ? Promise.resolve(k) : loadCharacterModel(v.url).then(() => { attach(); return k; });
   return k;
 }
@@ -101,7 +155,11 @@ export function gltfArms(v, tab) {
     const a = { up: seg(v.dims.armA), lo: seg(v.dims.armB), hand: new THREE.Group(), pa: 0 }; parent.add(a.hand);
     const S = J['upperarm_' + s], E = J['lowerarm_' + s], W = J['hand_' + s];
     const targets = { ['upperarm_' + s]: [a.up, segFrame(S, E)], ['lowerarm_' + s]: [a.lo, segFrame(E, W)], ['hand_' + s]: [a.hand, segFrame(E, W, W)] };
-    if (!attachParts(v, tab, targets, mats)) loadCharacterModel(v.url).then(() => attachParts(v, tab, targets, mats));
+    // skinned: cả lưới da được dựng, nhưng mọi xương không thuộc tay này bị thu về một điểm ở vai (co gần bằng 0),
+    // nên chỉ còn thấy đúng một cánh tay
+    const attach = v.rig === 'skinned' ? () => { const r = attachSkinned(v, tab, targets, mats); if (!r) return false;
+      const hide = new THREE.Group(); hide.scale.setScalar(1e-4); a.up.add(hide); hide.add(r); return true; } : () => attachParts(v, tab, targets, mats);
+    if (!attach()) loadCharacterModel(v.url).then(attach);
     return a;
   };
   return { rig, build };

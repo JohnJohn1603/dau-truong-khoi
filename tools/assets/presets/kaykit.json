@@ -1,0 +1,8 @@
+{
+  "_note": "Khung xương KayKit (Character Pack: Adventurers). CHƯA đối chiếu với file thật: nếu tên lệch, bộ kiểm tra in danh sách xương có trong file, sửa lại ở đây.",
+  "hips": "hips", "torso": "spine", "head": "head",
+  "upperarm_R": "upperarm.r", "lowerarm_R": "lowerarm.r", "hand_R": "wrist.r",
+  "upperarm_L": "upperarm.l", "lowerarm_L": "lowerarm.l", "hand_L": "wrist.l",
+  "upperleg_R": "upperleg.r", "lowerleg_R": "lowerleg.r",
+  "upperleg_L": "upperleg.l", "lowerleg_L": "lowerleg.l"
+}

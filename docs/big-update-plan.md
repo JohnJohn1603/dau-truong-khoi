@@ -175,6 +175,13 @@ Mục tiêu: hệ thống chạy với **id vũ khí dạng chuỗi bất kỳ**
 - Xưởng giáp: chọn nhân vật / vũ khí bất kỳ, hiện `dims`, tam giác, lượt vẽ, ms, kết quả rig-check.
 - **Thử với**: một nhân vật Kenney Blocky (rigid) trước, rồi Knight KayKit (skinned).
 - **Xong khi**: mỗi nhân vật nhập qua rig-check (xuyên thân ≤ 5 cm, bám cán), 3 kiểu ngã + bước gập gối + thở + giật đều chạy; phòng 5 người với 5 nhân vật khác nhau giữ khung hình ≤ 6 ms trên máy hiện tại.
+- **Ghi chú khi làm (G5b)**:
+  - Skinned không ghi quay vào từng xương. Xương của mỗi vai trò được **chuyển hẳn vào nhóm tương ứng của rig** (cùng khung gốc như lưới khối cứng), nên IK, né thân, thở, giật, ngã không phải viết lại. Xương phụ (cổ, xương vai, ngón, bàn chân) vẫn là con của xương cha nên đi theo.
+  - Góc nhìn thứ nhất dựng cả lưới da, rồi thu mọi xương không thuộc cánh tay đó về một điểm ở vai.
+  - Kiểm tra rig đo bằng hộp ẩn bọc phần da của từng đoạn tay, vì lưới da không nằm trong nhóm tay.
+  - `manifest.preset` lấy bảng xương từ `tools/assets/presets/` (mixamo; kaykit và quaternius-ual **chưa đối chiếu với file thật**).
+  - Mẫu thử là `bone-guard` (Vệ Binh, `tools/assets/samples/make-skinned.mjs`), chưa thử với Knight KayKit.
+  - Bài học về tỉ lệ: các tư thế hai tay được đặt cho hiệp sĩ dựng sẵn. Nhân vật có tay ngắn (< 0,6 m sau khi co), vai cao, hoặc vai không lệch về trước (`shFwd` = 0) sẽ bị bắp tay trái xuyên ngực khi gồng đâm. Vệ Binh bản đầu bị 8,9 cm; sau khi chỉnh tay dài 0,62 m, hạ vai 4 cm, đưa vai ra trước 4 cm thì còn 3,3–3,6 cm. Model tải về có thể cần giai đoạn sau cho phép **chỉnh bộ tư thế hai tay theo nhân vật**.
 
 ### Giai đoạn 6: Lớp clip chuyển động (3 ngày)
 - `content/motions/<id>/manifest.json` + `clips.glb` với `marks` (asset-import-plan mục 3.3).

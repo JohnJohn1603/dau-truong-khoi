@@ -1,0 +1,8 @@
+{
+  "_note": "Khung xương Mixamo (tên 'mixamorig:...'). Mixamo chỉ dùng thử trên máy, không đưa vào bản phát hành (quyết định D8).",
+  "hips": "mixamorig:Hips", "torso": "mixamorig:Spine", "head": "mixamorig:Head",
+  "upperarm_R": "mixamorig:RightArm", "lowerarm_R": "mixamorig:RightForeArm", "hand_R": "mixamorig:RightHand",
+  "upperarm_L": "mixamorig:LeftArm", "lowerarm_L": "mixamorig:LeftForeArm", "hand_L": "mixamorig:LeftHand",
+  "upperleg_R": "mixamorig:RightUpLeg", "lowerleg_R": "mixamorig:RightLeg",
+  "upperleg_L": "mixamorig:LeftUpLeg", "lowerleg_L": "mixamorig:LeftLeg"
+}

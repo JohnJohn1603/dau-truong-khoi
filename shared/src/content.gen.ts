@@ -2,7 +2,7 @@
 import type { Weapon } from './data.ts';
 
 /** Phiên bản nội dung gameplay (băm số liệu). Trang game và máy chủ phải trùng giá trị này. */
-export const CONTENT_VERSION = '373f57cb8a56';
+export const CONTENT_VERSION = '22e0afba7afa';
 
 /** Vũ khí theo thứ tự hiển thị. */
 export const WEAPON_DATA: Weapon[] = [
@@ -143,5 +143,10 @@ export const CHARACTER_DATA: { id: string; name: string; order: number }[] = [
     id: "blocky-guard",
     name: "Lính Khối",
     order: 40
+  },
+  {
+    id: "bone-guard",
+    name: "Vệ Binh",
+    order: 50
   }
 ];

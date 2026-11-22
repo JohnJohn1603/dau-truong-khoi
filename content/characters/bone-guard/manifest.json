@@ -1,0 +1,13 @@
+{
+  "id": "bone-guard",
+  "kind": "character",
+  "version": 1,
+  "name": "Vệ Binh",
+  "order": 50,
+  "file": "model.glb",
+  "rig": "skinned",
+  "preset": "mixamo",
+  "facing": "+Z",
+  "tint": "Cloth",
+  "source": { "author": "Đấu Trường Khối", "license": "OWN", "url": "", "attribution": "", "retrieved": "" }
+}

@@ -193,6 +193,142 @@ export const CHARACTER_VISUALS = {
     "tint": "Cloth",
     "tab": 4938360
   },
+  "bone-guard": {
+    "url": "assets/characters/bone-guard-617b05aa.glb",
+    "rig": "skinned",
+    "matrix": [
+      -1.051771,
+      0,
+      0,
+      0,
+      0,
+      1.051771,
+      0,
+      0,
+      0,
+      0,
+      -1.051771,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "parts": {
+      "hips": "mixamorig:Hips",
+      "torso": "mixamorig:Spine",
+      "head": "mixamorig:Head",
+      "upperarm_R": "mixamorig:RightArm",
+      "lowerarm_R": "mixamorig:RightForeArm",
+      "hand_R": "mixamorig:RightHand",
+      "upperarm_L": "mixamorig:LeftArm",
+      "lowerarm_L": "mixamorig:LeftForeArm",
+      "hand_L": "mixamorig:LeftHand",
+      "upperleg_R": "mixamorig:RightUpLeg",
+      "lowerleg_R": "mixamorig:RightLeg",
+      "upperleg_L": "mixamorig:LeftUpLeg",
+      "lowerleg_L": "mixamorig:LeftLeg"
+    },
+    "joints": {
+      "hips": [
+        0,
+        0.9992,
+        0
+      ],
+      "torso": [
+        0,
+        1.0307,
+        0
+      ],
+      "head": [
+        0,
+        1.5882,
+        0
+      ],
+      "upperarm_R": [
+        0.2524,
+        1.4409,
+        -0.0421
+      ],
+      "lowerarm_R": [
+        0.2524,
+        1.1254,
+        -0.0421
+      ],
+      "hand_R": [
+        0.2524,
+        0.8309,
+        -0.0421
+      ],
+      "upperarm_L": [
+        -0.2524,
+        1.4409,
+        -0.0421
+      ],
+      "lowerarm_L": [
+        -0.2524,
+        1.1254,
+        -0.0421
+      ],
+      "hand_L": [
+        -0.2524,
+        0.8309,
+        -0.0421
+      ],
+      "upperleg_R": [
+        0.1052,
+        0.9676,
+        0
+      ],
+      "lowerleg_R": [
+        0.1052,
+        0.5259,
+        0
+      ],
+      "upperleg_L": [
+        -0.1052,
+        0.9676,
+        0
+      ],
+      "lowerleg_L": [
+        -0.1052,
+        0.5259,
+        0
+      ]
+    },
+    "dims": {
+      "hipY": 0.9676,
+      "thigh": 0.4417,
+      "torsoY": 1.0307,
+      "shX": 0.2524,
+      "shY": 0.4102,
+      "shFwd": 0.0421,
+      "neckY": 1.5882,
+      "armA": 0.3155,
+      "armB": 0.2945,
+      "shin": 0.5259,
+      "eyeH": 1.7738,
+      "eyeZ": -0.1267
+    },
+    "headBox": {
+      "hx": 0.1315,
+      "y0": -0.0053,
+      "y1": 0.3418,
+      "hz": 0.1367
+    },
+    "torsoBox": {
+      "hx": 0.1924,
+      "y0": -0.1682,
+      "y1": 0.568,
+      "hz": 0.1367
+    },
+    "legBox": {
+      "hx": 0.0684,
+      "hz": 0.1683
+    },
+    "tint": "Cloth",
+    "tab": 4938360
+  },
   "knight-grey": {
     "builtin": "knight",
     "skin": "grey"

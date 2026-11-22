@@ -35,12 +35,13 @@ export const CHARACTER_DATA: { id: string; name: string; order: number }[] = ${J
 
 /** Hình vũ khí cho client: vũ khí dựng sẵn (voxel trong code) hoặc GLB đã đóng gói; kèm danh sách ghi công.
  *  Trả về { js, files: [{ rel, bytes }] } — rel là đường dẫn trong repo của file GLB phát hành. */
-export async function buildClient(weapons, packWeapon, BUILTIN_GRIP_L, characters = []) {
+export async function buildClient(weapons, packGlb, BUILTIN_GRIP_L, characters = []) {
   const visuals = {}, files = [], credits = [], charVisuals = {};
   for (const c of [...characters].sort((a, b) => a.id.localeCompare(b.id))) {
     if (c.visual.builtin) charVisuals[c.id] = { builtin: c.visual.builtin, skin: c.visual.skin };
     else {
-      const bytes = Buffer.from(await packWeapon(c.visual.glb.doc)); // bỏ animation / skin / camera: kiểu khối cứng không cần
+      // bỏ animation / camera (chưa dùng); khung xương chỉ giữ cho kiểu skinned
+      const bytes = Buffer.from(await packGlb(c.visual.glb.doc, { keepSkin: c.visual.client.rig === 'skinned' }));
       const name = `${c.id}-${createHash('sha256').update(bytes).digest('hex').slice(0, 8)}.glb`;
       files.push({ rel: `client/public/assets/characters/${name}`, bytes });
       charVisuals[c.id] = { url: `assets/characters/${name}`, ...c.visual.client };
@@ -51,7 +52,7 @@ export async function buildClient(weapons, packWeapon, BUILTIN_GRIP_L, character
   for (const w of [...weapons].sort((a, b) => a.id.localeCompare(b.id))) {
     const m = w.manifest;
     if (m.file) {
-      const bytes = Buffer.from(await packWeapon(w.visual.glb.doc));
+      const bytes = Buffer.from(await packGlb(w.visual.glb.doc));
       const name = `${w.id}-${createHash('sha256').update(bytes).digest('hex').slice(0, 8)}.glb`;
       files.push({ rel: `client/public/assets/weapons/${name}`, bytes });
       visuals[w.id] = { url: `assets/weapons/${name}`, matrix: w.visual.xf.matrix, gripL: w.visual.xf.gripL, tip: w.visual.xf.tip, length: w.visual.length };
