@@ -2,7 +2,7 @@
 // và luồng hiệp. Chạy theo bước cố định, không biết gì về hiển thị: mọi thứ cần vẽ hay phát âm thanh
 // được báo ra ngoài bằng sự kiện (sim.events). Client và máy chủ chạy cùng đoạn code này.
 import {
-  AtkType, Attack, BOT_CFG, COUNTDOWN_S, DEFAULT_TUNING, DEFAULT_WEAPON, Diff, DODGE_T, ROUND_END_S, Tuning, TURN_CAP, Weapon, weaponById, WINS_TO_WIN,
+  AtkType, Attack, BOT_CFG, characterById, COUNTDOWN_S, DEFAULT_CHARACTER, DEFAULT_TUNING, DEFAULT_WEAPON, Diff, DODGE_T, ROUND_END_S, Tuning, TURN_CAP, Weapon, weaponById, WINS_TO_WIN,
 } from './data.ts';
 import { collideArena } from './arena.ts';
 import { Brain, makeBrain } from './ai.ts';
@@ -16,6 +16,7 @@ export interface MoveInput { fwd: number; side: number; sprint: boolean; }
 
 export interface Fighter {
   id: number; isBot: boolean; name: string; short: string; tab: number;
+  character: string; // id nhân vật (chỉ là hình, lõi không dùng)
   pos: Vec; vel: Vec; yaw: number; radius: number;
   hp: number; st: number; wins: number;
   state: FState; t: number; dur: number;
@@ -56,7 +57,7 @@ export type SimEvent =
 /** Người điều khiển thay cho bộ não bot (ví dụ phòng tập). */
 export interface Controller { update(dt: number): { mx: number; mz: number; speed: number }; }
 
-export interface RosterEntry { name: string; short: string; tab: number; weapon: Weapon; }
+export interface RosterEntry { name: string; short: string; tab: number; weapon: Weapon; character?: string; }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -64,7 +65,7 @@ export const angWrap = (d: number) => { while (d > Math.PI) d -= 2 * Math.PI; wh
 
 export function makeFighter(id: number, isBot: boolean): Fighter {
   return {
-    id, isBot, name: isBot ? 'Bot' : 'Bạn', short: isBot ? 'Bot' : 'Bạn', tab: 0x4b5a78,
+    id, isBot, name: isBot ? 'Bot' : 'Bạn', short: isBot ? 'Bot' : 'Bạn', tab: 0x4b5a78, character: DEFAULT_CHARACTER,
     pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, yaw: 0, radius: .42,
     hp: 100, st: 100, wins: 0, state: 'idle', t: 0, dur: 0,
     weapon: weaponById(DEFAULT_WEAPON), atk: null, atkType: null, atkStart: 0,
@@ -125,7 +126,7 @@ export class Sim {
     while (this.bots.length < entries.length) this.bots.push(makeFighter(this.bots.length + 1, true));
     this.bots.length = entries.length;
     this.fighters = [this.player, ...this.bots];
-    entries.forEach((e, i) => { const b = this.bots[i]; Object.assign(b, { name: e.name, short: e.short, tab: e.tab, weapon: e.weapon, windMul: 1, wins: 0 }); });
+    entries.forEach((e, i) => { const b = this.bots[i]; Object.assign(b, { name: e.name, short: e.short, tab: e.tab, weapon: e.weapon, character: characterById(e.character).id, windMul: 1, wins: 0 }); });
     this.player.wins = 0;
     this.brains = this.bots.map(b => makeBrain(this, b));
     this.controllers.clear();
@@ -133,7 +134,7 @@ export class Sim {
   }
   /** Máy chủ: một trận gồm cả người thật lẫn bot, id theo thứ tự danh sách. */
   setupRoom(entries: (RosterEntry & { human: boolean })[]) {
-    this.fighters = entries.map((e, i) => Object.assign(makeFighter(i, !e.human), { name: e.name, short: e.short, tab: e.tab, weapon: e.weapon }));
+    this.fighters = entries.map((e, i) => Object.assign(makeFighter(i, !e.human), { name: e.name, short: e.short, tab: e.tab, weapon: e.weapon, character: characterById(e.character).id }));
     this.player = this.fighters.find(f => !f.isBot) || this.fighters[0];
     this.bots = this.fighters.filter(f => f.isBot);
     this.brains = this.bots.map(b => makeBrain(this, b));
@@ -145,8 +146,8 @@ export class Sim {
     const others = entries.filter(e => e.id !== localId), me = entries.find(e => e.id === localId)!;
     while (this.bots.length < others.length) this.bots.push(makeFighter(100 + this.bots.length, true));
     this.bots.length = others.length;
-    Object.assign(this.player, { id: localId, isBot: false, name: me.name, short: me.short, tab: me.tab, weapon: me.weapon, wins: 0 });
-    others.forEach((e, i) => Object.assign(this.bots[i], { id: e.id, isBot: true, name: e.name, short: e.short, tab: e.tab, weapon: e.weapon, wins: 0, windMul: 1 }));
+    Object.assign(this.player, { id: localId, isBot: false, name: me.name, short: me.short, tab: me.tab, weapon: me.weapon, character: characterById(me.character).id, wins: 0 });
+    others.forEach((e, i) => Object.assign(this.bots[i], { id: e.id, isBot: true, name: e.name, short: e.short, tab: e.tab, weapon: e.weapon, character: characterById(e.character).id, wins: 0, windMul: 1 }));
     this.fighters = [this.player, ...this.bots];
     this.brains = []; this.controllers.clear(); this.pending = [];
   }

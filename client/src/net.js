@@ -98,8 +98,8 @@ export function openNet() {
 }
 $('netBtn').onclick = openNet;
 $('netBack').onclick = () => { $('netScr').hidden = true; $('menu').hidden = false; };
-$('netCreate').onclick = () => connect(() => sendMsg({ t: 'create', name: testerName(), weapon: CFG.pw }));
-$('netJoin').onclick = () => { const code = $('netCode').value.trim().toUpperCase(); if (code.length !== 4) { status('Mã phòng gồm 4 ký tự.', 'warn'); return; } connect(() => sendMsg({ t: 'join', code, name: testerName(), weapon: CFG.pw })); };
+$('netCreate').onclick = () => connect(() => sendMsg({ t: 'create', name: testerName(), weapon: CFG.pw, character: CFG.pc }));
+$('netJoin').onclick = () => { const code = $('netCode').value.trim().toUpperCase(); if (code.length !== 4) { status('Mã phòng gồm 4 ký tự.', 'warn'); return; } connect(() => sendMsg({ t: 'join', code, name: testerName(), weapon: CFG.pw, character: CFG.pc })); };
 $('netLeave').onclick = () => { sendMsg({ t: 'leave' }); net.code = null; showLobby(false); status('Đã rời phòng.'); };
 $('netStart').onclick = () => sendMsg({ t: 'start', diff: net.diff });
 document.querySelectorAll('#netDiff button').forEach(b => b.onclick = () => { net.diff = b.dataset.v; renderLobby(); });
@@ -110,7 +110,7 @@ function onStart(m) {
   initAudio(); resetStats(); G.score = { p: 0, b: 0 }; G.mode = 'net';
   net.you = m.you; net.seq = 0; net.ack = 0; net.lastSnap = null; net.inTick = 0;
   sim.diff = net.diff; sim.noDamage = false;
-  sim.setupView(m.roster.map(r => ({ id: r.id, name: r.name, short: r.short, tab: r.tab, weapon: weaponById(r.weapon) })), m.you);
+  sim.setupView(m.roster.map(r => ({ id: r.id, name: r.name, short: r.short, tab: r.tab, weapon: weaponById(r.weapon), character: r.character })), m.you);
   syncCore();
   for (const b of bots) { b.hist = []; b.ghost = null; b.pose = null; }
   player.pose = null; player.name = 'Bạn'; player.short = 'Bạn';

@@ -1,6 +1,6 @@
 // Bảng vũ khí, cấu hình bot và các thông số chỉnh được của luật chiến đấu.
 // Không phụ thuộc trình duyệt hay Three.js: dùng chung cho client và máy chủ.
-import { WEAPON_DATA } from './content.gen.ts';
+import { WEAPON_DATA, CHARACTER_DATA } from './content.gen.ts';
 export { CONTENT_VERSION } from './content.gen.ts';
 
 export type AtkType = 'slash' | 'stab' | 'over';
@@ -43,6 +43,13 @@ export const WEAPON_LIST: Weapon[] = Object.values(WEAPONS).sort((a, b) => a.ord
 /** Vũ khí theo id; id lạ, rỗng hoặc đã bị xoá khỏi danh mục thì trả về vũ khí mặc định. */
 export function weaponById(id: unknown): Weapon {
   return (typeof id === 'string' && Object.prototype.hasOwnProperty.call(WEAPONS, id)) ? WEAPONS[id] : WEAPONS[DEFAULT_WEAPON];
+}
+
+/** Nhân vật chỉ là hình (lõi không dùng). Máy chủ kiểm tra id có trong danh mục; id lạ thì về mặc định. */
+export const DEFAULT_CHARACTER = 'knight-grey';
+export const CHARACTER_LIST = CHARACTER_DATA;
+export function characterById(id: unknown) {
+  return CHARACTER_DATA.find(c => c.id === id) || CHARACTER_DATA.find(c => c.id === DEFAULT_CHARACTER)!;
 }
 
 /** Phần của pha ra đòn mà lưỡi thường chạm người đứng giữa (dùng để bot dự đoán lúc chạm). */

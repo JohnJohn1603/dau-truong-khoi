@@ -1,5 +1,5 @@
 // Luồng trận phía client: chọn đội hình, vào trận, màn hình cuối trận, tạm dừng.
-import { $, BOT_NAMES, CFG, FFA_BOTS, S, TABARD } from './config.js';
+import { $, BOT_CHAR, BOT_NAMES, CFG, FFA_BOTS, S, TABARD } from './config.js';
 import { bot, bots, fighters, inMatch, parryRelease, player, setPhase, sim, syncCore } from './core.js';
 import { handleEvents, initAudio } from './effects.js';
 import { clearInput, pointerFree, requestLock } from './input.js';
@@ -10,7 +10,7 @@ import { openNet, netLeaveMatch, net } from './net.js';
 import { endTraining, startTraining } from './training.js';
 import { mountTune } from './ui.js';
 import { canvas } from './world.js';
-import { BOT_CFG, WEAPON_LIST, weaponById } from '@dtk/shared';
+import { BOT_CFG, WEAPON_LIST, characterById, weaponById } from '@dtk/shared';
 // Đếm ngược, hiệp và thắng thua do lõi chiến đấu quyết định; ở đây chỉ phản ứng với sự kiện của nó.
 /* ---------------- match flow ---------------- */
 export const resetStats=()=>{G.stats={swings:0,hits:0,dmg:0,perfect:0,counters:0,blocks:0,broken:0,taken:0,feintBaits:0,morphs:0,morphBaits:0,
@@ -19,7 +19,7 @@ export const pickW=()=>CFG.bw==='rand'?WEAPON_LIST[Math.floor(Math.random()*WEAP
 // who is in the arena: one bot for a duel or training, two for a three-way free-for-all
 export function setRoster(n){
   const ffa=n>1;
-  sim.setRoster(Array.from({length:n},(_,i)=>{const m=ffa?FFA_BOTS[i]:{name:BOT_NAMES[CFG.diff],short:'Bot',tab:TABARD[CFG.diff]};return{...m,weapon:pickW()};}));
+  sim.setRoster(Array.from({length:n},(_,i)=>{const m=ffa?FFA_BOTS[i]:{name:BOT_NAMES[CFG.diff],short:'Bot',tab:TABARD[CFG.diff],character:BOT_CHAR[CFG.diff]};return{...m,weapon:pickW()};}));
   syncCore();
   for(const b of bots){b.hist=[];b.ghost=null;b.pose=null;}
   player.name='Bạn';player.short='Bạn';
@@ -33,7 +33,7 @@ export function enterArena(){
 export function startMatch(){
   initAudio();resetStats();G.score={p:0,b:0};G.mode='match';
   sim.diff=CFG.diff;sim.noDamage=false;setRoster(CFG.gm==='ffa3'?2:1);
-  player.weapon=weaponById(CFG.pw);
+  player.weapon=weaponById(CFG.pw);player.character=characterById(CFG.pc).id;
   setupKnight();setupViewmodel();
   $('botName').textContent=bots.length>1?'Đánh tự do · 3 người':BOT_NAMES[CFG.diff]+' · '+bot.weapon.name;$('botDiff').textContent=BOT_CFG[CFG.diff].name;$('wpnName').textContent=player.weapon.name;
   $('trainHud').hidden=true;$('bBars').hidden=false;$('quitBtn').textContent='Về menu';

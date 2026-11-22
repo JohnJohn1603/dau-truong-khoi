@@ -1,0 +1,10 @@
+{
+  "id": "knight-red",
+  "kind": "character",
+  "version": 1,
+  "name": "Kiếm Sư Đỏ",
+  "order": 20,
+  "builtin": "knight",
+  "skin": "red",
+  "source": { "author": "Đấu Trường Khối", "license": "OWN", "url": "", "attribution": "", "retrieved": "" }
+}

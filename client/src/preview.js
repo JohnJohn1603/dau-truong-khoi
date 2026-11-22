@@ -2,14 +2,15 @@
 import * as THREE from 'three';
 import { $, ATK_NAME, BOT_NAMES, CFG, S, TABARD, clamp, lerp } from './config.js';
 import { SFX, initAudio } from './effects.js';
-import { POSE, buildKnight, buildWeaponFor, poseFor, updateKnight } from './models.js';
+import { POSE, buildCharacter, buildWeaponFor, poseFor, updateKnight } from './models.js';
+import { CHARACTER_LIST, characterById } from '@dtk/shared';
 import { MATS } from './world.js';
 import { weaponById } from '@dtk/shared';
 /* ---------------- model viewer ----------------
    Own renderer + scene on a small canvas, so it never touches the arena or the match state.
    The knight here is driven by a tiny local state machine (idle → windup → release → recovery)
    using the real weapon timings, and posed with the same poseFor/updateKnight as in a match. */
-export const PV={open:false,ready:false,w:'sword',skin:'med',speed:1,auto:true,yaw:.55,pitch:.12,dist:4.9,swayT:0,
+export const PV={open:false,ready:false,w:'sword',char:'knight-grey',speed:1,auto:true,yaw:.55,pitch:.12,dist:4.9,swayT:0,
   renderer:null,scene:null,cam:null,k:null,f:null,last:0,raf:0,drag:null,lastWheel:0,idleT:0};
 export const PV_STATE={idle:'Thủ thế',windup:'Gồng đòn',release:'Vung',recovery:'Thu đòn',parry:'Đỡ',stun:'Choáng',dead:'Gục ngã'};
 export const PV_DEATH={slash:'chém',stab:'đâm',over:'đập'};
@@ -40,13 +41,13 @@ export function pvResize(){if(!PV.renderer)return;const st=$('vStage'),w=st.clie
 
 export function pvBuild(){
   if(PV.k){PV.scene.remove(PV.k.g);PV.k.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
-  const k=buildKnight(TABARD[PV.skin]);const wp=buildWeaponFor(weaponById(PV.w));wp.w.scale.setScalar(k.wpnScale);k.pivot.add(wp.w);k.weapon=wp;
+  const k=buildCharacter(PV.char);const wp=buildWeaponFor(weaponById(PV.w));wp.w.scale.setScalar(k.wpnScale);k.pivot.add(wp.w);k.weapon=wp;
   PV.scene.add(k.g);PV.k=k;
   PV.f={weapon:weaponById(PV.w),state:'idle',t:0,dur:0,atkType:null,atk:null,riposte:false,buffer:null,
     pose:Object.assign({},POSE.idle),walk:0,vel:new THREE.Vector3(),flash:0};
   // settle into the idle stance before the first frame is shown
   for(let i=0;i<30;i++)updateKnight(k,PV.f,poseFor(PV.f,.033,k),.033);
-  $('vName').textContent=BOT_NAMES[PV.skin];$('vWpn').textContent=weaponById(PV.w).name;pvLabel();
+  $('vName').textContent=characterById(PV.char).name;$('vWpn').textContent=weaponById(PV.w).name;pvLabel();
 }
 
 /* ---- tiny combat state machine (no opponent, no stamina) ---- */
@@ -128,7 +129,7 @@ export function pvBindInput(cv){
 export function pvSyncOpts(){document.querySelectorAll('[data-pv-opt]').forEach(s=>s._sync&&s._sync());$('vAuto').checked=PV.auto;}
 
 export function pvOpen(){
-  PV.w=weaponById(CFG.bw).id;PV.skin=CFG.diff;
+  PV.w=weaponById(CFG.bw).id;PV.char=characterById(CFG.pc).id;
   $('menu').hidden=true;$('viewScr').hidden=false;
   pvInit();pvResize();pvBuild();pvSyncOpts();
   PV.open=true;PV.last=performance.now();PV.idleT=0;cancelAnimationFrame(PV.raf);PV.raf=requestAnimationFrame(pvFrame);

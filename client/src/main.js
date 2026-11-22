@@ -5,7 +5,7 @@ import { bot, bots, brains, committed, dodge, feint, fighters, inMatch, now, par
 import { handleEvents, updateHUD, updateParts } from './effects.js';
 import { readMove, turnKeys } from './input.js';
 import { setRoster } from './match.js';
-import { knights, poseFor, setupKnight, setupViewmodel, updateKnight, updateViewArms, vm, vmRig, vmRoot } from './models.js';
+import { knights, poseFor, preloadCharacters, setupKnight, setupViewmodel, updateKnight, updateViewArms, vm, vmRig, vmRoot } from './models.js';
 import { setResDocs } from './results.js';
 import { G } from './state.js';
 import { camera, renderer, scene, sky, torches, vmScene } from './world.js';
@@ -87,6 +87,7 @@ export function step(t){
 }
 
 // start on the menu with one knight turning slowly in the middle of the arena
+preloadCharacters(); // imported character models are small: fetch them while the player is still in the menu
 setRoster(1);bot.weapon=weaponById(CFG.bw);sim.resetFighter(bot,0,0,Math.PI);setupKnight();setupViewmodel();
 requestAnimationFrame(frame);
 

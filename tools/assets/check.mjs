@@ -3,10 +3,12 @@
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { BUILTIN_LENGTH, WEAPON_BUDGET, inspectGlb, v3, weaponMatrix } from './glb.mjs';
+import { inspectCharacter } from './character.mjs';
 
 export const LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'OWN']; // OWN: tài sản do chính dự án làm (hiệp sĩ, vũ khí voxel)
 export const WEAPON_CLASSES = ['sword', 'axe'];          // nhóm tư thế cầm / hình voxel dựng sẵn ở client
-export const BUILTIN_WEAPONS = ['sword', 'axe'];         // hình vũ khí voxel có sẵn trong client/src/models.js
+export const BUILTIN_WEAPONS = ['sword', 'axe'];         // hình vũ khí voxel có sẵn trong client/src/rig/weapon.js
+export const BUILTIN_SKINS = ['grey', 'red', 'straw'];   // bộ giáp của hiệp sĩ voxel dựng sẵn (client/src/rig/builtin-knight.js)
 const ATK_SLOTS = ['slash', 'stab', 'over'];
 const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -136,12 +138,36 @@ async function checkWeaponGlb(rep, id, dir, m) {
   return { length: +L.toFixed(3), xf: weaponMatrix(m), glb: g };
 }
 
+function checkCharacterManifest(rep, id, file, m) {
+  unknownKeys(rep, id, file, m, ['id', 'kind', 'version', 'name', 'order', 'builtin', 'skin', 'file', 'rig', 'scale', 'facing', 'parts', 'eye', 'tint', 'artifact', 'source'], 'manifest');
+  if (m.id !== id) rep.error('REF', id, file, `manifest.id = "${m.id}" khác tên thư mục "${id}"`, 'đặt id trùng tên thư mục');
+  if (m.kind !== 'character') rep.error('FORMAT', id, file, `kind phải là "character", đang là ${JSON.stringify(m.kind)}`);
+  if (!Number.isInteger(m.version) || m.version < 1) rep.error('FORMAT', id, file, 'version phải là số nguyên ≥ 1', 'tăng version mỗi khi đổi nội dung');
+  if (typeof m.name !== 'string' || !m.name.trim()) rep.error('FORMAT', id, file, 'thiếu name (tên hiện trên nút chọn)');
+  if (!(typeof m.order === 'number' && Number.isFinite(m.order))) rep.error('FORMAT', id, file, 'thiếu order (thứ tự hiển thị)');
+  if (m.builtin && m.file) rep.error('FORMAT', id, file, 'chỉ khai báo một trong "builtin" hoặc "file"');
+  else if (m.builtin) {
+    if (m.builtin !== 'knight') rep.error('FORMAT', id, file, `builtin "${m.builtin}" không có`, 'nhân vật dựng sẵn: knight');
+    if (!BUILTIN_SKINS.includes(m.skin)) rep.error('FORMAT', id, file, `skin "${m.skin}" không có`, `bộ giáp dựng sẵn: ${BUILTIN_SKINS.join(', ')}`);
+  } else if (!m.file) rep.error('FORMAT', id, file, 'thiếu "builtin" hoặc "file"');
+  checkSource(rep, id, file, m.source);
+}
+
+async function checkCharacterGlb(rep, id, dir, m) {
+  const file = join(dir, m.file);
+  if (!/^[a-z0-9-]+\.glb$/.test(m.file)) { rep.error('FORMAT', id, file, `"file" phải là tên file .glb trong cùng thư mục, đang là "${m.file}"`, 'FBX / OBJ chuyển sang GLB bằng Blender'); return null; }
+  if (!existsSync(file)) { rep.error('FORMAT', id, file, 'không thấy file model'); return null; }
+  if (m.rig !== 'rigid') { rep.error('FORMAT', id, file, m.rig === 'skinned' ? 'nhân vật da bọc xương (skinned) chưa hỗ trợ' : '"rig" phải là "rigid" (mỗi bộ phận là một mesh gắn vào một nút)', m.rig === 'skinned' ? 'đang làm ở giai đoạn 5b' : ''); return null; }
+  if (m.tint !== undefined && typeof m.tint !== 'string') rep.error('FORMAT', id, file, '"tint" là tên vật liệu sẽ đổi theo màu áo của người đấu');
+  return inspectCharacter(rep, id, file, m);
+}
+
 /** Đọc toàn bộ content/ → { rep, weapons: [{ id, manifest, stats }] } (chỉ gồm tài sản không có lỗi). */
 export async function loadContent(contentDir, root = contentDir) {
   const rep = new Report(root);
   const weapons = [];
   const wDir = join(contentDir, 'weapons');
-  if (!existsSync(wDir)) { rep.error('FORMAT', 'content', wDir, 'thiếu thư mục content/weapons'); return { rep, weapons }; }
+  if (!existsSync(wDir)) { rep.error('FORMAT', 'content', wDir, 'thiếu thư mục content/weapons'); return { rep, weapons, characters: [] }; }
   for (const id of readdirSync(wDir).sort()) {
     const dir = join(wDir, id);
     if (!statSync(dir).isDirectory() || id.startsWith('_')) continue; // _templates, v.v.
@@ -162,7 +188,19 @@ export async function loadContent(contentDir, root = contentDir) {
     }
   }
   if (!weapons.length && !rep.errors.length) rep.error('REF', 'content', wDir, 'không có vũ khí nào', 'cần ít nhất một vũ khí');
+  const characters = [];
+  const cDir = join(contentDir, 'characters');
+  if (existsSync(cDir)) for (const id of readdirSync(cDir).sort()) {
+    const dir = join(cDir, id);
+    if (!statSync(dir).isDirectory() || id.startsWith('_')) continue;
+    if (!NAME_RE.test(id)) { rep.error('NAME', id, dir, 'tên thư mục chỉ dùng chữ thường, số và dấu gạch ngang', 'ví dụ: knight-blue'); continue; }
+    const before = rep.errors.length, mFile = join(dir, 'manifest.json'), manifest = readJson(rep, id, mFile);
+    if (manifest) checkCharacterManifest(rep, id, mFile, manifest);
+    let visual = null;
+    if (manifest && rep.errors.length === before) visual = manifest.file ? await checkCharacterGlb(rep, id, dir, manifest) : { builtin: manifest.builtin, skin: manifest.skin };
+    if (rep.errors.length === before && visual) characters.push({ id, manifest, visual, dir });
+  }
   const orders = new Map();
   for (const w of weapons) { const o = w.stats.order; if (orders.has(o)) rep.warn('STATS', w.id, '', `order ${o} trùng với "${orders.get(o)}"`, 'thứ tự hiển thị sẽ theo id'); else orders.set(o, w.id); }
-  return { rep, weapons };
+  return { rep, weapons, characters };
 }

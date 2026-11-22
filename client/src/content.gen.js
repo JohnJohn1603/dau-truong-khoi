@@ -55,5 +55,157 @@ export const WEAPON_VISUALS = {
   }
 };
 
+/** Hình nhân vật theo id: hiệp sĩ voxel dựng sẵn (builtin + skin) hoặc model GLB đã chuẩn hoá. */
+export const CHARACTER_VISUALS = {
+  "blocky-guard": {
+    "url": "assets/characters/blocky-guard-82694664.glb",
+    "rig": "rigid",
+    "matrix": [
+      -1.054645,
+      0,
+      0,
+      0,
+      0,
+      1.054645,
+      0,
+      0,
+      0,
+      0,
+      -1.054645,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "parts": {
+      "hips": "Hips",
+      "torso": "Torso",
+      "head": "Head",
+      "upperarm_R": "UpperArm.R",
+      "lowerarm_R": "LowerArm.R",
+      "hand_R": "Hand.R",
+      "upperarm_L": "UpperArm.L",
+      "lowerarm_L": "LowerArm.L",
+      "hand_L": "Hand.L",
+      "upperleg_R": "UpperLeg.R",
+      "lowerleg_R": "LowerLeg.R",
+      "upperleg_L": "UpperLeg.L",
+      "lowerleg_L": "LowerLeg.L"
+    },
+    "joints": {
+      "hips": [
+        0,
+        0.907,
+        0
+      ],
+      "torso": [
+        0,
+        0.9703,
+        0
+      ],
+      "head": [
+        0,
+        1.5609,
+        0
+      ],
+      "upperarm_R": [
+        0.2531,
+        1.4343,
+        0
+      ],
+      "lowerarm_R": [
+        0.2637,
+        1.1285,
+        0
+      ],
+      "hand_R": [
+        0.2637,
+        0.8437,
+        0
+      ],
+      "upperarm_L": [
+        -0.2531,
+        1.4343,
+        0
+      ],
+      "lowerarm_L": [
+        -0.2637,
+        1.1285,
+        0
+      ],
+      "hand_L": [
+        -0.2637,
+        0.8437,
+        0
+      ],
+      "upperleg_R": [
+        0.1055,
+        0.8859,
+        0
+      ],
+      "lowerleg_R": [
+        0.1055,
+        0.443,
+        0
+      ],
+      "upperleg_L": [
+        -0.1055,
+        0.8859,
+        0
+      ],
+      "lowerleg_L": [
+        -0.1055,
+        0.443,
+        0
+      ]
+    },
+    "dims": {
+      "hipY": 0.8859,
+      "thigh": 0.4429,
+      "torsoY": 0.9703,
+      "shX": 0.2531,
+      "shY": 0.464,
+      "shFwd": 0,
+      "neckY": 1.5609,
+      "armA": 0.306,
+      "armB": 0.2848,
+      "shin": 0.443,
+      "eyeH": 1.7686,
+      "eyeZ": -0.1429
+    },
+    "headBox": {
+      "hx": 0.1424,
+      "y0": 0.0105,
+      "y1": 0.3691,
+      "hz": 0.1529
+    },
+    "torsoBox": {
+      "hx": 0.1931,
+      "y0": -0.0106,
+      "y1": 0.5062,
+      "hz": 0.1582
+    },
+    "legBox": {
+      "hx": 0.0686,
+      "hz": 0.1477
+    },
+    "tint": "Cloth",
+    "tab": 4938360
+  },
+  "knight-grey": {
+    "builtin": "knight",
+    "skin": "grey"
+  },
+  "knight-red": {
+    "builtin": "knight",
+    "skin": "red"
+  },
+  "knight-straw": {
+    "builtin": "knight",
+    "skin": "straw"
+  }
+};
+
 /** Ghi công tài sản không phải của dự án (hiện trong mục Giới thiệu). */
 export const CREDITS = [];

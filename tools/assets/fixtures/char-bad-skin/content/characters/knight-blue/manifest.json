@@ -1,0 +1,16 @@
+{
+  "id": "knight-blue",
+  "kind": "character",
+  "version": 1,
+  "name": "Hiệp Sĩ Lam",
+  "order": 50,
+  "builtin": "knight",
+  "skin": "blue",
+  "source": {
+    "author": "Đấu Trường Khối",
+    "license": "OWN",
+    "url": "",
+    "attribution": "",
+    "retrieved": ""
+  }
+}

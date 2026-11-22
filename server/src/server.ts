@@ -4,7 +4,7 @@
 // và đòn trúng người chơi thật được xét muộn đúng chừng ấy để những thao tác đó kịp tính.
 import { createServer } from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
-import { Sim, DEFAULT_TUNING, DEFAULT_WEAPON, TICK, WEAPON_LIST, makeRng, weaponById, type Diff, type Fighter, type WeaponId } from '@dtk/shared';
+import { Sim, CHARACTER_LIST, DEFAULT_CHARACTER, DEFAULT_TUNING, DEFAULT_WEAPON, TICK, WEAPON_LIST, characterById, makeRng, weaponById, type Diff, type Fighter, type WeaponId } from '@dtk/shared';
 import { FIELDS, type ClientMsg, type ServerMsg, type RosterWire } from './protocol.ts';
 
 const PORT = Number(process.env.PORT || 8787);
@@ -13,10 +13,11 @@ const ROOM_SIZE = 5;
 const SNAP_EVERY = 3;          // 60 Hz / 3 = 20 ảnh chụp mỗi giây
 const INTERP = .1;             // client hiển thị người khác chậm 100 ms để mượt
 const MAX_COMP = .15;          // bù độ trễ tối đa
-const FFA_BOTS = [{ name: 'Hiệp Sĩ Xám', short: 'Xám', tab: 0x4b5a78 }, { name: 'Kiếm Sư Đỏ', short: 'Đỏ', tab: 0x8e2222 }, { name: 'Lính Gác Rơm', short: 'Rơm', tab: 0x8a7a4a }, { name: 'Thợ Săn Rừng', short: 'Rừng', tab: 0x2f6a6a }, { name: 'Vệ Binh Tro', short: 'Tro', tab: 0x5a4a44 }];
+// ba bot đầu mang đúng nhân vật theo tên; hai bot sau chọn nhân vật ngẫu nhiên trong danh mục (để nhân vật mới cũng xuất hiện)
+const FFA_BOTS = [{ name: 'Hiệp Sĩ Xám', short: 'Xám', tab: 0x4b5a78, character: 'knight-grey' }, { name: 'Kiếm Sư Đỏ', short: 'Đỏ', tab: 0x8e2222, character: 'knight-red' }, { name: 'Lính Gác Rơm', short: 'Rơm', tab: 0x8a7a4a, character: 'knight-straw' }, { name: 'Thợ Săn Rừng', short: 'Rừng', tab: 0x2f6a6a, character: '' }, { name: 'Vệ Binh Tro', short: 'Tro', tab: 0x5a4a44, character: '' }];
 const HUMAN_TABS = [0x3d6b4a, 0x6a4b8a, 0x8a6a2a, 0x2a5a8a, 0x8a3a6a];
 
-interface Client { ws: WebSocket; pid: number; name: string; weapon: WeaponId; room: Room | null; rtt: number; fid: number | null; ack: number; }
+interface Client { ws: WebSocket; pid: number; name: string; weapon: WeaponId; character: string; room: Room | null; rtt: number; fid: number | null; ack: number; }
 interface Room { code: string; clients: Client[]; host: Client; diff: Diff; sim: Sim | null; loop: NodeJS.Timeout | null; tick: number; }
 
 const rooms = new Map<string, Room>();
@@ -37,8 +38,9 @@ function startRoom(r: Room) {
   // bot chọn vũ khí trong danh mục; dùng bộ ngẫu nhiên riêng để không làm lệch chuỗi ngẫu nhiên của trận
   const pickRng = makeRng(seed ^ 0x5eed);
   const pickW = () => WEAPON_LIST[Math.floor(pickRng.next() * WEAPON_LIST.length) % WEAPON_LIST.length];
-  const entries = r.clients.map((c, i) => ({ name: c.name, short: c.name.slice(0, 6), tab: HUMAN_TABS[i % HUMAN_TABS.length], weapon: weaponById(c.weapon), human: true }));
-  for (let i = 0; entries.length < ROOM_SIZE; i++) entries.push({ ...FFA_BOTS[i], weapon: pickW(), human: false });
+  const pickC = () => CHARACTER_LIST[Math.floor(pickRng.next() * CHARACTER_LIST.length) % CHARACTER_LIST.length].id;
+  const entries = r.clients.map((c, i) => ({ name: c.name, short: c.name.slice(0, 6), tab: HUMAN_TABS[i % HUMAN_TABS.length], weapon: weaponById(c.weapon), character: c.character, human: true }));
+  for (let i = 0; entries.length < ROOM_SIZE; i++) entries.push({ ...FFA_BOTS[i], character: FFA_BOTS[i].character || pickC(), weapon: pickW(), human: false });
   const sim = new Sim({ ...DEFAULT_TUNING }, seed);
   sim.diff = r.diff;
   sim.setupRoom(entries);
@@ -46,7 +48,7 @@ function startRoom(r: Room) {
   sim.graceFor = (f: Fighter) => { const c = r.clients.find(c => c.fid === f.id); return c ? comp(c) : 0; };
   sim.startMatch();
   r.sim = sim; r.tick = 0;
-  const roster: RosterWire[] = sim.fighters.map(f => ({ id: f.id, name: f.name, short: f.short, tab: f.tab, weapon: f.weapon.id, human: !f.isBot }));
+  const roster: RosterWire[] = sim.fighters.map(f => ({ id: f.id, name: f.name, short: f.short, tab: f.tab, weapon: f.weapon.id, character: f.character, human: !f.isBot }));
   for (const c of r.clients) send(c, { t: 'start', roster, you: c.fid!, tune: sim.tune });
   r.loop = setInterval(() => stepRoom(r), TICK * 1000);
 }
@@ -84,7 +86,7 @@ function onMsg(c: Client, m: ClientMsg) {
   switch (m.t) {
     case 'ping': send(c, { t: 'pong', ct: m.ct }); break;
     case 'create': {
-      leave(c); c.name = cleanName(m.name); c.weapon = weaponById(m.weapon).id;
+      leave(c); c.name = cleanName(m.name); c.weapon = weaponById(m.weapon).id; c.character = characterById(m.character).id;
       const room: Room = { code: newCode(), clients: [c], host: c, diff: 'med', sim: null, loop: null, tick: 0 };
       rooms.set(room.code, room); c.room = room; lobby(room); console.log(`phòng ${room.code} mở bởi ${c.name}`); break;
     }
@@ -93,7 +95,7 @@ function onMsg(c: Client, m: ClientMsg) {
       if (!room) { send(c, { t: 'error', msg: 'Không có phòng nào với mã này.' }); break; }
       if (room.sim) { send(c, { t: 'error', msg: 'Phòng đang trong trận, chờ trận xong rồi vào lại.' }); break; }
       if (room.clients.length >= ROOM_SIZE) { send(c, { t: 'error', msg: `Phòng đã đủ ${ROOM_SIZE} người.` }); break; }
-      leave(c); c.name = cleanName(m.name); c.weapon = weaponById(m.weapon).id; room.clients.push(c); c.room = room; lobby(room); break;
+      leave(c); c.name = cleanName(m.name); c.weapon = weaponById(m.weapon).id; c.character = characterById(m.character).id; room.clients.push(c); c.room = room; lobby(room); break;
     }
     case 'start':
       if (r && r.host === c && !r.sim) { if (['easy', 'med', 'hard'].includes(m.diff)) r.diff = m.diff; startRoom(r); }
@@ -137,7 +139,7 @@ const http = createServer((req, res) => {
 });
 const wss = new WebSocketServer({ server: http, maxPayload: 4096 });
 wss.on('connection', ws => {
-  const c: Client = { ws, pid: nextPid++, name: 'Người chơi', weapon: DEFAULT_WEAPON, room: null, rtt: .08, fid: null, ack: 0 };
+  const c: Client = { ws, pid: nextPid++, name: 'Người chơi', weapon: DEFAULT_WEAPON, character: DEFAULT_CHARACTER, room: null, rtt: .08, fid: null, ack: 0 };
   ws.on('message', data => { let m: ClientMsg; try { m = JSON.parse(String(data)); } catch { return; } if (m && typeof m === 'object') onMsg(c, m); });
   ws.on('close', () => leave(c));
 });

@@ -3,7 +3,7 @@
 // Chỉ nạp khi bấm nút (import động), nên không làm nặng trang game.
 // Đo bằng hình khối thật: lấy các điểm trên khung bao của từng mảnh tay, chiếu vào hộp va chạm của đầu / thân (rig.colBoxes).
 import * as THREE from 'three';
-import { WEAPON_LIST } from '@dtk/shared';
+import { CHARACTER_LIST, WEAPON_LIST } from '@dtk/shared';
 import { POSE, W_OF, E_OF, poseFor, updateKnight, updateViewArms, vm } from '../models.js';
 import { PV, pvAttack, pvBuild, pvParry, pvStep, pvStun } from '../preview.js';
 import { preloadWeapons } from '../rig/weapon.js';
@@ -40,11 +40,11 @@ export function clipOf(k) {
 /** Chạy toàn bộ: trả về một dòng kết quả cho mỗi vũ khí + góc nhìn thứ nhất. Khung xem phải đang mở. */
 export async function runRigCheck() {
   await preloadWeapons(); // đo trên model thật, không phải hình voxel tạm
-  const keep = { w: PV.w, speed: PV.speed };
+  const keep = { w: PV.w, char: PV.char, speed: PV.speed };
   PV.speed = 0; // dừng vòng vẽ tự chạy; ở đây tự bước từng khung
   const rows = [];
-  for (const wpn of WEAPON_LIST) {
-    PV.w = wpn.id; pvBuild(); await PV.k.weapon.ready;
+  for (const ch of CHARACTER_LIST) for (const wpn of WEAPON_LIST) {
+    PV.char = ch.id; PV.w = wpn.id; pvBuild(); await PV.k.weapon.ready; await PV.k.ready;
     const k = PV.k, f = PV.f;
     let clip = { d: 0, who: '' }, at = '', reach = 0, ms = 0, frames = 0;
     const step = (n, tag) => {
@@ -60,7 +60,7 @@ export async function runRigCheck() {
     for (const a of A) { pvAttack(a); step(120, a); }
     for (const a of A) for (const b of A) { pvAttack(a); step(18, a); pvAttack(b); step(150, `${a}→${b}`); }
     pvParry(true); step(30, 'đỡ'); pvParry(false); step(20, 'thôi đỡ'); pvStun(); step(50, 'choáng');
-    rows.push({ name: wpn.name, clip: clip.d, who: clip.who, at, reach, ms: ms / frames });
+    rows.push({ name: `${ch.name} · ${wpn.name}`, clip: clip.d, who: clip.who, at, reach, ms: ms / frames });
   }
   // góc nhìn thứ nhất: tay thật của người chơi phải với tới cán ở mọi tư thế và trên đường vung giữa chúng
   let fp = 0, fpAt = '';
@@ -72,7 +72,7 @@ export async function runRigCheck() {
       for (let i = 1; i < 10; i++) { const u = i / 10, p = {}; for (const key of ['x', 'y', 'z', 'pitch', 'yaw', 'roll']) p[key] = a[key] + (b[key] - a[key]) * u; tryPose(p, `${t} giữa đường`); } }
     pv.position.copy(keepP); pv.rotation.copy(keepR); updateViewArms();
   }
-  PV.w = keep.w; pvBuild(); PV.speed = keep.speed;
+  PV.w = keep.w; PV.char = keep.char; pvBuild(); PV.speed = keep.speed;
   return { rows, fp, fpAt };
 }
 

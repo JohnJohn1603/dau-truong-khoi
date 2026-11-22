@@ -47,10 +47,15 @@ export function mergeBoxes(list){
   g.computeBoundingBox();g.computeBoundingSphere();return g;}
 // spec = {materialKey:[boxes…]} → one mesh per material under parent
 export function sculpt(parent,spec,M){for(const k in spec){if(!spec[k].length)continue;const me=new THREE.Mesh(mergeBoxes(spec[k]),M[k]);me.castShadow=true;parent.add(me);}}
-// per-skin palette: straw guard wears dull iron and leather, grey knight bright plate, red swordmaster dark steel with red
-export const SKIN={0x8a7a4a:{steel:0x7c7b73,dark:0x4e4a42,trim:0x7a6a48,crest:0},0x4b5a78:{steel:0x7d8690,dark:0x4a5058,trim:0xb8913a,crest:1},0x8e2222:{steel:0x5d6168,dark:0x2c2e33,trim:0xb8913a,crest:2}};
-export function knightMats(tab){
-  const sk=SKIN[tab]||SKIN[0x4b5a78];
+// armour sets (character skins): straw guard wears dull iron and leather, grey knight bright plate, red swordmaster dark steel
+// with glowing red eyes. `tab` is the default surcoat colour; in a match the surcoat takes the fighter's own colour instead.
+export const SKIN={
+  straw:{steel:0x7c7b73,dark:0x4e4a42,trim:0x7a6a48,crest:0,eye:0xffd56a,tab:0x8a7a4a},
+  grey:{steel:0x7d8690,dark:0x4a5058,trim:0xb8913a,crest:1,eye:0xffd56a,tab:0x4b5a78},
+  red:{steel:0x5d6168,dark:0x2c2e33,trim:0xb8913a,crest:2,eye:0xff5a3c,tab:0x8e2222},
+};
+export function knightMats(tab,skin='grey'){
+  const sk=SKIN[skin]||SKIN.grey;
   const Ph=t=>new THREE.MeshPhongMaterial({map:t,specular:0x2c3036,shininess:22}),L=t=>new THREE.MeshLambertMaterial({map:t});
   const M={steel:Ph(kTex('st'+sk.steel,plateFn(sk.steel))),dark:Ph(kTex('dk'+sk.dark,plateFn(sk.dark))),mail:L(kTex('mail',mailFn(0x5d636b))),
     cloth:L(kTex('cloth'+tab,clothFn(tab))),leather:L(kTex('leather',leatherFn(0x5a3e2a))),trim:Ph(kTex('tr'+sk.trim,plateFn(sk.trim))),
@@ -67,8 +72,8 @@ export function buildArm(M,parent,s,dims=KD){
   const hand=new THREE.Group();parent.add(hand);sculpt(hand,{dark:[[.1,.11,.12,0,0,.02],[.135,.135,.045,0,0,-.05]],steel:[[.105,.035,.09,0,.055,.025]]},M);
   return{up,lo,hand,pa:0};
 }
-export function buildKnight(tab){
-  const {M,sk,mats}=knightMats(tab);
+export function buildKnight(tab,skin='grey'){
+  const {M,sk,mats}=knightMats(tab,skin);
   const g=new THREE.Group();g.rotation.order='YXZ'; // yaw first, then lean / fall in the knight's own frame
   // legs: thigh (hip pivot: mail + plate cuisse) → shin (knee pivot: knee cop with wings, greave with ridge, stepped sabaton)
   const leg=x=>{const p=new THREE.Group();p.position.set(x,KD.hipY,0);g.add(p);
@@ -102,7 +107,7 @@ export function buildKnight(tab){
     dark:[[.27,.03,.03,0,.235,-.152],[.28,.04,.28,0,.03,0]],
     slit:[[.19,.03,.02,0,.19,-.166],...[-.04,0,.04].map(x=>[.02,.05,.01,x,.08,-.166])],
     plume:crest},M);
-  const eyeM=new THREE.MeshBasicMaterial({color:tab===0x8e2222?0xff5a3c:0xffd56a});
+  const eyeM=new THREE.MeshBasicMaterial({color:sk.eye});
   const bx=(sx,sy,sz,m,x,y,z,p)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);me.position.set(x,y,z);p.add(me);return me;};
   const eyes=[-1,1].map(s=>bx(.045,.016,.01,eyeM,s*.047,.19,-.168,head));
   const xMarks=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.047,.19,-.17);head.add(p);

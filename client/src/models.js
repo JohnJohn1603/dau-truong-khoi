@@ -3,9 +3,21 @@ import * as THREE from 'three';
 import { CFG, TABARD, clamp, easeOut, lerp, rand } from './config.js';
 import { bots, player } from './core.js';
 import { scene, vmScene } from './world.js';
-import { BUILTIN_RIG, buildArm, buildKnight, knightMats } from './rig/builtin-knight.js';
+import { BUILTIN_RIG, SKIN, buildArm, buildKnight, knightMats } from './rig/builtin-knight.js';
+import { CHARACTER_VISUALS } from './content.gen.js';
+import { buildGltfCharacter, gltfArms, loadCharacterModel } from './rig/gltf-character.js';
+import { DEFAULT_CHARACTER } from '@dtk/shared';
 import { buildWeaponFor } from './rig/weapon.js';
 export { BUILTIN_RIG, buildArm, buildKnight, knightMats, buildWeaponFor };
+const charVisual=id=>CHARACTER_VISUALS[id]||CHARACTER_VISUALS[DEFAULT_CHARACTER];
+/** Default surcoat colour of a character (used where no fighter colour applies, e.g. the viewer). */
+export const characterTab=id=>{const v=charVisual(id);return v.builtin?SKIN[v.skin].tab:(v.tab??0x4b5a78);};
+/** Build the rig for a character id, wearing surcoat colour `tab` (the fighter's own colour in a match). */
+export function buildCharacter(id,tab){const v=charVisual(id);return v.url?buildGltfCharacter(v,tab??characterTab(id)):buildKnight(tab??characterTab(id),v.skin);}
+/** Start loading every imported character model (small files) so they are ready before the first match. */
+export const preloadCharacters=()=>Promise.all(Object.values(CHARACTER_VISUALS).filter(v=>v.url).map(v=>loadCharacterModel(v.url)));
+/** The player's first-person arms: rig (body sizes) + an arm builder in that character's armour. */
+function characterArms(id,tab){const v=charVisual(id);if(v.url)return gltfArms(v,tab??characterTab(id));const {M}=knightMats(tab??characterTab(id),v.skin);return{rig:BUILTIN_RIG,build:(parent,s)=>buildArm(M,parent,s,BUILTIN_RIG.dims)};}
 /* ---------------- weapons ---------------- */
 // weapon visuals (built-in voxel or imported GLB) live in rig/weapon.js
 
@@ -197,7 +209,7 @@ export function poseFor(f,dt,rig){
 export let knight=null,knights=[];
 export function setupKnight(){
   for(const k of knights)scene.remove(k.g);knights=[];
-  for(const b of bots){const k=buildKnight(b.tab||TABARD[CFG.diff]);
+  for(const b of bots){const k=buildCharacter(b.character,b.tab||TABARD[CFG.diff]);
     const wp=buildWeaponFor(b.weapon);wp.w.scale.setScalar(k.wpnScale);k.pivot.add(wp.w);k.weapon=wp;scene.add(k.g);knights.push(k);}
   knight=knights[0]||null;
 }
@@ -212,12 +224,12 @@ placeVmShoulders();
 export const VM_POLE=[new THREE.Vector3(.7,-.7,.1),new THREE.Vector3(-.7,-.7,.1)],_vg=new THREE.Vector3(),_ve=new THREE.Euler(0,0,0,'YXZ');
 export function setupViewmodel(){
   if(vm)for(const o of vm.parts)vmRoot.remove(o);
-  vmRig=BUILTIN_RIG;placeVmShoulders(); // per-character bodies arrive with character selection (stage 5)
+  const arms=characterArms(player.character,player.tab);vmRig=arms.rig;placeVmShoulders(); // the player's own body and armour
   const pivot=new THREE.Group();pivot.rotation.order='YXZ';const wp=buildWeaponFor(player.weapon);wp.w.scale.setScalar(VM_WPN);pivot.add(wp.w);
-  const {M}=knightMats(PLAYER_TAB);const arms=[buildArm(M,vmRoot,1,vmRig.dims),buildArm(M,vmRoot,-1,vmRig.dims)];
+  const vmArms=[arms.build(vmRoot,1),arms.build(vmRoot,-1)];
   // upper arms sit right at the camera: only forearms and gauntlets are drawn, slimmed so they don't wall off the view
-  for(const a of arms){a.up.visible=false;a.w=.6;a.hw=.8;}
-  vmRoot.add(pivot);vm={pivot,wp,arms,parts:[pivot,...arms.flatMap(a=>[a.up,a.lo,a.hand])],reachErr:0};
+  for(const a of vmArms){a.up.visible=false;a.w=.6;a.hw=.8;}
+  vmRoot.add(pivot);vm={pivot,wp,arms:vmArms,parts:[pivot,...vmArms.flatMap(a=>[a.up,a.lo,a.hand])],reachErr:0};
 }
 // call after vm.pivot is posed: right hand on the pivot, left hand further down the grip/haft
 export function updateViewArms(){

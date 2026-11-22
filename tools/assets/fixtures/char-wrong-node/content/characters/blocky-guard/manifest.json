@@ -1,0 +1,33 @@
+{
+  "id": "blocky-guard",
+  "kind": "character",
+  "version": 1,
+  "name": "Lính Khối",
+  "order": 40,
+  "file": "model.glb",
+  "rig": "rigid",
+  "facing": "+Z",
+  "tint": "Cloth",
+  "parts": {
+    "hips": "Hips",
+    "torso": "Torso",
+    "head": "Helmet",
+    "upperarm_R": "UpperArm.R",
+    "lowerarm_R": "LowerArm.R",
+    "hand_R": "Hand.R",
+    "upperarm_L": "UpperArm.L",
+    "lowerarm_L": "LowerArm.L",
+    "hand_L": "Hand.L",
+    "upperleg_R": "UpperLeg.R",
+    "lowerleg_R": "LowerLeg.R",
+    "upperleg_L": "UpperLeg.L",
+    "lowerleg_L": "LowerLeg.L"
+  },
+  "source": {
+    "author": "Đấu Trường Khối",
+    "license": "OWN",
+    "url": "",
+    "attribution": "",
+    "retrieved": ""
+  }
+}

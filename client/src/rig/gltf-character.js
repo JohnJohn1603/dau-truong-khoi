@@ -1,0 +1,108 @@
+// Nhân vật nhập từ GLB kiểu khối cứng: mỗi bộ phận trong model được gắn vào đúng nhóm của rig
+// (chân, ống chân, thân, đầu, đoạn tay của IK), nên mọi chuyển động tự tính (IK hai tay, né thân, thở, giật, ngã)
+// chạy y như với hiệp sĩ dựng sẵn. Dữ liệu (khớp, số đo, hộp va chạm, ma trận chuẩn hoá) do `npm run assets` sinh ra.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { rand } from '../config.js';
+import { BUILTIN_RIG } from './builtin-knight.js';
+
+const loader = new GLTFLoader();
+const pending = new Map(), loaded = new Map(); // url → Promise / mẫu đã tải
+
+/** Vật liệu PBR của GLB → Phong (đồng bộ ánh sáng với giáp hiệp sĩ, nhẹ hơn); texture lọc nearest giữ chất voxel. */
+export function toPhong(m) {
+  if (m.map) { m.map.magFilter = THREE.NearestFilter; m.map.needsUpdate = true; }
+  const metal = (m.metalness ?? 0) > .3;
+  const p = new THREE.MeshPhongMaterial({ color: m.color, map: m.map || null, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest,
+    side: m.side, specular: metal ? 0x3a3f46 : 0x111111, shininess: metal ? 28 : 6 });
+  p.name = m.name; return p;
+}
+/** Tải (một lần) model nhân vật; lỗi tải thì null (nhân vật sẽ không có lưới, vẫn chạy được). */
+export function loadCharacterModel(url) {
+  if (!pending.has(url)) pending.set(url, new Promise(res => loader.load(url, gl => {
+    gl.scene.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(toPhong) : toPhong(o.material); });
+    loaded.set(url, gl.scene); res(gl.scene);
+  }, undefined, e => { console.warn('Không tải được model nhân vật', url, e); res(null); })));
+  return pending.get(url);
+}
+
+const Zv = new THREE.Vector3(0, 0, 1), V = (a) => new THREE.Vector3().fromArray(a);
+/** Khung gốc của một đoạn tay: tại khớp a, trục +Z hướng về khớp b (đúng quy ước của placeSeg trong models.js). */
+const segFrame = (a, b, at = a) => new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromUnitVectors(Zv, b.clone().sub(a).normalize()), new THREE.Vector3(1, 1, 1));
+const at = p => new THREE.Matrix4().makeTranslation(p.x, p.y, p.z);
+
+/** Gắn lưới của các bộ phận vào nhóm đích. targets: vai trò → [nhóm, khung gốc lúc tư thế gốc]. */
+function attachParts(v, tab, targets, mats) {
+  const tpl = loaded.get(v.url); if (!tpl) return false;
+  const scene = tpl.clone(true), root = new THREE.Group();
+  root.matrixAutoUpdate = false; root.matrix.fromArray(v.matrix); root.add(scene); root.updateMatrixWorld(true);
+  // GLTFLoader làm sạch tên nút (bỏ . : / [ ], khoảng trắng → _): tra tên theo đúng cách đó
+  const clean = n => THREE.PropertyBinding.sanitizeNodeName(n);
+  const partNames = new Set(Object.values(v.parts).map(clean)), matCopy = new Map();
+  const mat = m => { // mỗi nhân vật một bản vật liệu: nháy đỏ khi trúng đòn và màu áo không lan sang người khác
+    if (!matCopy.has(m)) { const c = m.clone(); if (v.tint && m.name === v.tint) c.color.setHex(tab); matCopy.set(m, c); mats.push(c); }
+    return matCopy.get(m);
+  };
+  for (const [role, [group, frame]] of Object.entries(targets)) {
+    const node = scene.getObjectByName(clean(v.parts[role])); if (!node) { console.warn('Không thấy bộ phận', role, v.parts[role]); continue; }
+    const meshes = [], walk = o => { if (o.isMesh) meshes.push(o); for (const c of o.children) if (!partNames.has(c.name)) walk(c); };
+    walk(node);
+    const inv = frame.clone().invert();
+    for (const m of meshes) {
+      const me = new THREE.Mesh(m.geometry, Array.isArray(m.material) ? m.material.map(mat) : mat(m.material));
+      me.matrixAutoUpdate = false; me.matrix.multiplyMatrices(inv, m.matrixWorld); me.castShadow = true; group.add(me);
+    }
+  }
+  return true;
+}
+
+/** Rig cho một nhân vật GLB khối cứng, mặc màu áo `tab`. Trả về ngay; lưới gắn vào khi model tải xong (k.ready). */
+export function buildGltfCharacter(v, tab) {
+  const J = Object.fromEntries(Object.entries(v.joints).map(([k, p]) => [k, V(p)]));
+  const g = new THREE.Group(); g.rotation.order = 'YXZ';
+  const leg = s => { const hip = J['upperleg_' + s], knee = J['lowerleg_' + s]; const p = new THREE.Group(); p.position.copy(hip); g.add(p);
+    const sh = new THREE.Group(); sh.position.copy(knee).sub(hip); p.add(sh); p.userData.shin = sh; return p; };
+  const legL = leg('L'), legR = leg('R');
+  const torso = new THREE.Group(); torso.position.copy(J.torso); g.add(torso);
+  const head = new THREE.Group(); head.position.copy(J.head); g.add(head);
+  const seg = len => { const p = new THREE.Group(); g.add(p); p.userData.len = len; return p; };
+  const arm = () => { const hand = new THREE.Group(); g.add(hand); return { up: seg(v.dims.armA), lo: seg(v.dims.armB), hand, pa: 0 }; };
+  const armR = arm(), armL = arm();
+  const pivot = new THREE.Group(); pivot.rotation.order = 'YXZ'; g.add(pivot);
+  const hb = v.headBox, tb = v.torsoBox, mats = [];
+  const k = {
+    ...BUILTIN_RIG, dims: v.dims, headBox: hb, torsoBox: tb, legBox: v.legBox,
+    g, legL, legR, torso, head, armR, armL, pivot, mats, eyes: [], xMarks: [],
+    colBoxes: [{ obj: head, min: new THREE.Vector3(-hb.hx, hb.y0, -hb.hz), max: new THREE.Vector3(hb.hx, hb.y1, hb.hz) },
+      { obj: torso, min: new THREE.Vector3(-tb.hx, tb.y0, -tb.hz), max: new THREE.Vector3(tb.hx, tb.y1, tb.hz) }],
+    weapon: null, twist: 0, dodge: 0, nod: 0, bt: rand(0, 6), hit: 0, hitSide: 1, lastFlash: 0, fallSide: 1, blinkAt: rand(2, 4), blinkT: 0, reachErr: 0,
+  };
+  const targets = {
+    hips: [g, new THREE.Matrix4()], torso: [torso, at(J.torso)], head: [head, at(J.head)],
+    upperleg_L: [legL, at(J.upperleg_L)], lowerleg_L: [legL.userData.shin, at(J.lowerleg_L)],
+    upperleg_R: [legR, at(J.upperleg_R)], lowerleg_R: [legR.userData.shin, at(J.lowerleg_R)],
+  };
+  for (const [s, a] of [['R', armR], ['L', armL]]) {
+    const S = J['upperarm_' + s], E = J['lowerarm_' + s], W = J['hand_' + s];
+    targets['upperarm_' + s] = [a.up, segFrame(S, E)]; targets['lowerarm_' + s] = [a.lo, segFrame(E, W)]; targets['hand_' + s] = [a.hand, segFrame(E, W, W)];
+  }
+  const attach = () => attachParts(v, tab, targets, mats);
+  k.ready = attach() ? Promise.resolve(k) : loadCharacterModel(v.url).then(() => { attach(); return k; });
+  return k;
+}
+
+/** Tay góc nhìn thứ nhất của nhân vật GLB: rig (số đo) + hàm dựng một tay từ lưới của chính model. */
+export function gltfArms(v, tab) {
+  const J = Object.fromEntries(Object.entries(v.joints).map(([k, p]) => [k, V(p)]));
+  const rig = { ...BUILTIN_RIG, dims: v.dims, headBox: v.headBox, torsoBox: v.torsoBox, legBox: v.legBox };
+  const build = (parent, side) => {
+    const s = side > 0 ? 'R' : 'L', mats = [];
+    const seg = len => { const p = new THREE.Group(); parent.add(p); p.userData.len = len; return p; };
+    const a = { up: seg(v.dims.armA), lo: seg(v.dims.armB), hand: new THREE.Group(), pa: 0 }; parent.add(a.hand);
+    const S = J['upperarm_' + s], E = J['lowerarm_' + s], W = J['hand_' + s];
+    const targets = { ['upperarm_' + s]: [a.up, segFrame(S, E)], ['lowerarm_' + s]: [a.lo, segFrame(E, W)], ['hand_' + s]: [a.hand, segFrame(E, W, W)] };
+    if (!attachParts(v, tab, targets, mats)) loadCharacterModel(v.url).then(() => attachParts(v, tab, targets, mats));
+    return a;
+  };
+  return { rig, build };
+}

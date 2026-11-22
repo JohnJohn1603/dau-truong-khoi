@@ -1,8 +1,8 @@
-// TỰ SINH bởi `npm run assets` từ content/weapons/*/weapon.stats.json. KHÔNG sửa tay: sửa content/ rồi chạy lại lệnh.
+// TỰ SINH bởi `npm run assets` từ content/ (số liệu vũ khí, danh sách nhân vật). KHÔNG sửa tay: sửa content/ rồi chạy lại lệnh.
 import type { Weapon } from './data.ts';
 
 /** Phiên bản nội dung gameplay (băm số liệu). Trang game và máy chủ phải trùng giá trị này. */
-export const CONTENT_VERSION = 'c8ac328a1dda';
+export const CONTENT_VERSION = '373f57cb8a56';
 
 /** Vũ khí theo thứ tự hiển thị. */
 export const WEAPON_DATA: Weapon[] = [
@@ -119,5 +119,29 @@ export const WEAPON_DATA: Weapon[] = [
       cost: 19,
       stun: 0.75
     }
+  }
+];
+
+/** Nhân vật (chỉ là hình: lõi không dùng, máy chủ chỉ kiểm tra id), theo thứ tự hiển thị. */
+export const CHARACTER_DATA: { id: string; name: string; order: number }[] = [
+  {
+    id: "knight-grey",
+    name: "Hiệp Sĩ Xám",
+    order: 10
+  },
+  {
+    id: "knight-red",
+    name: "Kiếm Sư Đỏ",
+    order: 20
+  },
+  {
+    id: "knight-straw",
+    name: "Lính Gác Rơm",
+    order: 30
+  },
+  {
+    id: "blocky-guard",
+    name: "Lính Khối",
+    order: 40
   }
 ];

@@ -6,7 +6,7 @@ import { enterArena, resetStats, setRoster, showEnd } from './match.js';
 import { setupKnight, setupViewmodel } from './models.js';
 import { esc, newId, persist, testerName } from './results.js';
 import { G } from './state.js';
-import { DEFAULT_WEAPON, weaponById } from '@dtk/shared';
+import { DEFAULT_WEAPON, characterById, weaponById } from '@dtk/shared';
 // Bot được điều khiển bằng một Controller thay cho bộ não; kết quả từng lần thử đến từ sự kiện của lõi (xem effects.js).
 /* ---------------- training room (phản đòn khớp loại) ---------------- */
 export const trainBot={next:0,
@@ -30,7 +30,7 @@ export function trainResult(ok,title,sub,kind,type,early){
 export function startTraining(){
   initAudio();resetStats();G.score={p:0,b:0};G.mode='training';
   G.tstats={attempts:0,ok:0,earlySum:0,byType:{slash:{n:0,ok:0},over:{n:0,ok:0},stab:{n:0,ok:0}}};
-  setRoster(1);player.weapon=weaponById(CFG.pw);bot.weapon=weaponById(DEFAULT_WEAPON);bot.windMul=CFG.tSpeed==='slow'?1.5:1;
+  setRoster(1);player.weapon=weaponById(CFG.pw);player.character=characterById(CFG.pc).id;bot.weapon=weaponById(DEFAULT_WEAPON);bot.windMul=CFG.tSpeed==='slow'?1.5:1;
   sim.noDamage=true;trainBot.next=0;sim.controllers.set(bot,trainBot);
   setupKnight();setupViewmodel();
   $('wpnName').textContent=player.weapon.name;$('bBars').hidden=true;$('trainHud').hidden=false;$('quitBtn').textContent='Kết thúc buổi tập';

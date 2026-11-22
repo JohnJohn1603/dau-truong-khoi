@@ -13,12 +13,13 @@ export function toWeapon(stats) {
   };
 }
 
-export function buildShared(weapons) {
+export function buildShared(weapons, characters = []) {
   const list = weapons.map(w => toWeapon(w.stats)).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
   // phiên bản nội dung: đổi bất kỳ số liệu gameplay nào thì đổi; trang game và máy chủ phải cùng giá trị này (giai đoạn 8)
-  const version = createHash('sha256').update(JSON.stringify(list)).digest('hex').slice(0, 12);
+  const chars = characters.map(c => ({ id: c.id, name: c.manifest.name, order: c.manifest.order })).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+  const version = createHash('sha256').update(JSON.stringify({ weapons: list, characters: chars })).digest('hex').slice(0, 12);
   const body = JSON.stringify(list, null, 2).replace(/"([a-zA-Z_][a-zA-Z0-9_]*)":/g, '$1:');
-  return `// TỰ SINH bởi \`npm run assets\` từ content/weapons/*/weapon.stats.json. KHÔNG sửa tay: sửa content/ rồi chạy lại lệnh.
+  return `// TỰ SINH bởi \`npm run assets\` từ content/ (số liệu vũ khí, danh sách nhân vật). KHÔNG sửa tay: sửa content/ rồi chạy lại lệnh.
 import type { Weapon } from './data.ts';
 
 /** Phiên bản nội dung gameplay (băm số liệu). Trang game và máy chủ phải trùng giá trị này. */
@@ -26,13 +27,27 @@ export const CONTENT_VERSION = '${version}';
 
 /** Vũ khí theo thứ tự hiển thị. */
 export const WEAPON_DATA: Weapon[] = ${body};
+
+/** Nhân vật (chỉ là hình: lõi không dùng, máy chủ chỉ kiểm tra id), theo thứ tự hiển thị. */
+export const CHARACTER_DATA: { id: string; name: string; order: number }[] = ${JSON.stringify(chars, null, 2).replace(/"([a-zA-Z_][a-zA-Z0-9_]*)":/g, '$1:')};
 `;
 }
 
 /** Hình vũ khí cho client: vũ khí dựng sẵn (voxel trong code) hoặc GLB đã đóng gói; kèm danh sách ghi công.
  *  Trả về { js, files: [{ rel, bytes }] } — rel là đường dẫn trong repo của file GLB phát hành. */
-export async function buildClient(weapons, packWeapon, BUILTIN_GRIP_L) {
-  const visuals = {}, files = [], credits = [];
+export async function buildClient(weapons, packWeapon, BUILTIN_GRIP_L, characters = []) {
+  const visuals = {}, files = [], credits = [], charVisuals = {};
+  for (const c of [...characters].sort((a, b) => a.id.localeCompare(b.id))) {
+    if (c.visual.builtin) charVisuals[c.id] = { builtin: c.visual.builtin, skin: c.visual.skin };
+    else {
+      const bytes = Buffer.from(await packWeapon(c.visual.glb.doc)); // bỏ animation / skin / camera: kiểu khối cứng không cần
+      const name = `${c.id}-${createHash('sha256').update(bytes).digest('hex').slice(0, 8)}.glb`;
+      files.push({ rel: `client/public/assets/characters/${name}`, bytes });
+      charVisuals[c.id] = { url: `assets/characters/${name}`, ...c.visual.client };
+    }
+    const s = c.manifest.source;
+    if (s.license !== 'OWN') credits.push({ asset: c.id, kind: 'character', name: c.manifest.name, author: s.author, license: s.license, url: s.url, attribution: s.attribution || '' });
+  }
   for (const w of [...weapons].sort((a, b) => a.id.localeCompare(b.id))) {
     const m = w.manifest;
     if (m.file) {
@@ -51,6 +66,9 @@ export async function buildClient(weapons, packWeapon, BUILTIN_GRIP_L) {
 /** Hình vũ khí theo id: dựng sẵn (builtin = hình voxel trong models.js) hoặc model GLB đã chuẩn hoá.
  *  matrix: đưa model về khung vũ khí (mét, tay phải ở gốc, chuôi → mũi theo +Y); gripL / tip: điểm tay trái / mũi trong khung đó. */
 export const WEAPON_VISUALS = ${JSON.stringify(visuals, null, 2)};
+
+/** Hình nhân vật theo id: hiệp sĩ voxel dựng sẵn (builtin + skin) hoặc model GLB đã chuẩn hoá. */
+export const CHARACTER_VISUALS = ${JSON.stringify(charVisuals, null, 2)};
 
 /** Ghi công tài sản không phải của dự án (hiện trong mục Giới thiệu). */
 export const CREDITS = ${JSON.stringify(credits, null, 2)};

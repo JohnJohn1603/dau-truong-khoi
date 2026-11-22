@@ -1,0 +1,10 @@
+{
+  "id": "knight-straw",
+  "kind": "character",
+  "version": 1,
+  "name": "Lính Gác Rơm",
+  "order": 30,
+  "builtin": "knight",
+  "skin": "straw",
+  "source": { "author": "Đấu Trường Khối", "license": "OWN", "url": "", "attribution": "", "retrieved": "" }
+}

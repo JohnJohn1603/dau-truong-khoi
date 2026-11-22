@@ -13,23 +13,25 @@ import { selftest } from './selftest.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DEFAULT_WEAPON = 'sword'; // khớp DEFAULT_WEAPON trong shared/src/data.ts
-const ASSET_DIR = 'client/public/assets/weapons';
+const DEFAULT_CHARACTER = 'knight-grey'; // khớp DEFAULT_CHARACTER trong shared/src/data.ts
+const ASSET_DIRS = ['client/public/assets/weapons', 'client/public/assets/characters'];
 
 /** Kiểm tra một thư mục nội dung và (tuỳ chọn) so / ghi file sinh. outRoot = null: chỉ kiểm tra. Trả về Report. */
 export async function run({ contentDir, outRoot = null, mode = 'write' }) {
-  const { rep, weapons } = await loadContent(contentDir, ROOT);
+  const { rep, weapons, characters } = await loadContent(contentDir, ROOT);
   if (!rep.errors.length && !weapons.some(w => w.id === DEFAULT_WEAPON))
     rep.error('REF', DEFAULT_WEAPON, '', `thiếu vũ khí mặc định "${DEFAULT_WEAPON}"`, 'lõi dùng nó khi id vũ khí không hợp lệ');
-  rep.weaponCount = weapons.length;
+  if (!rep.errors.length && !characters.some(c => c.id === DEFAULT_CHARACTER))
+    rep.error('REF', DEFAULT_CHARACTER, '', `thiếu nhân vật mặc định "${DEFAULT_CHARACTER}"`, 'dùng khi id nhân vật không hợp lệ');
+  rep.weaponCount = weapons.length; rep.characterCount = characters.length;
   if (rep.errors.length || !outRoot) return rep;
-  const client = await buildClient(weapons, packWeapon, BUILTIN_GRIP_L);
+  const client = await buildClient(weapons, packWeapon, BUILTIN_GRIP_L, characters);
   const outputs = [
-    { rel: 'shared/src/content.gen.ts', bytes: Buffer.from(buildShared(weapons)) },
+    { rel: 'shared/src/content.gen.ts', bytes: Buffer.from(buildShared(weapons, characters)) },
     { rel: 'client/src/content.gen.js', bytes: Buffer.from(client.js) },
     ...client.files,
   ];
-  const assetDir = join(outRoot, ASSET_DIR);
-  const extra = existsSync(assetDir) ? readdirSync(assetDir).filter(f => f.endsWith('.glb') && !outputs.some(o => o.rel === `${ASSET_DIR}/${f}`)) : [];
+  const extra = ASSET_DIRS.flatMap(d => existsSync(join(outRoot, d)) ? readdirSync(join(outRoot, d)).filter(f => f.endsWith('.glb') && !outputs.some(o => o.rel === `${d}/${f}`)).map(f => `${d}/${f}`) : []);
   rep.changed = [];
   for (const o of outputs) {
     const file = join(outRoot, o.rel), cur = existsSync(file) ? readFileSync(file) : null;
@@ -38,8 +40,8 @@ export async function run({ contentDir, outRoot = null, mode = 'write' }) {
     else { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, o.bytes); rep.changed.push(o.rel); }
   }
   for (const f of extra) {
-    if (mode === 'check') rep.error('GEN_STALE', 'content', join(assetDir, f), 'file model cũ không còn dùng', 'chạy `npm run assets` (lệnh tự xoá) rồi commit');
-    else { unlinkSync(join(assetDir, f)); rep.changed.push(`xoá ${ASSET_DIR}/${f}`); }
+    if (mode === 'check') rep.error('GEN_STALE', 'content', join(outRoot, f), 'file model cũ không còn dùng', 'chạy `npm run assets` (lệnh tự xoá) rồi commit');
+    else { unlinkSync(join(outRoot, f)); rep.changed.push(`xoá ${f}`); }
   }
   return rep;
 }
@@ -55,7 +57,7 @@ if (args.includes('--selftest')) {
     console.log(`\n✗ ${rep.errors.length} lỗi, ${rep.warnings.length} cảnh báo.${mode === 'write' ? ' Chưa sinh file.' : ''}`);
     process.exitCode = 1;
   } else {
-    console.log(`✓ ${rep.weaponCount} vũ khí hợp lệ${rep.warnings.length ? `, ${rep.warnings.length} cảnh báo` : ''}.` +
+    console.log(`✓ ${rep.weaponCount} vũ khí, ${rep.characterCount} nhân vật hợp lệ${rep.warnings.length ? `, ${rep.warnings.length} cảnh báo` : ''}.` +
       (mode === 'check' ? ' File sinh ra khớp với content/.' : rep.changed.length ? ` Đã ghi: ${rep.changed.join(', ')}.` : ' File sinh ra không đổi.'));
   }
 }
