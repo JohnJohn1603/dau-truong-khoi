@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { $, ATK_NAME, BOT_NAMES, CFG, S, TABARD, clamp, lerp } from './config.js';
 import { SFX, initAudio } from './effects.js';
-import { K_WPN, POSE, buildKnight, buildWeapon, poseFor, updateKnight } from './models.js';
+import { POSE, buildKnight, buildWeapon, poseFor, updateKnight } from './models.js';
 import { MATS } from './world.js';
 import { weaponById } from '@dtk/shared';
 /* ---------------- model viewer ----------------
@@ -40,12 +40,12 @@ export function pvResize(){if(!PV.renderer)return;const st=$('vStage'),w=st.clie
 
 export function pvBuild(){
   if(PV.k){PV.scene.remove(PV.k.g);PV.k.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
-  const k=buildKnight(TABARD[PV.skin]);const wp=buildWeapon(weaponById(PV.w).class);wp.w.scale.setScalar(K_WPN);k.pivot.add(wp.w);k.weapon=wp;
+  const k=buildKnight(TABARD[PV.skin]);const wp=buildWeapon(weaponById(PV.w).class);wp.w.scale.setScalar(k.wpnScale);k.pivot.add(wp.w);k.weapon=wp;
   PV.scene.add(k.g);PV.k=k;
   PV.f={weapon:weaponById(PV.w),state:'idle',t:0,dur:0,atkType:null,atk:null,riposte:false,buffer:null,
     pose:Object.assign({},POSE.idle),walk:0,vel:new THREE.Vector3(),flash:0};
   // settle into the idle stance before the first frame is shown
-  for(let i=0;i<30;i++)updateKnight(k,PV.f,poseFor(PV.f,.033),.033);
+  for(let i=0;i<30;i++)updateKnight(k,PV.f,poseFor(PV.f,.033,k),.033);
   $('vName').textContent=BOT_NAMES[PV.skin];$('vWpn').textContent=weaponById(PV.w).name;pvLabel();
 }
 
@@ -79,7 +79,7 @@ export function pvFrame(t){
   if(!PV.open)return;PV.raf=requestAnimationFrame(pvFrame);
   const rdt=Math.min(.05,(t-PV.last)/1000);PV.last=t;const dt=rdt*PV.speed;
   pvStep(dt);
-  const k=PV.k,f=PV.f;k.g.position.set(0,0,0);k.g.rotation.y=0;updateKnight(k,f,poseFor(f,dt),dt);
+  const k=PV.k,f=PV.f;k.g.position.set(0,0,0);k.g.rotation.y=0;updateKnight(k,f,poseFor(f,dt,k),dt);
   for(const m of k.mats)m.emissive.setRGB(f.flash*.6,f.flash*.08,f.flash*.05);
   // idle drift: sway gently around the front three-quarter view instead of spinning to the back
   if(PV.auto&&!PV.drag){PV.idleT+=rdt;if(PV.idleT>2.5){PV.swayT+=rdt;PV.yaw=lerp(PV.yaw,.35+Math.sin(PV.swayT*.45)*.75,1-Math.exp(-1.5*rdt));}}
@@ -121,6 +121,9 @@ export function pvBindInput(cv){
       PV[key]=key==='speed'?parseFloat(b.dataset.v):b.dataset.v;sync();if(key!=='speed')pvBuild();});
     seg._sync=sync;});
   $('vAuto').onchange=e=>{PV.auto=e.target.checked;PV.idleT=0;};
+  // rig check: loaded on demand (not part of the game bundle's startup), runs every weapon through every attack chain
+  $('vCheckBtn').onclick=async()=>{const out=$('vCheck'),btn=$('vCheckBtn');btn.disabled=true;out.hidden=false;out.textContent='Đang đo…';
+    await new Promise(r=>setTimeout(r,30));const m=await import('./dev/rig-check.js');out.textContent=m.formatRigCheck(m.runRigCheck());btn.disabled=false;};
 }
 export function pvSyncOpts(){document.querySelectorAll('[data-pv-opt]').forEach(s=>s._sync&&s._sync());$('vAuto').checked=PV.auto;}
 

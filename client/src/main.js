@@ -5,7 +5,7 @@ import { bot, bots, brains, committed, dodge, feint, fighters, inMatch, now, par
 import { handleEvents, updateHUD, updateParts } from './effects.js';
 import { readMove, turnKeys } from './input.js';
 import { setRoster } from './match.js';
-import { EYE_H, knights, poseFor, setupKnight, setupViewmodel, updateKnight, updateViewArms, vm, vmRoot } from './models.js';
+import { knights, poseFor, setupKnight, setupViewmodel, updateKnight, updateViewArms, vm, vmRig, vmRoot } from './models.js';
 import { setResDocs } from './results.js';
 import { G } from './state.js';
 import { camera, renderer, scene, sky, torches, vmScene } from './world.js';
@@ -59,12 +59,13 @@ export function step(t){
   for(const tc of torches){tc.ph+=rdt*9;const fl=1+Math.sin(tc.ph)*.08+Math.sin(tc.ph*2.3)*.06;tc.l.intensity=1.1*fl;tc.f.scale.setScalar(fl);}
   // knights (other fighters, as this player sees them)
   knights.forEach((k,i)=>{const b=bots[i];if(!b)return;const v=phase==='attract'?b:viewOf(b);const g=k.g;g.position.set(v.pos.x,0,v.pos.z);g.rotation.y=v.yaw;
-    updateKnight(k,v,poseFor(v,dt),dt);
+    updateKnight(k,v,poseFor(v,dt,k),dt);
     const fl=v.flash;for(const m of k.mats)m.emissive.setRGB(fl*.6,fl*.08,fl*.05);});
   // camera
   if(inMatch()||phase==='matchEnd'){
     G.shake=Math.max(0,G.shake-rdt*2.5);const sh=G.shake*G.shake*.35;
     const sp=Math.hypot(player.vel.x,player.vel.z);const bob=Math.sin(player.walk*2.6)*.04*Math.min(1,sp/4);
+    const EYE_H=vmRig.dims.eyeH; // the player is the same knight: eyes at the visor of their own rig
     let eye=EYE_H+bob,roll=0;
     let pitchAdd=0,back=0;
     // first-person death follows the finishing blow: overhead → slump and look down, slash → keel over sideways, stab → fall back and stare at the sky
