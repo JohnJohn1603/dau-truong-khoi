@@ -1,5 +1,5 @@
 # Mỗi lần push lên main:
-#  1. kiểm tra kiểu và chạy trận mô phỏng (có phòng 5 người)
+#  1. kiểm tra nội dung (content/), kiểm tra kiểu và chạy trận mô phỏng (có phòng 5 người)
 #  2. build trang game và đăng lên GitHub Pages, gắn sẵn địa chỉ máy chủ lấy từ biến repo SERVER_URL
 #     (Settings → Secrets and variables → Actions → Variables, ví dụ wss://dtk-arena.onrender.com)
 # Máy chủ phòng: Render tự triển khai theo render.yaml; hoặc Oracle Always Free (deploy/oracle). Xem README.
@@ -27,6 +27,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm }
       - run: npm ci
+      - run: npm run assets:check     # content/ hợp lệ và file sinh ra đã được commit
+      - run: npm run assets:selftest  # bộ kiểm tra vẫn bắt đúng các mẫu hỏng
       - run: npm run typecheck
       - run: npm run sim
 

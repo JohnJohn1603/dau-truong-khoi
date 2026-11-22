@@ -1,5 +1,7 @@
 // Bảng vũ khí, cấu hình bot và các thông số chỉnh được của luật chiến đấu.
 // Không phụ thuộc trình duyệt hay Three.js: dùng chung cho client và máy chủ.
+import { WEAPON_DATA } from './content.gen.ts';
+export { CONTENT_VERSION } from './content.gen.ts';
 
 export type AtkType = 'slash' | 'stab' | 'over';
 export type Diff = 'easy' | 'med' | 'hard';
@@ -32,20 +34,8 @@ export interface Weapon {
   over: Attack;
 }
 
-export const WEAPONS: Record<WeaponId, Weapon> = {
-  sword: {
-    id: 'sword', name: 'Kiếm', desc: 'Nhanh, đâm tốt', class: 'sword', heavy: false, order: 10, blockCost: 1.0, drainMul: 1.0,
-    slash: { wind: .49, rel: .22, rec: .32, dmg: 28, range: 2.35, arc: 110, cost: 12 },
-    stab: { wind: .50, rel: .14, rec: .38, dmg: 33, range: 2.75, arc: 14, cost: 10 },
-    over: { wind: .63, rel: .20, rec: .45, dmg: 40, range: 2.3, arc: 30, cost: 16, stun: .45 },
-  },
-  axe: {
-    id: 'axe', name: 'Rìu', desc: 'Chậm, đập mạnh', class: 'axe', heavy: true, order: 20, blockCost: 1.15, drainMul: 1.3,
-    slash: { wind: .57, rel: .26, rec: .40, dmg: 34, range: 2.25, arc: 100, cost: 15 },
-    stab: { wind: .54, rel: .16, rec: .42, dmg: 24, range: 2.3, arc: 14, cost: 11 },
-    over: { wind: .73, rel: .22, rec: .52, dmg: 52, range: 2.25, arc: 28, cost: 20, stun: .6 },
-  },
-};
+// Danh mục vũ khí, sinh từ file weapon.stats.json trong content/weapons/ (sửa số ở đó rồi chạy `npm run assets`).
+export const WEAPONS: Record<WeaponId, Weapon> = Object.fromEntries(WEAPON_DATA.map(w => [w.id, w]));
 
 export const DEFAULT_WEAPON: WeaponId = 'sword';
 /** Danh mục theo thứ tự hiển thị. */

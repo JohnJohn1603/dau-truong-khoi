@@ -1,0 +1,8 @@
+{
+  "id": "axe",
+  "kind": "weapon",
+  "version": 1,
+  "name": "Rìu voxel",
+  "builtin": "axe",
+  "source": { "author": "Đấu Trường Khối", "license": "OWN", "url": "", "attribution": "", "retrieved": "" }
+}

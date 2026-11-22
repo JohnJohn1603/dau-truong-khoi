@@ -1,0 +1,14 @@
+{
+  "id": "sword",
+  "kind": "weapon",
+  "version": 1,
+  "name": "Kiếm voxel",
+  "builtin": "sword",
+  "source": {
+    "author": "Đấu Trường Khối",
+    "license": "CC-BY-NC-4.0",
+    "url": "https://example.com",
+    "attribution": "",
+    "retrieved": ""
+  }
+}

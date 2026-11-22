@@ -13,6 +13,9 @@
     "typecheck": "tsc -p shared && tsc -p server",
     "sim": "npm run sim -w server",
     "sim:hash": "npm run sim -w server -- --hash",
+    "assets": "node tools/assets/index.mjs",
+    "assets:check": "node tools/assets/index.mjs --check",
+    "assets:selftest": "node tools/assets/index.mjs --selftest",
     "server": "npm run dev -w server"
   }
 }
