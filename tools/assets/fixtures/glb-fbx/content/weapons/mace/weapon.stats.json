@@ -1,0 +1,40 @@
+{
+  "id": "mace",
+  "name": "Chùy",
+  "desc": "Đập choáng lâu",
+  "class": "axe",
+  "heavy": true,
+  "order": 30,
+  "blockCost": 1.1,
+  "drainMul": 1.35,
+  "attacks": {
+    "slash": {
+      "wind": 0.6,
+      "rel": 0.24,
+      "rec": 0.42,
+      "dmg": 31,
+      "range": 2.2,
+      "arc": 95,
+      "cost": 14
+    },
+    "stab": {
+      "wind": 0.52,
+      "rel": 0.15,
+      "rec": 0.4,
+      "dmg": 22,
+      "range": 2.2,
+      "arc": 14,
+      "cost": 11
+    },
+    "over": {
+      "wind": 0.72,
+      "rel": 0.22,
+      "rec": 0.55,
+      "dmg": 48,
+      "range": 2.15,
+      "arc": 26,
+      "cost": 19,
+      "stun": 0.75
+    }
+  }
+}

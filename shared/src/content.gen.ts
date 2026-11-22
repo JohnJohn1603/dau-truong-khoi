@@ -2,7 +2,7 @@
 import type { Weapon } from './data.ts';
 
 /** Phiên bản nội dung gameplay (băm số liệu). Trang game và máy chủ phải trùng giá trị này. */
-export const CONTENT_VERSION = '8ce5a7d49155';
+export const CONTENT_VERSION = 'c8ac328a1dda';
 
 /** Vũ khí theo thứ tự hiển thị. */
 export const WEAPON_DATA: Weapon[] = [
@@ -80,6 +80,44 @@ export const WEAPON_DATA: Weapon[] = [
       arc: 28,
       cost: 20,
       stun: 0.6
+    }
+  },
+  {
+    id: "mace",
+    name: "Chùy",
+    desc: "Đập choáng lâu",
+    class: "axe",
+    heavy: true,
+    order: 30,
+    blockCost: 1.1,
+    drainMul: 1.35,
+    slash: {
+      wind: 0.6,
+      rel: 0.24,
+      rec: 0.42,
+      dmg: 31,
+      range: 2.2,
+      arc: 95,
+      cost: 14
+    },
+    stab: {
+      wind: 0.52,
+      rel: 0.15,
+      rec: 0.4,
+      dmg: 22,
+      range: 2.2,
+      arc: 14,
+      cost: 11
+    },
+    over: {
+      wind: 0.72,
+      rel: 0.22,
+      rec: 0.55,
+      dmg: 48,
+      range: 2.15,
+      arc: 26,
+      cost: 19,
+      stun: 0.75
     }
   }
 ];

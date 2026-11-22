@@ -17,5 +17,8 @@
     "assets:check": "node tools/assets/index.mjs --check",
     "assets:selftest": "node tools/assets/index.mjs --selftest",
     "server": "npm run dev -w server"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1"
   }
 }

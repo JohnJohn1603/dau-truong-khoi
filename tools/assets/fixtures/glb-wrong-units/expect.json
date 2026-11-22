@@ -1,0 +1,6 @@
+{
+  "codes": [
+    "FORMAT"
+  ],
+  "note": "model tính bằng cm nhưng quên \"scale\": 0.01"
+}

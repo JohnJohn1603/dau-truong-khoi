@@ -4,19 +4,11 @@ import { CFG, TABARD, clamp, easeOut, lerp, rand } from './config.js';
 import { bots, player } from './core.js';
 import { scene, vmScene } from './world.js';
 import { BUILTIN_RIG, buildArm, buildKnight, knightMats } from './rig/builtin-knight.js';
-export { BUILTIN_RIG, buildArm, buildKnight, knightMats };
-/* ---------------- weapons & knights ---------------- */
-// kind = weapon.class: which built-in voxel weapon to draw (imported weapon models come later)
-export function buildWeapon(kind){
-  const w=new THREE.Group();const spin=new THREE.Group();w.add(spin);
-  const M=c=>new THREE.MeshLambertMaterial({color:c});
-  const steel=M(0xcdd4dc),wood=M(0x5b3f25),gold=M(0xb8913a),darkSteel=M(0x8e979f);
-  const b=(sx,sy,sz,m,x,y,z)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);me.position.set(x,y,z);me.castShadow=true;spin.add(me);return me;};
-  if(kind==='sword'){b(.05,.4,.05,wood,0,-.06,0);b(.085,.07,.085,gold,0,-.29,0); // long grip: room for both hands
-    b(.32,.05,.07,gold,0,.16,0);b(.075,.9,.025,steel,0,.64,0);b(.012,.86,.03,darkSteel,0,.62,0);b(.045,.08,.022,steel,0,1.12,0);}
-  else{b(.055,1.08,.055,wood,0,.36,0);b(.05,.2,.09,darkSteel,0,.8,-.06);b(.04,.34,.16,steel,0,.8,-.18);b(.03,.42,.05,steel,0,.8,-.28);b(.04,.08,.12,darkSteel,0,.82,.08);b(.07,.06,.07,darkSteel,0,-.17,0);}
-  return {w,spin};
-}
+import { buildWeaponFor } from './rig/weapon.js';
+export { BUILTIN_RIG, buildArm, buildKnight, knightMats, buildWeaponFor };
+/* ---------------- weapons ---------------- */
+// weapon visuals (built-in voxel or imported GLB) live in rig/weapon.js
+
 /* ---- the rig being posed ----
    Every body-size number (shoulders, arm lengths, neck, waist, collision boxes) comes from the rig of the character
    currently being updated. updateKnight / poseFor / updateViewArms select it with useRig() before any maths. */
@@ -90,8 +82,8 @@ export function updateKnight(k,f,pz,dt){
   const hk=k.hit*k.hit*(3-2*k.hit); // smooth kick shape
   const pv=k.pivot;pv.rotation.set(pz.bpitch,pz.byaw,pz.roll);k.weapon.spin.rotation.y=pz.spin;
   _hR.set(pz.bx,pz.by+br*.008-hk*.05,pz.bz+hk*.06);pv.position.copy(_hR);
-  // both weapons are held in two hands: weapon hand at the pivot, off hand further down the grip/haft
-  _hL.set(0,-.18*k.wpnScale,0).applyEuler(_eul.set(pz.bpitch,pz.byaw,pz.roll,'YXZ')).add(_hR);
+  // two-handed: weapon hand at the pivot, off hand on the weapon's own grip_L point (scaled like the weapon)
+  _hL.copy(k.weapon.gripL).multiplyScalar(k.wpnScale).applyEuler(_eul.set(pz.bpitch,pz.byaw,pz.roll,'YXZ')).add(_hR);
   // torso twist: pick the yaw that lets both hands reach their targets clear of the body, with a mild pull back to neutral
   // (collision is part of the cost: twisting the chest out of the way is how short chibi arms sweep across it)
   for(const o of _twOrd){const y=o.a;o.b=overReach(1,y,_hR)**2*30+overReach(-1,y,_hL)**2*20+y*y*.04+Math.abs(y-k.twist)*.01;}
@@ -206,7 +198,7 @@ export let knight=null,knights=[];
 export function setupKnight(){
   for(const k of knights)scene.remove(k.g);knights=[];
   for(const b of bots){const k=buildKnight(b.tab||TABARD[CFG.diff]);
-    const wp=buildWeapon(b.weapon.class);wp.w.scale.setScalar(k.wpnScale);k.pivot.add(wp.w);k.weapon=wp;scene.add(k.g);knights.push(k);}
+    const wp=buildWeaponFor(b.weapon);wp.w.scale.setScalar(k.wpnScale);k.pivot.add(wp.w);k.weapon=wp;scene.add(k.g);knights.push(k);}
   knight=knights[0]||null;
 }
 export let vm=null;export const vmRoot=new THREE.Group();vmScene.add(vmRoot);
@@ -221,7 +213,7 @@ export const VM_POLE=[new THREE.Vector3(.7,-.7,.1),new THREE.Vector3(-.7,-.7,.1)
 export function setupViewmodel(){
   if(vm)for(const o of vm.parts)vmRoot.remove(o);
   vmRig=BUILTIN_RIG;placeVmShoulders(); // per-character bodies arrive with character selection (stage 5)
-  const pivot=new THREE.Group();pivot.rotation.order='YXZ';const wp=buildWeapon(player.weapon.class);wp.w.scale.setScalar(VM_WPN);pivot.add(wp.w);
+  const pivot=new THREE.Group();pivot.rotation.order='YXZ';const wp=buildWeaponFor(player.weapon);wp.w.scale.setScalar(VM_WPN);pivot.add(wp.w);
   const {M}=knightMats(PLAYER_TAB);const arms=[buildArm(M,vmRoot,1,vmRig.dims),buildArm(M,vmRoot,-1,vmRig.dims)];
   // upper arms sit right at the camera: only forearms and gauntlets are drawn, slimmed so they don't wall off the view
   for(const a of arms){a.up.visible=false;a.w=.6;a.hw=.8;}
@@ -229,6 +221,6 @@ export function setupViewmodel(){
 }
 // call after vm.pivot is posed: right hand on the pivot, left hand further down the grip/haft
 export function updateViewArms(){
-  useRig(vmRig);const pv=vm.pivot;_vg.set(0,-.18*VM_WPN,0).applyEuler(_ve.set(pv.rotation.x,pv.rotation.y,pv.rotation.z,'YXZ')).add(pv.position);
+  useRig(vmRig);const pv=vm.pivot;_vg.copy(vm.wp.gripL).multiplyScalar(VM_WPN).applyEuler(_ve.set(pv.rotation.x,pv.rotation.y,pv.rotation.z,'YXZ')).add(pv.position);
   vm.reachErr=Math.max(ikPlace(vm.arms[0],VM_SH[0],pv.position,VM_POLE[0]),ikPlace(vm.arms[1],VM_SH[1],_vg,VM_POLE[1]));
 }

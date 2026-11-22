@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { $, ATK_NAME, BOT_NAMES, CFG, S, TABARD, clamp, lerp } from './config.js';
 import { SFX, initAudio } from './effects.js';
-import { POSE, buildKnight, buildWeapon, poseFor, updateKnight } from './models.js';
+import { POSE, buildKnight, buildWeaponFor, poseFor, updateKnight } from './models.js';
 import { MATS } from './world.js';
 import { weaponById } from '@dtk/shared';
 /* ---------------- model viewer ----------------
@@ -40,7 +40,7 @@ export function pvResize(){if(!PV.renderer)return;const st=$('vStage'),w=st.clie
 
 export function pvBuild(){
   if(PV.k){PV.scene.remove(PV.k.g);PV.k.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
-  const k=buildKnight(TABARD[PV.skin]);const wp=buildWeapon(weaponById(PV.w).class);wp.w.scale.setScalar(k.wpnScale);k.pivot.add(wp.w);k.weapon=wp;
+  const k=buildKnight(TABARD[PV.skin]);const wp=buildWeaponFor(weaponById(PV.w));wp.w.scale.setScalar(k.wpnScale);k.pivot.add(wp.w);k.weapon=wp;
   PV.scene.add(k.g);PV.k=k;
   PV.f={weapon:weaponById(PV.w),state:'idle',t:0,dur:0,atkType:null,atk:null,riposte:false,buffer:null,
     pose:Object.assign({},POSE.idle),walk:0,vel:new THREE.Vector3(),flash:0};
@@ -123,7 +123,7 @@ export function pvBindInput(cv){
   $('vAuto').onchange=e=>{PV.auto=e.target.checked;PV.idleT=0;};
   // rig check: loaded on demand (not part of the game bundle's startup), runs every weapon through every attack chain
   $('vCheckBtn').onclick=async()=>{const out=$('vCheck'),btn=$('vCheckBtn');btn.disabled=true;out.hidden=false;out.textContent='Đang đo…';
-    await new Promise(r=>setTimeout(r,30));const m=await import('./dev/rig-check.js');out.textContent=m.formatRigCheck(m.runRigCheck());btn.disabled=false;};
+    await new Promise(r=>setTimeout(r,30));const m=await import('./dev/rig-check.js');out.textContent=m.formatRigCheck(await m.runRigCheck());btn.disabled=false;};
 }
 export function pvSyncOpts(){document.querySelectorAll('[data-pv-opt]').forEach(s=>s._sync&&s._sync());$('vAuto').checked=PV.auto;}
 

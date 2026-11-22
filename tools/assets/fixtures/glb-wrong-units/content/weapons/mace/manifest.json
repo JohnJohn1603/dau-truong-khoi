@@ -1,0 +1,31 @@
+{
+  "id": "mace",
+  "kind": "weapon",
+  "version": 1,
+  "name": "Chùy sắt voxel",
+  "file": "model.glb",
+  "sockets": {
+    "grip_R": [
+      0,
+      0,
+      0
+    ],
+    "grip_L": [
+      0,
+      0,
+      -20
+    ],
+    "tip": [
+      0,
+      0,
+      99
+    ]
+  },
+  "source": {
+    "author": "Đấu Trường Khối",
+    "license": "OWN",
+    "url": "",
+    "attribution": "",
+    "retrieved": ""
+  }
+}

@@ -1,7 +1,8 @@
-// Đọc và kiểm tra content/. Không phụ thuộc thư viện ngoài (GLB sẽ dùng glTF-Transform từ giai đoạn 4).
+// Đọc và kiểm tra content/. Model GLB đọc bằng @gltf-transform/core (glb.mjs).
 // Mỗi lỗi: { code, level: 'error' | 'warn', asset, file, msg, hint }.
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { BUILTIN_LENGTH, WEAPON_BUDGET, inspectGlb, v3, weaponMatrix } from './glb.mjs';
 
 export const LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'OWN']; // OWN: tài sản do chính dự án làm (hiệp sĩ, vũ khí voxel)
 export const WEAPON_CLASSES = ['sword', 'axe'];          // nhóm tư thế cầm / hình voxel dựng sẵn ở client
@@ -59,13 +60,21 @@ function checkSource(rep, asset, file, src) {
 }
 
 function checkWeaponManifest(rep, id, file, m) {
-  unknownKeys(rep, id, file, m, ['id', 'kind', 'version', 'name', 'builtin', 'file', 'source', 'sockets', 'forward'], 'manifest');
+  unknownKeys(rep, id, file, m, ['id', 'kind', 'version', 'name', 'builtin', 'file', 'scale', 'roll', 'sockets', 'artifact', 'source'], 'manifest');
   if (m.id !== id) rep.error('REF', id, file, `manifest.id = "${m.id}" khác tên thư mục "${id}"`, 'đặt id trùng tên thư mục');
   if (m.kind !== 'weapon') rep.error('FORMAT', id, file, `kind phải là "weapon", đang là ${JSON.stringify(m.kind)}`);
   if (!Number.isInteger(m.version) || m.version < 1) rep.error('FORMAT', id, file, 'version phải là số nguyên ≥ 1', 'tăng version mỗi khi đổi nội dung');
   if (!m.name) rep.error('FORMAT', id, file, 'thiếu name');
   if (m.builtin && m.file) rep.error('FORMAT', id, file, 'chỉ khai báo một trong "builtin" hoặc "file"');
-  else if (m.file) rep.error('FORMAT', id, file, `chưa hỗ trợ model GLB ("file": "${m.file}")`, 'nhập GLB có từ giai đoạn 4; tạm dùng "builtin"');
+  else if (m.file) {
+    if (!/^[a-z0-9-]+\.glb$/.test(m.file)) rep.error('FORMAT', id, file, `"file" phải là tên file .glb trong cùng thư mục, đang là "${m.file}"`, 'FBX / OBJ chuyển sang GLB bằng Blender (File → Export → glTF 2.0, định dạng .glb)');
+    if (m.scale !== undefined && !(typeof m.scale === 'number' && m.scale > 0)) rep.error('FORMAT', id, file, '"scale" phải là số dương (đổi đơn vị model sang mét)');
+    if (m.roll !== undefined && typeof m.roll !== 'number') rep.error('FORMAT', id, file, '"roll" phải là số độ (xoay quanh chuôi)');
+    const S = m.sockets, P = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
+    if (!isObj(S) || !P(S.grip_R) || !P(S.grip_L) || !P(S.tip)) rep.error('SOCKET', id, file, 'thiếu điểm gắn: cần "sockets": { "grip_R": [x,y,z], "grip_L": [x,y,z], "tip": [x,y,z] } theo toạ độ trong model',
+      'grip_R: chỗ tay phải nắm (ngay dưới chắn tay); grip_L: chỗ tay trái, thấp hơn trên chuôi; tip: mũi / đỉnh vũ khí');
+    else unknownKeys(rep, id, file, S, ['grip_R', 'grip_L', 'tip'], 'sockets');
+  }
   else if (!BUILTIN_WEAPONS.includes(m.builtin)) rep.error('FORMAT', id, file, `builtin "${m.builtin}" không có`, `các hình dựng sẵn: ${BUILTIN_WEAPONS.join(', ')}`);
   checkSource(rep, id, file, m.source);
 }
@@ -89,8 +98,46 @@ function checkWeaponStats(rep, id, file, s) {
   }
 }
 
+const budget = (rep, id, file, code, v, [warn, err], what, hint) => {
+  if (v > err) rep.error(code, id, file, `${what} ${v} vượt giới hạn ${err}`, hint);
+  else if (v > warn) rep.warn(code, id, file, `${what} ${v} trên mức khuyên ${warn}`, hint);
+};
+/** Kiểm tra model GLB của vũ khí; trả về thông tin hình (ma trận chuẩn hoá, điểm tay trái, mũi) nếu không lỗi. */
+async function checkWeaponGlb(rep, id, dir, m) {
+  const file = join(dir, m.file);
+  if (!existsSync(file)) { rep.error('FORMAT', id, file, 'không thấy file model'); return null; }
+  let g;
+  try { g = await inspectGlb(file); } catch (e) { rep.error('FORMAT', id, file, `GLB không đọc được: ${e.message.split('\n')[0]}`, 'xuất lại từ Blender dạng glTF 2.0 nhị phân (.glb)'); return null; }
+  const B = WEAPON_BUDGET, before = rep.errors.length;
+  budget(rep, id, file, 'BUDGET_TRIS', g.tris, B.tris, 'số tam giác', 'giảm chi tiết (Decimate trong Blender) hoặc chọn mẫu low-poly');
+  budget(rep, id, file, 'BUDGET_DRAW', g.draws, B.draws, 'số lượt vẽ (mesh × vật liệu)', 'gộp mesh và vật liệu lại');
+  budget(rep, id, file, 'BUDGET_DRAW', g.materials, B.materials, 'số vật liệu', 'gộp vật liệu hoặc dùng chung một texture');
+  budget(rep, id, file, 'BUDGET_SIZE', g.bytes, B.bytes, 'dung lượng (byte)', 'bỏ texture lớn, bỏ animation không dùng');
+  for (const t of g.tex) {
+    const side = Math.max(t.size[0], t.size[1]);
+    if (side > B.tex[1]) rep.error('BUDGET_TEX', id, file, `texture "${t.name}" ${t.size.join('×')} px vượt ${B.tex[1]} px`, 'thu nhỏ texture');
+    else if (side > B.tex[0]) rep.warn('STYLE_TEX', id, file, `texture "${t.name}" ${t.size.join('×')} px lớn hơn ${B.tex[0]} px`, 'game theo phong cách voxel: texture nhỏ, lọc nearest');
+  }
+  if (g.skins) rep.warn('FORMAT', id, file, 'vũ khí có khung xương (skin): sẽ bị bỏ khi đóng gói');
+  if (rep.errors.length > before || !m.sockets) return null;
+  // điểm gắn: đơn vị, nằm trong model, tay trái trên chuôi
+  const k = m.scale ?? 1, S = m.sockets, L = v3.len(v3.sub(S.tip, S.grip_R)) * k;
+  const size = v3.scale(v3.sub(g.max, g.min), k), longest = Math.max(...size);
+  if (longest < 0.3 || longest > 3) { rep.error('FORMAT', id, file, `vũ khí dài ${longest.toFixed(2)} m sau khi nhân scale ${k}: sai đơn vị?`, 'model tính bằng cm thì đặt "scale": 0.01'); return null; }
+  const pad = 0.05 / k, inside = p => p.every((v, i) => v >= g.min[i] - pad && v <= g.max[i] + pad);
+  for (const key of ['grip_R', 'grip_L', 'tip']) if (!inside(S[key])) rep.error('SOCKET', id, file, `${key} ${JSON.stringify(S[key])} nằm ngoài model (khung bao ${g.min.map(v => +v.toFixed(3))} → ${g.max.map(v => +v.toFixed(3))})`, 'toạ độ theo file GLB, cùng đơn vị với model (trục Y lên: khi xuất từ Blender, trục Z của Blender thành Y, Y của Blender thành -Z)');
+  if (L < 0.3) rep.error('SOCKET', id, file, `mũi chỉ cách tay phải ${L.toFixed(2)} m`, 'tip phải ở đầu xa của vũ khí');
+  const axis = v3.norm(v3.sub(S.tip, S.grip_R)), toL = v3.sub(S.grip_L, S.grip_R), dl = v3.len(toL) * k;
+  const along = -v3.dot(toL, axis) * k, off = Math.sqrt(Math.max(0, dl * dl - along * along));
+  if (along < 0.1 || along > 0.45 || off > 0.06) rep.error('SOCKET', id, file,
+    `grip_L phải nằm trên chuôi, phía dưới tay phải 10–45 cm (đang: dưới ${(along * 100).toFixed(0)} cm, lệch khỏi trục ${(off * 100).toFixed(0)} cm)`,
+    off > 0.06 ? 'đặt grip_L trên đường thẳng từ grip_R tới tip, về phía núm chuôi' : along < 0.1 ? 'hai tay quá sát nhau, hoặc grip_L đang ở phía mũi' : 'chuôi dài quá: đưa grip_L lên gần tay phải');
+  if (rep.errors.length > before) return null;
+  return { length: +L.toFixed(3), xf: weaponMatrix(m), glb: g };
+}
+
 /** Đọc toàn bộ content/ → { rep, weapons: [{ id, manifest, stats }] } (chỉ gồm tài sản không có lỗi). */
-export function loadContent(contentDir, root = contentDir) {
+export async function loadContent(contentDir, root = contentDir) {
   const rep = new Report(root);
   const weapons = [];
   const wDir = join(contentDir, 'weapons');
@@ -104,7 +151,15 @@ export function loadContent(contentDir, root = contentDir) {
     const manifest = readJson(rep, id, mFile), stats = readJson(rep, id, sFile);
     if (manifest) checkWeaponManifest(rep, id, mFile, manifest);
     if (stats) checkWeaponStats(rep, id, sFile, stats);
-    if (rep.errors.length === before) weapons.push({ id, manifest, stats });
+    let visual = null;
+    if (manifest && rep.errors.length === before) visual = manifest.file ? await checkWeaponGlb(rep, id, dir, manifest) : { length: BUILTIN_LENGTH[manifest.builtin] };
+    if (rep.errors.length === before && visual) {
+      // tầm với: lõi xét trúng theo "range" (tâm người đánh → mặt người bị đánh). Với kiếm / rìu dựng sẵn,
+      // range ≈ độ dài vũ khí × 0,95 (tỉ lệ của hiệp sĩ) + 1,3 m. Lệch xa thì sẽ có "chưa chạm mà trúng" hoặc ngược lại.
+      const want = visual.length * 0.95 + 1.3, got = Math.max(...['slash', 'stab', 'over'].map(a => stats.attacks[a].range));
+      if (Math.abs(got - want) > 0.35) rep.warn('REACH', id, sFile, `tầm đánh xa nhất ${got} m, nhưng vũ khí dài ${visual.length} m nên tầm hợp lý khoảng ${want.toFixed(2)} m`, 'chỉnh "range" hoặc kiểm tra lại điểm tip / scale');
+      weapons.push({ id, manifest, stats, visual, dir });
+    }
   }
   if (!weapons.length && !rep.errors.length) rep.error('REF', 'content', wDir, 'không có vũ khí nào', 'cần ít nhất một vũ khí');
   const orders = new Map();

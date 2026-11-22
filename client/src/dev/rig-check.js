@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { WEAPON_LIST } from '@dtk/shared';
 import { POSE, W_OF, E_OF, poseFor, updateKnight, updateViewArms, vm } from '../models.js';
 import { PV, pvAttack, pvBuild, pvParry, pvStep, pvStun } from '../preview.js';
+import { preloadWeapons } from '../rig/weapon.js';
 
 /** Ngưỡng đạt: tay chạm thân ≤ 5 cm (mảnh giáp sượt nhau là chấp nhận được), tay hụt cán ≤ 5 mm (bot) / 5 cm (góc nhìn thứ nhất). */
 export const LIMITS = { clip: .05, reach: .005, fpReach: .05 };
@@ -37,12 +38,13 @@ export function clipOf(k) {
 }
 
 /** Chạy toàn bộ: trả về một dòng kết quả cho mỗi vũ khí + góc nhìn thứ nhất. Khung xem phải đang mở. */
-export function runRigCheck() {
+export async function runRigCheck() {
+  await preloadWeapons(); // đo trên model thật, không phải hình voxel tạm
   const keep = { w: PV.w, speed: PV.speed };
   PV.speed = 0; // dừng vòng vẽ tự chạy; ở đây tự bước từng khung
   const rows = [];
   for (const wpn of WEAPON_LIST) {
-    PV.w = wpn.id; pvBuild();
+    PV.w = wpn.id; pvBuild(); await PV.k.weapon.ready;
     const k = PV.k, f = PV.f;
     let clip = { d: 0, who: '' }, at = '', reach = 0, ms = 0, frames = 0;
     const step = (n, tag) => {

@@ -28,3 +28,32 @@ export const CONTENT_VERSION = '${version}';
 export const WEAPON_DATA: Weapon[] = ${body};
 `;
 }
+
+/** Hình vũ khí cho client: vũ khí dựng sẵn (voxel trong code) hoặc GLB đã đóng gói; kèm danh sách ghi công.
+ *  Trả về { js, files: [{ rel, bytes }] } — rel là đường dẫn trong repo của file GLB phát hành. */
+export async function buildClient(weapons, packWeapon, BUILTIN_GRIP_L) {
+  const visuals = {}, files = [], credits = [];
+  for (const w of [...weapons].sort((a, b) => a.id.localeCompare(b.id))) {
+    const m = w.manifest;
+    if (m.file) {
+      const bytes = Buffer.from(await packWeapon(w.visual.glb.doc));
+      const name = `${w.id}-${createHash('sha256').update(bytes).digest('hex').slice(0, 8)}.glb`;
+      files.push({ rel: `client/public/assets/weapons/${name}`, bytes });
+      visuals[w.id] = { url: `assets/weapons/${name}`, matrix: w.visual.xf.matrix, gripL: w.visual.xf.gripL, tip: w.visual.xf.tip, length: w.visual.length };
+    } else {
+      visuals[w.id] = { builtin: m.builtin, gripL: BUILTIN_GRIP_L, length: w.visual.length };
+    }
+    const s = m.source;
+    if (s.license !== 'OWN') credits.push({ asset: w.id, kind: 'weapon', name: m.name, author: s.author, license: s.license, url: s.url, attribution: s.attribution || '' });
+  }
+  const js = `// TỰ SINH bởi \`npm run assets\` từ content/. KHÔNG sửa tay: sửa content/ rồi chạy lại lệnh.
+
+/** Hình vũ khí theo id: dựng sẵn (builtin = hình voxel trong models.js) hoặc model GLB đã chuẩn hoá.
+ *  matrix: đưa model về khung vũ khí (mét, tay phải ở gốc, chuôi → mũi theo +Y); gripL / tip: điểm tay trái / mũi trong khung đó. */
+export const WEAPON_VISUALS = ${JSON.stringify(visuals, null, 2)};
+
+/** Ghi công tài sản không phải của dự án (hiện trong mục Giới thiệu). */
+export const CREDITS = ${JSON.stringify(credits, null, 2)};
+`;
+  return { js, files };
+}

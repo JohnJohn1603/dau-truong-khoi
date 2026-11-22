@@ -1,0 +1,90 @@
+// Đọc, đo và chuẩn hoá model GLB của vũ khí (thư viện @gltf-transform/core, chạy được trên Node 18+).
+import { NodeIO } from '@gltf-transform/core';
+import { statSync } from 'node:fs';
+
+export const io = new NodeIO();
+
+/** Ngân sách vũ khí: [cảnh báo, lỗi]. Xem docs/asset-import-plan.md mục 4. */
+export const WEAPON_BUDGET = { tris: [800, 2000], draws: [2, 4], materials: [2, 4], tex: [256, 1024], bytes: [200e3, 600e3] };
+/** Độ dài (chuôi → mũi, mét, trước tỉ lệ vũ khí của rig) của hai vũ khí voxel dựng sẵn, dùng cho kiểm tra tầm với. */
+export const BUILTIN_LENGTH = { sword: 1.16, axe: 0.99 };
+/** Điểm tay trái của vũ khí dựng sẵn (cục bộ, trước tỉ lệ): trên chuôi, dưới tay phải 18 cm. */
+export const BUILTIN_GRIP_L = [0, -0.18, 0];
+
+const v3 = {
+  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  len: a => Math.hypot(a[0], a[1], a[2]),
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  scale: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+  norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+};
+export { v3 };
+
+function mul4(a, b) { // column-major 4×4
+  const o = new Array(16).fill(0);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
+  return o;
+}
+const apply4 = (m, p) => [0, 1, 2].map(r => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]);
+
+/** Ma trận đưa model về khung của vũ khí trong game: mét, tay phải ở gốc, chuôi → mũi theo +Y. */
+export function weaponMatrix(s) {
+  const { grip_R: g, tip } = s.sockets, k = s.scale ?? 1;
+  const d = v3.norm(v3.sub(tip, g)), y = [0, 1, 0];
+  // quay d về +Y (Rodrigues); d ngược hẳn +Y thì lật quanh X
+  let R;
+  const c = v3.dot(d, y);
+  if (c < -0.9999) R = [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1];
+  else {
+    const a = v3.cross(d, y), f = 1 / (1 + c);
+    const r00 = 1 - (a[1] * a[1] + a[2] * a[2]) * f, r01 = -a[2] + a[0] * a[1] * f, r02 = a[1] + a[0] * a[2] * f;
+    const r10 = a[2] + a[0] * a[1] * f, r11 = 1 - (a[0] * a[0] + a[2] * a[2]) * f, r12 = -a[0] + a[1] * a[2] * f;
+    const r20 = -a[1] + a[0] * a[2] * f, r21 = a[0] + a[1] * a[2] * f, r22 = 1 - (a[0] * a[0] + a[1] * a[1]) * f;
+    R = [r00, r10, r20, 0, r01, r11, r21, 0, r02, r12, r22, 0, 0, 0, 0, 1];
+  }
+  // xoay quanh trục chuôi (độ) để mặt lưỡi nằm đúng hướng: cạnh lưỡi kiếm / lưỡi rìu hướng về phía trước (-Z) khi cầm
+  const rr = (s.roll ?? 0) * Math.PI / 180, cr = Math.cos(rr), sr = Math.sin(rr);
+  const Ry = [cr, 0, -sr, 0, 0, 1, 0, 0, sr, 0, cr, 0, 0, 0, 0, 1];
+  const S = [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1], T = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -g[0], -g[1], -g[2], 1];
+  const m = mul4(S, mul4(Ry, mul4(R, T))).map(v => Math.abs(v) < 1e-9 ? 0 : +v.toFixed(6));
+  return { matrix: m, gripL: apply4(m, s.sockets.grip_L).map(v => +v.toFixed(4)), tip: apply4(m, tip).map(v => +v.toFixed(4)) };
+}
+
+/** Đọc GLB, trả về số đo; lỗi đọc thì ném. */
+export async function inspectGlb(file) {
+  const doc = await io.read(file), root = doc.getRoot();
+  let tris = 0, draws = 0;
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const node of root.listNodes()) {
+    const mesh = node.getMesh(); if (!mesh) continue;
+    const wm = node.getWorldMatrix();
+    for (const prim of mesh.listPrimitives()) {
+      draws++;
+      const pos = prim.getAttribute('POSITION'); if (!pos) continue;
+      const idx = prim.getIndices(), mode = prim.getMode();
+      const n = idx ? idx.getCount() : pos.getCount();
+      tris += mode === 4 ? n / 3 : mode === 5 || mode === 6 ? Math.max(0, n - 2) : 0;
+      const a = pos.getMin([]), b = pos.getMax([]);
+      for (let i = 0; i < 8; i++) {
+        const p = apply4(wm, [i & 1 ? b[0] : a[0], i & 2 ? b[1] : a[1], i & 4 ? b[2] : a[2]]);
+        for (let j = 0; j < 3; j++) { min[j] = Math.min(min[j], p[j]); max[j] = Math.max(max[j], p[j]); }
+      }
+    }
+  }
+  const tex = root.listTextures().map(t => ({ name: t.getName() || t.getURI() || '(không tên)', size: t.getSize() || [0, 0] }));
+  return {
+    doc, tris: Math.round(tris), draws, materials: root.listMaterials().length, tex,
+    skins: root.listSkins().length, animations: root.listAnimations().length,
+    bytes: statSync(file).size, min, max,
+  };
+}
+
+/** GLB gọn để phát hành: bỏ animation, skin, camera (vũ khí không cần), ghi nhị phân. */
+export async function packWeapon(doc) {
+  const root = doc.getRoot();
+  for (const a of root.listAnimations()) a.dispose();
+  for (const s of root.listSkins()) s.dispose();
+  for (const c of root.listCameras()) c.dispose();
+  return io.writeBinary(doc);
+}

@@ -34,5 +34,5 @@ Các số hiệu năng dao động ±20% giữa các lần đo; so sánh theo xu
 ## Ghi chú đo (cập nhật ở giai đoạn 3)
 
 - Bộ đo giờ nằm trong repo: Xưởng giáp → **Kiểm tra rig** (`client/src/dev/rig-check.js`). Nhịp thở và hướng giật khi trúng đòn có yếu tố ngẫu nhiên, nên độ chạm thân dao động khoảng 3,5–4,1 cm giữa các lần chạy với cùng code.
-- Muốn biết một thay đổi có làm đổi hình hay không, so **dấu vân tay tư thế** với bộ sinh số ngẫu nhiên cố định (cùng chuỗi đòn, so vị trí tay / thân / đầu từng khung). Giai đoạn 3 cho dấu vân tay giống hệt code trước khi tách: `sword:-1419623298/715 axe:933077271/715`.
+- Muốn biết một thay đổi có làm đổi hình hay không, so **dấu vân tay tư thế** với bộ sinh số ngẫu nhiên cố định (cùng chuỗi đòn, so vị trí tay / thân / đầu từng khung). Giai đoạn 3 cho dấu vân tay giống hệt code trước khi tách: `sword:-1419623298/715 axe:933077271/715`. Chạy trên **trang vừa tải lại**: danh sách ứng viên vặn eo / gập khuỷu được sắp xếp tại chỗ và giữ thứ tự giữa các lần chạy, nên lần chạy thứ hai trên cùng trang có thể khác (khi hai ứng viên bằng điểm). Giai đoạn 4 vẫn cho đúng giá trị này với kiếm và rìu dựng sẵn.
 - Hiệu năng phụ thuộc tải máy lúc đo: so code cũ và mới **liền nhau trong cùng phiên**, lấy trung vị nhiều lần đo. Ở giai đoạn 3: khung hình 2,8–3,3 ms và tạo dáng 0,52–0,64 ms (code mới) so với 3,1–3,2 ms và 0,58–0,66 ms (code cũ).
