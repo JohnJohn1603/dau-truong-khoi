@@ -12,7 +12,9 @@ import { preloadWeapons } from '../rig/weapon.js';
 export const LIMITS = { clip: .05, reach: .005, fpReach: .05 };
 
 const P = new THREE.Vector3(), Q = new THREE.Vector3(), MI = new THREE.Matrix4();
-const PARTS = k => ({ 'tay phải trên': k.armR.up, 'tay phải dưới': k.armR.lo, 'găng phải': k.armR.hand, 'tay trái trên': k.armL.up, 'tay trái dưới': k.armL.lo, 'găng trái': k.armL.hand });
+// nhân vật chibi: bắp tay là khối tròn to lồng vào vai theo thiết kế của model, nên chỉ đo cẳng tay và bàn tay
+const PARTS = k => ({ ...(k.build === 'chibi' ? {} : { 'tay phải trên': k.armR.up, 'tay trái trên': k.armL.up }),
+  'tay phải dưới': k.armR.lo, 'găng phải': k.armR.hand, 'tay trái dưới': k.armL.lo, 'găng trái': k.armL.hand });
 
 /** Độ xuyên lớn nhất (m) của tay vào đầu / thân ở tư thế hiện tại, kèm tên mảnh. */
 export function clipOf(k) {
@@ -38,12 +40,12 @@ export function clipOf(k) {
 }
 
 /** Chạy toàn bộ: trả về một dòng kết quả cho mỗi vũ khí + góc nhìn thứ nhất. Khung xem phải đang mở. */
-export async function runRigCheck() {
+export async function runRigCheck({ chars } = {}) { // chars: chỉ đo các id này (mặc định: mọi nhân vật)
   await preloadWeapons(); // đo trên model thật, không phải hình voxel tạm
   const keep = { w: PV.w, char: PV.char, speed: PV.speed };
   PV.speed = 0; // dừng vòng vẽ tự chạy; ở đây tự bước từng khung
   const rows = [];
-  for (const ch of CHARACTER_LIST) for (const wpn of WEAPON_LIST) {
+  for (const ch of CHARACTER_LIST.filter(c => !chars || chars.includes(c.id))) for (const wpn of WEAPON_LIST) {
     PV.char = ch.id; PV.w = wpn.id; pvBuild(); await PV.k.weapon.ready; await PV.k.ready;
     const k = PV.k, f = PV.f;
     let clip = { d: 0, who: '' }, at = '', reach = 0, ms = 0, frames = 0;

@@ -9,13 +9,15 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { SkeletonUtils } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { rand } from '../config.js';
 import { BUILTIN_RIG } from './builtin-knight.js';
+import { fitTwoHand } from './fit-pose.js';
 
 const loader = new GLTFLoader();
 const pending = new Map(), loaded = new Map(); // url → Promise / mẫu đã tải
 
 /** Vật liệu PBR của GLB → Phong (đồng bộ ánh sáng với giáp hiệp sĩ, nhẹ hơn); texture lọc nearest giữ chất voxel. */
 export function toPhong(m, skinning = false) {
-  if (m.map) { m.map.magFilter = THREE.NearestFilter; m.map.needsUpdate = true; }
+  // game vẽ ở không gian màu tuyến tính (không đặt outputEncoding): đọc texture như màu hiển thị, nếu không sẽ tối đi
+  if (m.map) { m.map.magFilter = THREE.NearestFilter; m.map.encoding = THREE.LinearEncoding; m.map.needsUpdate = true; }
   const metal = (m.metalness ?? 0) > .3;
   const p = new THREE.MeshPhongMaterial({ color: m.color, map: m.map || null, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest,
     side: m.side, skinning, specular: metal ? 0x3a3f46 : 0x111111, shininess: metal ? 28 : 6 });
@@ -125,11 +127,11 @@ export function buildGltfCharacter(v, tab) {
   const pivot = new THREE.Group(); pivot.rotation.order = 'YXZ'; g.add(pivot);
   const hb = v.headBox, tb = v.torsoBox, mats = [];
   const k = {
-    ...BUILTIN_RIG, dims: v.dims, headBox: hb, torsoBox: tb, legBox: v.legBox,
+    ...BUILTIN_RIG, dims: v.dims, headBox: hb, torsoBox: tb, legBox: v.legBox, twoHand: v.build === 'chibi' ? fitTwoHand(v) : BUILTIN_RIG.twoHand,
     g, legL, legR, torso, head, armR, armL, pivot, mats, eyes: [], xMarks: [],
     colBoxes: [{ obj: head, min: new THREE.Vector3(-hb.hx, hb.y0, -hb.hz), max: new THREE.Vector3(hb.hx, hb.y1, hb.hz) },
       { obj: torso, min: new THREE.Vector3(-tb.hx, tb.y0, -tb.hz), max: new THREE.Vector3(tb.hx, tb.y1, tb.hz) }],
-    weapon: null, twist: 0, dodge: 0, nod: 0, bt: rand(0, 6), hit: 0, hitSide: 1, lastFlash: 0, fallSide: 1, blinkAt: rand(2, 4), blinkT: 0, reachErr: 0,
+    build: v.build, weapon: null, twist: 0, dodge: 0, nod: 0, bt: rand(0, 6), hit: 0, hitSide: 1, lastFlash: 0, fallSide: 1, blinkAt: rand(2, 4), blinkT: 0, reachErr: 0,
   };
   const targets = {
     hips: [g, new THREE.Matrix4()], torso: [torso, at(J.torso)], head: [head, at(J.head)],
@@ -148,7 +150,7 @@ export function buildGltfCharacter(v, tab) {
 /** Tay góc nhìn thứ nhất của nhân vật GLB: rig (số đo) + hàm dựng một tay từ lưới của chính model. */
 export function gltfArms(v, tab) {
   const J = Object.fromEntries(Object.entries(v.joints).map(([k, p]) => [k, V(p)]));
-  const rig = { ...BUILTIN_RIG, dims: v.dims, headBox: v.headBox, torsoBox: v.torsoBox, legBox: v.legBox };
+  const rig = { ...BUILTIN_RIG, dims: v.dims, headBox: v.headBox, torsoBox: v.torsoBox, legBox: v.legBox, twoHand: v.build === 'chibi' ? fitTwoHand(v) : BUILTIN_RIG.twoHand };
   const build = (parent, side) => {
     const s = side > 0 ? 'R' : 'L', mats = [];
     const seg = len => { const p = new THREE.Group(); parent.add(p); p.userData.len = len; return p; };

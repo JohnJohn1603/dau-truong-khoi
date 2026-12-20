@@ -3,7 +3,7 @@
 //  - da bọc xương (skinned): một lưới bọc quanh khung xương; "bộ phận" là xương, đỉnh thuộc về xương có trọng số lớn nhất.
 // Đọc vị trí khớp ở tư thế gốc, đưa model về khung của game (nhìn về -Z, chân chạm y = 0, cao chuẩn), rồi tính số đo rig
 // (cùng dạng với hiệp sĩ dựng sẵn: client/src/rig/builtin-knight.js) và hộp va chạm đầu / thân / chân.
-import { inspectGlb, v3 } from './glb.mjs';
+import { dropAnimations, inspectGlb, io, measureDoc, pruneOrphans, v3 } from './glb.mjs';
 
 export const STANDARD_HEIGHT = 1.93; // mọi nhân vật cao bằng hiệp sĩ dựng sẵn (quyết định D7)
 /** Vai trò bộ phận bắt buộc: tên khoá chuẩn → mô tả cho thông báo lỗi. */
@@ -42,6 +42,24 @@ function skinnedBounds(root) {
       }
     }
   }
+  // lưới cứng gắn vào xương (mũ, áo choàng, phụ kiện): tính cho xương tổ tiên gần nhất
+  const jointSet = new Set(root.listSkins().flatMap(s => s.listJoints()));
+  for (const node of root.listNodes()) {
+    const mesh = node.getMesh(); if (!mesh || node.getSkin()) continue;
+    let jt = node.getParentNode(); while (jt && !jointSet.has(jt)) jt = jt.getParentNode();
+    const wm = node.getWorldMatrix();
+    for (const prim of mesh.listPrimitives()) {
+      const pos = prim.getAttribute('POSITION'); if (!pos) continue;
+      const a = pos.getMin([]), b = pos.getMax([]);
+      for (let i = 0; i < 8; i++) {
+        const q = apply4(wm, [i & 1 ? b[0] : a[0], i & 2 ? b[1] : a[1], i & 4 ? b[2] : a[2]]);
+        for (let c = 0; c < 3; c++) { min[c] = Math.min(min[c], q[c]); max[c] = Math.max(max[c], q[c]); }
+        if (!jt) continue;
+        if (!per.has(jt)) per.set(jt, { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity], n: 0 });
+        const bx = per.get(jt); bx.n++; for (let c = 0; c < 3; c++) { bx.min[c] = Math.min(bx.min[c], q[c]); bx.max[c] = Math.max(bx.max[c], q[c]); }
+      }
+    }
+  }
   return { min, max, per };
 }
 
@@ -52,7 +70,22 @@ function mul4(a, b) { const o = new Array(16).fill(0); for (let c = 0; c < 4; c+
 export async function inspectCharacter(rep, id, file, m) {
   let g;
   try { g = await inspectGlb(file); } catch (e) { rep.error('FORMAT', id, file, `GLB không đọc được: ${e.message.split('\n')[0]}`, 'xuất lại từ Blender dạng glTF 2.0 nhị phân (.glb)'); return null; }
-  const root = g.doc.getRoot(), nodes = root.listNodes(), byName = new Map(nodes.map(n => [n.getName(), n]));
+  const root = g.doc.getRoot();
+  // "hide": lưới không dùng trong game (vũ khí, khiên đi kèm model...) bị bỏ cùng các nút con; clip chuyển động cũng bỏ
+  // (chưa dùng tới giai đoạn 6). Ngân sách tính trên file sau khi bỏ, đúng như file được phát hành.
+  const clips = g.animations;
+  if (m.hide !== undefined) {
+    const names = new Map(root.listNodes().map(n => [n.getName(), n]));
+    if (!Array.isArray(m.hide) || m.hide.some(h => typeof h !== 'string')) { rep.error('FORMAT', id, file, '"hide" là danh sách tên nút cần bỏ'); return null; }
+    const bad = m.hide.filter(h => !names.has(h));
+    if (bad.length) { rep.error('BONE_MAP', id, file, `"hide": không có nút ${bad.map(b => `"${b}"`).join(', ')}`, `các nút có lưới: ${root.listNodes().filter(n => n.getMesh()).map(n => n.getName()).join(', ')}`); return null; }
+    const drop = n => { for (const c of n.listChildren()) drop(c); n.dispose(); };
+    for (const h of m.hide) drop(names.get(h));
+  }
+  dropAnimations(g.doc);
+  pruneOrphans(g.doc);
+  g = { ...g, ...measureDoc(g.doc), bytes: (await io.writeBinary(g.doc)).byteLength };
+  const nodes = root.listNodes(), byName = new Map(nodes.map(n => [n.getName(), n]));
   // bảng bộ phận
   if (!m.parts || typeof m.parts !== 'object') { rep.error('BONE_MAP', id, file, 'thiếu "parts": bảng vai trò → tên nút trong model', `các vai trò: ${Object.keys(PART_ROLES).join(', ')}`); return null; }
   const missing = Object.keys(PART_ROLES).filter(r => !m.parts[r]);
@@ -71,7 +104,7 @@ export async function inspectCharacter(rep, id, file, m) {
     if (skins.length > 1) { rep.error('FORMAT', id, file, `model có ${skins.length} khung xương, chỉ nhận một`, 'gộp các lưới vào cùng một armature trong Blender'); return null; }
     const notJoint = Object.entries(m.parts).filter(([, n]) => !jointNames.includes(n));
     if (notJoint.length) { rep.error('BONE_MAP', id, file, `nút ${notJoint.map(([r, n]) => `"${n}" (${r})`).join(', ')} không phải xương của khung xương`, `các xương có trong file: ${jointNames.join(', ')}`); return null; }
-    if (g.animations) rep.warn('FORMAT', id, file, `model kèm ${g.animations} clip chuyển động: chưa dùng (giai đoạn 6), chỉ làm file nặng thêm`, 'bỏ animation khi xuất nếu không cần');
+    if (clips) rep.warn('FORMAT', id, file, `model kèm ${clips} clip chuyển động: chưa dùng (giai đoạn 6), đã bỏ khi đóng gói`);
   }
   // ngân sách
   const B = CHARACTER_BUDGET, before = rep.errors.length;
@@ -133,19 +166,24 @@ export async function inspectCharacter(rep, id, file, m) {
   dims.eyeH = +eye[1].toFixed(4); dims.eyeZ = +eye[2].toFixed(4);
   // tỉ lệ: IK, né thân và bộ tư thế hai tay giả định người có tỉ lệ gần hiệp sĩ chuẩn
   const P = (name, v, lo2, hi2, what) => { if (v < lo2 || v > hi2) rep.error('PROPORTION', id, file, `${what} = ${v.toFixed(2)} m (sau khi co về cao ${STANDARD_HEIGHT} m) ngoài khoảng ${lo2}–${hi2} m`, 'kiểm tra bảng parts có trỏ đúng nút không; nhân vật quá khác tỉ lệ người thường chưa dùng được'); };
-  P('arm', dims.armA + dims.armB, .5, .8, 'độ dài tay (vai → cổ tay)');
-  P('hip', dims.hipY, .75, 1.1, 'chiều cao hông');
+  // nhận cả tỉ lệ chibi (đầu to, chân tay ngắn): client co bộ tư thế hai tay theo vai và độ dài tay của nhân vật
+  P('arm', dims.armA + dims.armB, .3, .8, 'độ dài tay (vai → cổ tay)');
+  P('hip', dims.hipY, .3, 1.1, 'chiều cao hông');
   P('sh', dims.shX, .15, .36, 'nửa bề rộng vai');
   P('neck', dims.neckY - (dims.torsoY + dims.shY), -.15, .3, 'cổ cao hơn vai');
+  const chibi = dims.armA + dims.armB < .5 || dims.hipY < .7;
+  if (chibi) rep.warn('PROPORTION', id, file, `tỉ lệ chibi (tay ${(dims.armA + dims.armB).toFixed(2)} m, hông ${dims.hipY.toFixed(2)} m sau khi co về ${STANDARD_HEIGHT} m)`, 'tư thế cầm vũ khí được co theo người; tầm đánh vẫn như mọi nhân vật. Xem kỹ trong Xưởng giáp');
   if (J.upperarm_R[0] <= 0) rep.error('PROPORTION', id, file, 'tay phải nằm bên trái sau khi quay theo "facing"', 'đổi "facing" (+Z ↔ -Z) hoặc tráo upperarm_R / upperarm_L');
   if (rep.errors.length > before) return null;
   const box = (b, j) => b && { hx: +Math.max(Math.abs(b.min[0] - j[0]), Math.abs(b.max[0] - j[0])).toFixed(4), y0: +(b.min[1] - j[1]).toFixed(4), y1: +(b.max[1] - j[1]).toFixed(4), hz: +Math.max(Math.abs(b.min[2] - j[2]), Math.abs(b.max[2] - j[2])).toFixed(4) };
   const headBox = box(hb, J.head) || { hx: .14, y0: -.01, y1: .34, hz: .16 }, torsoBox = box(tb, J.torso) || { hx: .2, y0: -.17, y1: .47, hz: .15 };
   // giáp vai thường nằm chung lưới với thân: giữ hộp thân bên trong khớp vai, nếu không tay luôn bị coi là chạm thân
   torsoBox.hx = +Math.min(torsoBox.hx, dims.shX - .06).toFixed(4);
+  // mũ to (chibi) trùm xuống tận vai: hộp đầu bắt đầu trên khớp vai 12 cm (chỗ cho bắp tay giơ ngang), nếu không bắp tay luôn bị coi là chạm đầu
+  headBox.y0 = +Math.max(headBox.y0, dims.torsoY + dims.shY + .12 - dims.neckY).toFixed(4);
   const lbx = box(lb, J.lowerleg_R);
   return {
     glb: g, height: +height.toFixed(3), scale: +k.toFixed(4),
-    client: { rig: skinned ? 'skinned' : 'rigid', matrix: N, parts: m.parts, joints: J, dims, headBox, torsoBox, legBox: lbx ? { hx: lbx.hx, hz: lbx.hz } : { hx: .16, hz: .13 }, tint: m.tint || null, tab: 0x4b5a78 },
+    client: { rig: skinned ? 'skinned' : 'rigid', build: chibi ? 'chibi' : 'human', matrix: N, parts: m.parts, joints: J, dims, headBox, torsoBox, legBox: lbx ? { hx: lbx.hx, hz: lbx.hz } : { hx: .16, hz: .13 }, tint: m.tint || null, tab: 0x4b5a78 },
   };
 }

@@ -1,0 +1,19 @@
+{
+  "id": "kaykit-knight",
+  "kind": "character",
+  "version": 1,
+  "name": "Hiệp Sĩ KayKit",
+  "order": 60,
+  "file": "model.glb",
+  "rig": "skinned",
+  "preset": "kaykit",
+  "facing": "+Z",
+  "hide": ["1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "1H_Sword", "2H_Sword"],
+  "source": {
+    "author": "Kay Lousberg (KayKit)",
+    "license": "CC0-1.0",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
+    "attribution": "KayKit Character Pack: Adventurers — Kay Lousberg (www.kaylousberg.com), CC0",
+    "retrieved": "2026-11-22"
+  }
+}

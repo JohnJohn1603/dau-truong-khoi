@@ -31,7 +31,7 @@ export function loadWeaponModel(url) {
       // vật liệu PBR của GLB (kim loại) gần như đen khi không có bản đồ môi trường: đổi sang Phong giống giáp hiệp sĩ,
       // vừa đồng bộ màu với phần còn lại của game vừa nhẹ hơn khi vẽ; texture lọc nearest để giữ chất voxel
       const conv = m => {
-        if (m.map) { m.map.magFilter = THREE.NearestFilter; m.map.needsUpdate = true; }
+        if (m.map) { m.map.magFilter = THREE.NearestFilter; m.map.encoding = THREE.LinearEncoding; m.map.needsUpdate = true; }
         const metal = (m.metalness ?? 0) > .3;
         return new THREE.MeshPhongMaterial({ color: m.color, map: m.map || null, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest,
           side: m.side, specular: metal ? 0x3a3f46 : 0x111111, shininess: metal ? 28 : 6 });

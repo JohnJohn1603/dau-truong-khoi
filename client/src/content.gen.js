@@ -60,6 +60,7 @@ export const CHARACTER_VISUALS = {
   "blocky-guard": {
     "url": "assets/characters/blocky-guard-82694664.glb",
     "rig": "rigid",
+    "build": "human",
     "matrix": [
       -1.054645,
       0,
@@ -196,6 +197,7 @@ export const CHARACTER_VISUALS = {
   "bone-guard": {
     "url": "assets/characters/bone-guard-617b05aa.glb",
     "rig": "skinned",
+    "build": "human",
     "matrix": [
       -1.051771,
       0,
@@ -329,6 +331,143 @@ export const CHARACTER_VISUALS = {
     "tint": "Cloth",
     "tab": 4938360
   },
+  "kaykit-knight": {
+    "url": "assets/characters/kaykit-knight-cf3fcbfc.glb",
+    "rig": "skinned",
+    "build": "chibi",
+    "matrix": [
+      -0.78246,
+      0,
+      0,
+      0,
+      0,
+      0.78246,
+      0,
+      0,
+      0,
+      0,
+      -0.78246,
+      0,
+      0,
+      0.000021,
+      0,
+      1
+    ],
+    "parts": {
+      "hips": "hips",
+      "torso": "spine",
+      "head": "head",
+      "upperarm_R": "upperarm.r",
+      "lowerarm_R": "lowerarm.r",
+      "hand_R": "wrist.r",
+      "upperarm_L": "upperarm.l",
+      "lowerarm_L": "lowerarm.l",
+      "hand_L": "wrist.l",
+      "upperleg_R": "upperleg.r",
+      "lowerleg_R": "lowerleg.r",
+      "upperleg_L": "upperleg.l",
+      "lowerleg_L": "lowerleg.l"
+    },
+    "joints": {
+      "hips": [
+        0,
+        0.3174,
+        0
+      ],
+      "torso": [
+        0,
+        0.4677,
+        0
+      ],
+      "head": [
+        0,
+        0.9714,
+        0
+      ],
+      "upperarm_R": [
+        0.1659,
+        0.866,
+        0
+      ],
+      "lowerarm_R": [
+        0.3549,
+        0.866,
+        0.0108
+      ],
+      "hand_R": [
+        0.558,
+        0.866,
+        0
+      ],
+      "upperarm_L": [
+        -0.1659,
+        0.866,
+        0
+      ],
+      "lowerarm_L": [
+        -0.3549,
+        0.866,
+        0.0108
+      ],
+      "hand_L": [
+        -0.558,
+        0.866,
+        0
+      ],
+      "upperleg_R": [
+        0.1338,
+        0.4063,
+        0
+      ],
+      "lowerleg_R": [
+        0.1338,
+        0.2287,
+        -0.0062
+      ],
+      "upperleg_L": [
+        -0.1338,
+        0.4063,
+        0
+      ],
+      "lowerleg_L": [
+        -0.1338,
+        0.2287,
+        -0.0062
+      ]
+    },
+    "dims": {
+      "hipY": 0.4063,
+      "thigh": 0.1777,
+      "torsoY": 0.4677,
+      "shX": 0.1659,
+      "shY": 0.3983,
+      "shFwd": 0,
+      "neckY": 0.9714,
+      "armA": 0.1893,
+      "armB": 0.2034,
+      "shin": 0.2286,
+      "eyeH": 1.4526,
+      "eyeZ": -0.5467
+    },
+    "headBox": {
+      "hx": 0.4456,
+      "y0": 0.0146,
+      "y1": 0.9586,
+      "hz": 0.5567
+    },
+    "torsoBox": {
+      "hx": 0.1059,
+      "y0": -0.3941,
+      "y1": 0.5441,
+      "hz": 0.3021
+    },
+    "legBox": {
+      "hx": 0.0955,
+      "hz": 0.2281
+    },
+    "tint": null,
+    "tab": 4938360
+  },
   "knight-grey": {
     "builtin": "knight",
     "skin": "grey"
@@ -344,4 +483,14 @@ export const CHARACTER_VISUALS = {
 };
 
 /** Ghi công tài sản không phải của dự án (hiện trong mục Giới thiệu). */
-export const CREDITS = [];
+export const CREDITS = [
+  {
+    "asset": "kaykit-knight",
+    "kind": "character",
+    "name": "Hiệp Sĩ KayKit",
+    "author": "Kay Lousberg (KayKit)",
+    "license": "CC0-1.0",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
+    "attribution": "KayKit Character Pack: Adventurers — Kay Lousberg (www.kaylousberg.com), CC0"
+  }
+];

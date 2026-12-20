@@ -51,9 +51,9 @@ export function weaponMatrix(s) {
   return { matrix: m, gripL: apply4(m, s.sockets.grip_L).map(v => +v.toFixed(4)), tip: apply4(m, tip).map(v => +v.toFixed(4)) };
 }
 
-/** Đọc GLB, trả về số đo; lỗi đọc thì ném. */
-export async function inspectGlb(file) {
-  const doc = await io.read(file), root = doc.getRoot();
+/** Số đo của một tài liệu glTF đã đọc: tam giác, lượt vẽ, vật liệu, texture, khung bao (theo nút chứa lưới). */
+export function measureDoc(doc) {
+  const root = doc.getRoot();
   let tris = 0, draws = 0;
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   for (const node of root.listNodes()) {
@@ -73,18 +73,34 @@ export async function inspectGlb(file) {
     }
   }
   const tex = root.listTextures().map(t => ({ name: t.getName() || t.getURI() || '(không tên)', size: t.getSize() || [0, 0] }));
-  return {
-    doc, tris: Math.round(tris), draws, materials: root.listMaterials().length, tex,
-    skins: root.listSkins().length, animations: root.listAnimations().length,
-    bytes: statSync(file).size, min, max,
-  };
+  return { tris: Math.round(tris), draws, materials: root.listMaterials().length, tex, skins: root.listSkins().length, animations: root.listAnimations().length, min, max };
 }
 
-/** GLB gọn để phát hành: bỏ animation, skin, camera (vũ khí không cần), ghi nhị phân. */
+/** Đọc GLB, trả về số đo; lỗi đọc thì ném. */
+export async function inspectGlb(file) {
+  const doc = await io.read(file);
+  return { doc, ...measureDoc(doc), bytes: statSync(file).size };
+}
+
+/** Bỏ mọi clip chuyển động, kể cả kênh và bộ lấy mẫu (nếu chỉ xoá clip, dữ liệu khung hình vẫn bị giữ lại). */
+export function dropAnimations(doc) {
+  for (const a of doc.getRoot().listAnimations()) { for (const c of a.listChannels()) c.dispose(); for (const s of a.listSamplers()) s.dispose(); a.dispose(); }
+}
+
+/** Bỏ dữ liệu không còn ai dùng (accessor của clip đã xoá, lưới đã ẩn, vật liệu / texture mồ côi). */
+export function pruneOrphans(doc) {
+  const root = doc.getRoot(), orphan = o => o.listParents().every(p => p === root);
+  for (const m of root.listMeshes()) if (orphan(m)) m.dispose();
+  for (const a of root.listAccessors()) if (orphan(a)) a.dispose();
+  for (const m of root.listMaterials()) if (orphan(m)) m.dispose();
+  for (const t of root.listTextures()) if (orphan(t)) t.dispose();
+}
+
 export async function packGlb(doc, { keepSkin = false } = {}) {
   const root = doc.getRoot();
-  for (const a of root.listAnimations()) a.dispose();
+  dropAnimations(doc);
   if (!keepSkin) for (const s of root.listSkins()) s.dispose();
   for (const c of root.listCameras()) c.dispose();
+  pruneOrphans(doc);
   return io.writeBinary(doc);
 }

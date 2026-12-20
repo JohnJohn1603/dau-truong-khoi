@@ -142,7 +142,7 @@ async function checkWeaponGlb(rep, id, dir, m) {
 }
 
 function checkCharacterManifest(rep, id, file, m) {
-  unknownKeys(rep, id, file, m, ['id', 'kind', 'version', 'name', 'order', 'builtin', 'skin', 'file', 'rig', 'preset', 'scale', 'facing', 'parts', 'eye', 'tint', 'artifact', 'source'], 'manifest');
+  unknownKeys(rep, id, file, m, ['id', 'kind', 'version', 'name', 'order', 'builtin', 'skin', 'file', 'rig', 'preset', 'hide', 'scale', 'facing', 'parts', 'eye', 'tint', 'artifact', 'source'], 'manifest');
   if (m.id !== id) rep.error('REF', id, file, `manifest.id = "${m.id}" khác tên thư mục "${id}"`, 'đặt id trùng tên thư mục');
   if (m.kind !== 'character') rep.error('FORMAT', id, file, `kind phải là "character", đang là ${JSON.stringify(m.kind)}`);
   if (!Number.isInteger(m.version) || m.version < 1) rep.error('FORMAT', id, file, 'version phải là số nguyên ≥ 1', 'tăng version mỗi khi đổi nội dung');

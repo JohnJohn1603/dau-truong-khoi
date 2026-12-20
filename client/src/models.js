@@ -181,8 +181,8 @@ export const W_OF={slash:'slashW',stab:'stabW',over:'overW'},E_OF={slash:'slashE
 export const _h0={bx:0,by:0,bz:0};
 export function bodyClear(th,y){const s=Math.abs(Math.sin(th))+1e-3,c=Math.abs(Math.cos(th))+1e-3,D=R.dims,H=R.headBox,T=R.torsoBox,L=R.legBox;let r=0;
   const box=(hx,hz)=>{r=Math.max(r,Math.min(hx/s,hz/c));};
-  // helmet above the neck, chest/faulds between waist and neck, shins below the hip (+1 cm so the hand clears the surface)
-  if(y>D.neckY-.08)box(H.hx+.01,H.hz+.01);if(y>D.torsoY-.23&&y<D.neckY-.01)box(T.hx+.01,T.hz+.01);if(y<=D.hipY+.03)box(L.hx+.01,L.hz+.01);return r+.08;}
+  // helmet above the neck (or above its box bottom, for chibi helmets raised clear of the shoulders), chest/faulds between waist and neck, shins below the hip (+1 cm so the hand clears the surface)
+  if(y>D.neckY+Math.max(H.y0,0)-.08)box(H.hx+.01,H.hz+.01);if(y>D.torsoY-.23&&y<D.neckY-.01)box(T.hx+.01,T.hz+.01);if(y<=D.hipY+.03)box(L.hx+.01,L.hz+.01);return r+.08;}
 export function arcHand(cur,a,b,t){
   const ta=Math.atan2(a.bx,-a.bz),tb=Math.atan2(b.bx,-b.bz),ra=Math.hypot(a.bx,a.bz),rb=Math.hypot(b.bx,b.bz);
   const th=lerp(ta,tb,t),y=lerp(a.by,b.by,t),r=Math.max(lerp(ra,rb,t),bodyClear(th,y));
