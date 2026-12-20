@@ -1,0 +1,8 @@
+{
+  "id": "dual-blades",
+  "kind": "weapon",
+  "version": 1,
+  "name": "Song đao voxel",
+  "builtin": "dual",
+  "source": { "author": "Đấu Trường Khối", "license": "OWN", "url": "", "attribution": "", "retrieved": "" }
+}

@@ -12,6 +12,24 @@ export const WEAPON_VISUALS = {
     ],
     "length": 0.99
   },
+  "dagger": {
+    "builtin": "dagger",
+    "gripL": [
+      0,
+      -0.12,
+      0
+    ],
+    "length": 0.5
+  },
+  "dual-blades": {
+    "builtin": "dual",
+    "gripL": [
+      0,
+      -0.04,
+      0.17
+    ],
+    "length": 0.75
+  },
   "mace": {
     "url": "assets/weapons/mace-9afb8007.glb",
     "matrix": [
@@ -44,6 +62,15 @@ export const WEAPON_VISUALS = {
     ],
     "length": 0.99
   },
+  "spear": {
+    "builtin": "spear",
+    "gripL": [
+      0,
+      -0.4,
+      0
+    ],
+    "length": 1.85
+  },
   "sword": {
     "builtin": "sword",
     "gripL": [
@@ -52,6 +79,15 @@ export const WEAPON_VISUALS = {
       0
     ],
     "length": 1.16
+  },
+  "sword-shield": {
+    "builtin": "shield",
+    "gripL": [
+      0,
+      -0.06,
+      0.13
+    ],
+    "length": 0.85
   }
 };
 

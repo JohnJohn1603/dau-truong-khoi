@@ -7,6 +7,7 @@ import { endMatch, onRoundStart, syncScore } from './match.js';
 import { G } from './state.js';
 import { trainResult } from './training.js';
 import { camera, scene } from './world.js';
+import { SKILL, characterById } from '@dtk/shared';
 /* ---------------- audio ---------------- */
 export let AC=null,master=null,noiseBuf=null;
 export function initAudio(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=G.muted?0:S.volume;master.connect(AC.destination);
@@ -25,6 +26,9 @@ export const SFX={
   boom(){nz(1.5,'lowpass',700,50,1,.9);tone(58,1.1,'sine',.55,28);},
   bell(){tone(660,1.3,'sine',.14);tone(990,.8,'sine',.05);},
   tick(){tone(520,.08,'square',.04);},
+  // skill cue: a rising two-note horn, lower and louder for heavy skills, so an enemy's skill is heard before it lands
+  skill(s,far){const v=far?.7:1,b={kick:140,riposte:330,lunge:220,armor:110,wall:180,dash:400}[s]||200;tone(b,.22,'sawtooth',.09*v,b*1.5);tone(b*2,.18,'triangle',.06*v);nz(.12,'bandpass',600,1400,2,.12*v);},
+  thud(){tone(90,.2,'sine',.4,50);nz(.1,'lowpass',900,150,1,.45);},
   feint(){nz(.08,'bandpass',800,400,2,.15);},
   dodge(far){const v=far?.6:1;nz(.16,'bandpass',600,1500,1.4,.2*v);nz(.07,'lowpass',400,120,1,.25*v);},
   // distinct wind-up cue per attack type so it can be read by ear early
@@ -61,6 +65,13 @@ export function updateHUD(dt){
   if(bots.length>1&&fe!==shownFocus){shownFocus=fe;$('botName').textContent=fe.name+' · '+fe.weapon.name;}
   $('hpB').style.transform=`scaleX(${fe.hp/100})`;$('stB').style.transform=`scaleX(${fe.st/100})`;
   $('stPw').classList.toggle('low',player.st<20);$('stBw').classList.toggle('low',fe.st<20);
+  // khí thế + skill of the player; enemy's momentum under its stamina (so you can tell when it may use its skill)
+  const sk=characterById(player.character).skill,D=sk&&SKILL[sk],mo=player.mom||0;
+  $('moP').style.transform=`scaleX(${mo/100})`;$('moB').style.transform=`scaleX(${(fe.mom||0)/100})`;
+  $('moPw').classList.toggle('ready',!!D&&mo>=D.cost);$('moBw').classList.toggle('ready',(fe.mom||0)>=50);
+  const sl=$('sklP');sl.classList.toggle('none',!D);
+  if(D){if(sl.dataset.s!==sk){sl.dataset.s=sk;$('sklName').textContent=D.name;$('sklCost').textContent=D.cost;}
+    sl.classList.toggle('ready',mo>=D.cost);sl.classList.toggle('on',['kick','stance','lunge','wall','dash'].includes(player.state)||player.armor>0);}
   $('score').textContent=fighters.length>2?fighters.map(f=>`${f.short} ${f.wins||0}`).join(' · '):`${G.score.p} – ${G.score.b}`;
   // incoming swings aimed at you (as you see them, i.e. with the simulated ping): the nearest one drives the indicator,
   // and one from outside your view shows a side warning
@@ -93,6 +104,14 @@ export function handleEvents(evts){
       case'dodge':SFX.dodge(f.isBot);if(st){if(f===player)st.dodges++;else st.botDodges++;}break;
       case'noStamina':if(f===player)popup('Hết thể lực','warn');break;
       case'dodgeNotReady':if(f===player)popup('Chưa lách được','warn');break;
+      case'skill':SFX.skill(e.s,f!==player);if(f===player)popup(SKILL[e.s].name,'info');break;
+      case'skillFail':if(f===player){popup('Chưa đủ khí thế','warn');const w=$('moPw');w.classList.add('fail');setTimeout(()=>w.classList.remove('fail'),400);}break;
+      case'kick':
+        if(e.broke){SFX.breakG();sparks(midpoint(att,def),10);G.shake=Math.max(G.shake,def===player?.35:.15);if(def===player)popup('Bị đạp vỡ thế','bad');else if(att===player)popup('Đạp vỡ thế','good');}
+        else{SFX.thud();if(def===player){popup('Bị đạp lùi','info');G.shake=Math.max(G.shake,.15);}}break;
+      case'stanceCounter':
+        SFX.clang(true);sparks(midpoint(att,def),18);G.hitstop=S.hitstop*1.2/1000;G.shake=Math.max(G.shake,.25);
+        if(def===player)popup('Thế phản','good');else if(att===player)popup('Đánh vào Thế phản','bad');break;
       case'dodgeOut':
         if(def===player){if(st)st.dodgeAvoids++;if(!tr)popup('Lách thoát','good');}else if(att===player){if(st)st.botDodgeAvoids++;popup('Bot lách thoát','info');}
         if(tr&&att===bot)trainResult(null,'Lách thoát','Lách tránh được đòn. Bài này tập phản đòn nên không tính.','info',e.type,null);break;

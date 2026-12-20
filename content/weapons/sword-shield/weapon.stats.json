@@ -1,0 +1,17 @@
+{
+  "id": "sword-shield",
+  "name": "Kiếm khiên",
+  "desc": "Đỡ chắc, đòn ngắn",
+  "class": "sword",
+  "heavy": false,
+  "order": 50,
+  "blockCost": 0.6,
+  "drainMul": 0.9,
+  "guardArc": 110,
+  "moveMul": 0.95,
+  "attacks": {
+    "slash": { "wind": 0.47, "rel": 0.2, "rec": 0.32, "dmg": 24, "range": 2.15, "arc": 100, "cost": 11 },
+    "stab":  { "wind": 0.48, "rel": 0.14, "rec": 0.36, "dmg": 27, "range": 2.2, "arc": 14, "cost": 10 },
+    "over":  { "wind": 0.62, "rel": 0.2, "rec": 0.45, "dmg": 34, "range": 2.1, "arc": 28, "cost": 15, "stun": 0.4 }
+  }
+}

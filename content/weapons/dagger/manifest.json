@@ -1,0 +1,8 @@
+{
+  "id": "dagger",
+  "kind": "weapon",
+  "version": 1,
+  "name": "Dao găm voxel",
+  "builtin": "dagger",
+  "source": { "author": "Đấu Trường Khối", "license": "OWN", "url": "", "attribution": "", "retrieved": "" }
+}

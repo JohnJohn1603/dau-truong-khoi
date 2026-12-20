@@ -1,0 +1,17 @@
+{
+  "id": "dagger",
+  "name": "Dao găm",
+  "desc": "Nhanh nhất, lách khéo",
+  "class": "sword",
+  "heavy": false,
+  "order": 70,
+  "blockCost": 1.4,
+  "drainMul": 0.7,
+  "dodgeMul": 0.6,
+  "moveMul": 1.06,
+  "attacks": {
+    "slash": { "wind": 0.36, "rel": 0.14, "rec": 0.24, "dmg": 19, "range": 1.85, "arc": 100, "cost": 8 },
+    "stab":  { "wind": 0.38, "rel": 0.1, "rec": 0.26, "dmg": 28, "range": 1.9, "arc": 14, "cost": 8 },
+    "over":  { "wind": 0.46, "rel": 0.16, "rec": 0.32, "dmg": 24, "range": 1.8, "arc": 26, "cost": 11, "stun": 0.3 }
+  }
+}

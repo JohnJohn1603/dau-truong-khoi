@@ -1,0 +1,15 @@
+{
+  "id": "spear",
+  "name": "Giáo",
+  "desc": "Tầm xa, đâm mạnh",
+  "class": "axe",
+  "heavy": false,
+  "order": 40,
+  "blockCost": 1.1,
+  "drainMul": 1.0,
+  "attacks": {
+    "slash": { "wind": 0.58, "rel": 0.24, "rec": 0.42, "dmg": 24, "range": 2.7, "arc": 90, "cost": 13 },
+    "stab":  { "wind": 0.52, "rel": 0.16, "rec": 0.4, "dmg": 32, "range": 3.05, "arc": 12, "cost": 11 },
+    "over":  { "wind": 0.7, "rel": 0.22, "rec": 0.5, "dmg": 38, "range": 2.9, "arc": 24, "cost": 17, "stun": 0.45 }
+  }
+}

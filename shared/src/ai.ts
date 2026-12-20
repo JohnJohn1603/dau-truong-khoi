@@ -1,6 +1,6 @@
 // Bot đấu 3 mức: đỡ, phản đòn, nhử, đổi đòn, lách, di chuyển. Mỗi bot có một bộ não riêng và tự chọn mục tiêu,
 // nên dùng được cho cả tay đôi lẫn đánh tự do nhiều người. Mọi số ngẫu nhiên lấy từ sim.rng để chạy giống nhau ở mọi máy.
-import { AtkType, ATK_TYPES, BOT_CFG, IMPACT_P } from './data.ts';
+import { AtkType, ATK_TYPES, BOT_CFG, characterById, IMPACT_P, SKILL, SkillId } from './data.ts';
 import type { Fighter, Sim } from './sim.ts';
 
 interface Threat { att: Fighter; perceiveAt: number; impact: number; type: AtkType; decided: boolean; }
@@ -26,6 +26,10 @@ export class Brain {
   private morphTo: { type: AtkType; at: number } | null = null;
   private countering = false;
   private morphSeen: number | null = null;
+  private skillAt: number | null = null;   // dùng skill phòng thủ (Thế phản / Tường khiên) đúng lúc đòn tới
+  private skillCheckAt = 0;                 // lần xét dùng skill tấn công kế tiếp
+  private holdUntil = -9;                   // chưa ra đòn trước lúc này (đối thủ đang giữ thế)
+  private backOffUntil = -9;                // giữ khoảng cách tới lúc này (đối thủ đang Gồng sắt)
 
   constructor(private sim: Sim, public f: Fighter) { this.reset(); }
   private get c() { return BOT_CFG[this.sim.diff]; }
@@ -38,7 +42,7 @@ export class Brain {
     Object.assign(this, {
       nextAttackAt: this.now + r.range(.8, 1.4), threat: null, parryAt: null, counterAt: null, releaseAt: null, feintAt: null, ripAt: null,
       strafe: r.chance(.5) ? 1 : -1, strafeT: this.now + r.range(.8, 2), forceType: null, morphTo: null, countering: false, morphSeen: null,
-      dodgeAt: null, tg: null, aggro: null, aggroT: -9,
+      dodgeAt: null, tg: null, aggro: null, aggroT: -9, skillAt: null, skillCheckAt: 0, holdUntil: -9, backOffUntil: -9,
     });
   }
   /** Có người đang vung đòn vào mình. */
@@ -68,6 +72,31 @@ export class Brain {
     else if (r.chance(c.readFeint)) this.releaseAt = this.now + .12;
     this.threat = null;
   }
+  /** Đối thủ vừa dùng skill: khắc chế theo từng loại (lách khi lao tới, nhử khi gặp Thế phản, buông đỡ khi bị đạp, lùi khi Gồng sắt). */
+  onEnemySkill(att: Fighter, sk: SkillId) {
+    const c = this.c, me = this.f, r = this.sim.rng, now = this.now;
+    if (c.readSkill <= 0 || me.state === 'dead') return;
+    const dist = Math.hypot(att.pos.x - me.pos.x, att.pos.z - me.pos.z);
+    if (dist > 6 || !r.chance(c.readSkill)) return;
+    const see = now + this.react();
+    switch (sk) {
+      case 'lunge': // lách ngang ngay trước khi lao tới
+        if (dist < 5.5 && me.st >= this.sim.tune.dodgeCost) { this.dodgeAt = Math.max(see, now + SKILL.lunge.wind - r.range(.02, .1)); this.dodgeSide = r.chance(.5) ? -1 : 1; this.parryAt = null; }
+        break;
+      case 'riposte': // đang vung vào Thế phản thì nhử; chưa vung thì chờ hết thế
+        if (me.state === 'windup' && me.t < me.dur - .1) this.feintAt = see;
+        this.holdUntil = now + SKILL.riposte.enter + SKILL.riposte.hold + .05; this.counterAt = null;
+        break;
+      case 'kick': // đang đỡ thì buông ra, có khi lách
+        this.parryAt = null;
+        if (me.state === 'parry') this.releaseAt = see;
+        if (r.chance(.4) && me.st >= this.sim.tune.dodgeCost) { this.dodgeAt = see; this.dodgeSide = r.chance(.5) ? -1 : 1; }
+        break;
+      case 'armor': this.backOffUntil = now + SKILL.armor.dur; this.holdUntil = now + SKILL.armor.dur * .8; break;
+      case 'wall': this.holdUntil = now + SKILL.wall.enter + SKILL.wall.hold; break;
+      case 'dash': break;
+    }
+  }
   /** Đỡ chuẩn không cho phản đòn nhanh: bot chỉ đánh ngay từ thế đỡ. */
   onPerfectParry() { if (this.sim.rng.chance(this.c.ripP)) this.ripAt = this.now + (this.sim.diff === 'hard' ? .02 : .12); }
 
@@ -94,8 +123,10 @@ export class Brain {
       th.decided = true; const ta = th.att;
       if (ta.state === 'windup' || ta.state === 'release') {
         // lách ngang trước đòn đâm / đập hẹp (chém ngang quá rộng để lách); hay lách hơn khi thể lực thấp
-        const p = (f.st < 35 ? c.dodgeP * 2 : c.dodgeP) * 1.5;
-        if (c.dodgeP > 0 && th.type !== 'slash' && f.state !== 'windup' && f.st >= sim.tune.dodgeCost && r.chance(p)) {
+        const p = (f.st < 35 ? c.dodgeP * 2 : c.dodgeP) * 1.5, sk = characterById(f.character).skill;
+        if ((sk === 'riposte' || sk === 'wall') && f.mom >= SKILL[sk].cost && f.state !== 'windup' && r.chance(c.skillP * .5)) {
+          this.skillAt = Math.max(now, th.impact - (sk === 'riposte' ? SKILL.riposte.enter + r.range(.05, .3) : SKILL.wall.enter + r.range(.05, .4)));
+        } else if (c.dodgeP > 0 && th.type !== 'slash' && f.state !== 'windup' && f.st >= sim.tune.dodgeCost && r.chance(p)) {
           this.dodgeAt = Math.max(now, th.impact - r.range(.18, .26)); this.dodgeSide = r.chance(.5) ? -1 : 1;
         } else if (r.chance(c.parryP)) {
           let ok = true;
@@ -105,6 +136,7 @@ export class Brain {
         }
       }
     }
+    if (this.skillAt !== null && now >= this.skillAt) { this.skillAt = null; sim.useSkill(f); this.threat = null; }
     if (this.dodgeAt !== null && now >= this.dodgeAt) { this.dodgeAt = null; sim.dodge(f, this.dodgeSide); this.threat = null; }
     if (this.counterAt !== null && now >= this.counterAt) { this.counterAt = null; if (f.state === 'parry') sim.parryRelease(f); if (sim.startAttack(f, this.counterType)) this.countering = true; this.threat = null; }
     if (this.parryAt !== null && now >= this.parryAt) { this.parryAt = null; if (f.state !== 'parry') sim.parryPress(f); }
@@ -123,10 +155,26 @@ export class Brain {
       if (r.chance(c.morphP)) this.morphTo = { type: this.other(f.atkType!), at: now + this.react() };
     }
     if (this.morphTo && now >= this.morphTo.at) { const m = this.morphTo; this.morphTo = null; if (f.state === 'windup') sim.morph(f, m.type); }
+    // skill tấn công: xét vài lần mỗi giây khi đủ khí thế
+    const sk = characterById(f.character).skill;
+    if (sk && c.skillP > 0 && now >= this.skillCheckAt && f.mom >= SKILL[sk].cost) {
+      this.skillCheckAt = now + .4;
+      const free = f.state === 'idle' || f.state === 'parry';
+      let want = false, side = 0;
+      switch (sk) {
+        case 'kick': want = free && dist < SKILL.kick.range + .5 && (pl.state === 'parry' || pl.state === 'stance' || pl.state === 'wall' || pl.armor > 0); break;
+        case 'lunge': want = f.state === 'idle' && dist > 2.8 && dist < 4.8 && pl.state !== 'dodge' && r.chance(.6); break;
+        case 'armor': want = f.state === 'windup' && f.mom >= 100 && dist < f.weapon.slash.range + .5; break;
+        case 'dash': want = f.state === 'idle' && dist < 3.2 && (pl.state === 'parry' || pl.state === 'recovery' || r.chance(.25)); side = r.chance(.5) ? -1 : 1; break;
+        case 'wall': want = free && f.st > 50 && sim.fighters.filter(o => o !== f && o.state !== 'dead' && Math.hypot(o.pos.x - f.pos.x, o.pos.z - f.pos.z) < 3).length >= 2; break;
+        case 'riposte': break; // dùng khi thấy đòn tới (phần phòng thủ ở trên)
+      }
+      if (want && r.chance(c.skillP)) sim.useSkill(f, side);
+    }
     // tấn công
-    const pendingDef = this.parryAt !== null || this.counterAt !== null || this.dodgeAt !== null || (th && !th.decided);
+    const pendingDef = this.parryAt !== null || this.counterAt !== null || this.dodgeAt !== null || this.skillAt !== null || (th && !th.decided);
     const range = f.weapon.slash.range;
-    if (f.state === 'idle' && !pendingDef && now >= this.nextAttackAt && dist <= range + .3 && f.st > 18) {
+    if (f.state === 'idle' && !pendingDef && now >= this.nextAttackAt && now >= this.holdUntil && dist <= range + .3 && f.st > 18) {
       let type = this.forceType || pick(c.mix, r.next()); this.forceType = null;
       if (sim.diff !== 'easy') {
         if (dist > range - .05 && type === 'slash') type = 'stab';
@@ -140,7 +188,7 @@ export class Brain {
       }
     }
     // di chuyển
-    let desired = 1.85; if (f.st < 25) desired = 4; if (pl.state === 'dead') desired = 2.5;
+    let desired = 1.85; if (f.st < 25 || now < this.backOffUntil) desired = 4; if (pl.state === 'dead') desired = 2.5;
     if (now > this.strafeT) { this.strafe *= -1; this.strafeT = now + r.range(.8, 2); }
     const fwd = Math.max(-1, Math.min(1, (dist - desired) * 1.6)), sx = dist < 3.5 ? this.strafe * c.strafe * .7 : 0;
     const s = Math.sin(f.yaw), co = Math.cos(f.yaw);

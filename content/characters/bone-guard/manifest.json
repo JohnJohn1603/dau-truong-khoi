@@ -9,5 +9,7 @@
   "preset": "mixamo",
   "facing": "+Z",
   "tint": "Cloth",
+  "skill": "wall",
+  "passive": "enduring",
   "source": { "author": "Đấu Trường Khối", "license": "OWN", "url": "", "attribution": "", "retrieved": "" }
 }

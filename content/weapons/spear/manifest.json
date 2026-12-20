@@ -1,0 +1,8 @@
+{
+  "id": "spear",
+  "kind": "weapon",
+  "version": 1,
+  "name": "Giáo voxel",
+  "builtin": "spear",
+  "source": { "author": "Đấu Trường Khối", "license": "OWN", "url": "", "attribution": "", "retrieved": "" }
+}

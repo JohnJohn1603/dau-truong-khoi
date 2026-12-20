@@ -6,7 +6,7 @@ import { scene, vmScene } from './world.js';
 import { BUILTIN_RIG, SKIN, buildArm, buildKnight, knightMats } from './rig/builtin-knight.js';
 import { CHARACTER_VISUALS } from './content.gen.js';
 import { buildGltfCharacter, gltfArms, loadCharacterModel } from './rig/gltf-character.js';
-import { DEFAULT_CHARACTER } from '@dtk/shared';
+import { DEFAULT_CHARACTER, SKILL } from '@dtk/shared';
 import { buildWeaponFor } from './rig/weapon.js';
 export { BUILTIN_RIG, buildArm, buildKnight, knightMats, buildWeaponFor };
 const charVisual=id=>CHARACTER_VISUALS[id]||CHARACTER_VISUALS[DEFAULT_CHARACTER];
@@ -200,6 +200,11 @@ export function poseFor(f,dt,rig){
     case'recoil':tgt=T.recoil;k=22;break;
     case'stun':case'dead':tgt=T.stun;k=12;break;
     case'feint':tgt=T.idle;k=22;break;
+    // skills: a held guard (stance, wall), a pulled-back weapon then a shove (kick), a low stab then the thrust (lunge), a wide sweep (dash)
+    case'stance':case'wall':tgt=T.parry;k=30;break;
+    case'kick':tgt=f.t<SKILL.kick.wind?T.recoil:T.stabE;k=f.t<SKILL.kick.wind?16:34;break;
+    case'lunge':tgt=f.t<SKILL.lunge.wind?T.stabW:T.stabE;k=f.t<SKILL.lunge.wind?20:30;break;
+    case'dash':tgt=T.slashW;k=18;break;
     default:tgt=T.idle;k=12;
   }
   const a=1-Math.exp(-k*dt);_h0.bx=cur.bx;_h0.by=cur.by;_h0.bz=cur.bz;for(const key of POSE_KEYS)cur[key]=lerp(cur[key],tgt[key],a);arcHand(cur,_h0,tgt,a);return cur;

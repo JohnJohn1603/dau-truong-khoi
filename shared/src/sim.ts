@@ -2,13 +2,16 @@
 // và luồng hiệp. Chạy theo bước cố định, không biết gì về hiển thị: mọi thứ cần vẽ hay phát âm thanh
 // được báo ra ngoài bằng sự kiện (sim.events). Client và máy chủ chạy cùng đoạn code này.
 import {
-  AtkType, Attack, BOT_CFG, characterById, COUNTDOWN_S, DEFAULT_CHARACTER, DEFAULT_TUNING, DEFAULT_WEAPON, Diff, DODGE_T, ROUND_END_S, Tuning, TURN_CAP, Weapon, weaponById, WINS_TO_WIN,
+  AtkType, Attack, BOT_CFG, characterById, COUNTDOWN_S, MOM, PassiveId, SKILL, SkillId, DEFAULT_CHARACTER, DEFAULT_TUNING, DEFAULT_WEAPON, Diff, DODGE_T, ROUND_END_S, Tuning, TURN_CAP, Weapon, weaponById, WINS_TO_WIN,
 } from './data.ts';
 import { collideArena } from './arena.ts';
 import { Brain, makeBrain } from './ai.ts';
 import { makeRng, Rng } from './rng.ts';
 
-export type FState = 'idle' | 'windup' | 'release' | 'recovery' | 'parry' | 'recoil' | 'stun' | 'feint' | 'dodge' | 'dead';
+export type FState = 'idle' | 'windup' | 'release' | 'recovery' | 'parry' | 'recoil' | 'stun' | 'feint' | 'dodge' | 'dead'
+  // skill nhân vật (docs/skills.md); Gồng sắt không phải trạng thái mà là f.armor
+  | 'kick' | 'stance' | 'lunge' | 'wall' | 'dash';
+export const SKILL_STATES: FState[] = ['kick', 'stance', 'lunge', 'wall', 'dash'];
 export type Phase = 'attract' | 'countdown' | 'fight' | 'roundEnd' | 'matchEnd';
 export interface Vec { x: number; y: number; z: number; }
 /** Thao tác di chuyển của người chơi thật trong một tick. */
@@ -26,6 +29,8 @@ export interface Fighter {
   lastSpend: number; buffer: { type: AtkType; t: number } | null;
   lastDodge: number; dodgeReady: number; dodgeSide: number;
   windMul: number; flash: number; deadT: number; walk: number; killType: AtkType | null;
+  /** khí thế (0–100); giây Gồng sắt còn lại; giây còn được ra đòn nhanh sau Lướt chém; hướng lướt; đòn đạp / lao đã xét chưa */
+  mom: number; armor: number; quick: number; skSide: number; skDone: boolean;
   input: MoveInput;
 }
 
@@ -38,6 +43,10 @@ export type SimEvent =
   | { k: 'dodge'; f: number }
   | { k: 'noStamina'; f: number }
   | { k: 'dodgeNotReady'; f: number }
+  | { k: 'skill'; f: number; s: SkillId }
+  | { k: 'skillFail'; f: number }
+  | { k: 'kick'; att: number; def: number; broke: boolean }
+  | { k: 'stanceCounter'; att: number; def: number; type: AtkType }
   | { k: 'dodgeOut'; att: number; def: number; type: AtkType }
   | { k: 'whiff'; att: number; type: AtkType }
   | { k: 'counter'; att: number; def: number; type: AtkType; early: number }
@@ -73,6 +82,7 @@ export function makeFighter(id: number, isBot: boolean): Fighter {
     parryStart: -9, perfectOK: true, lastParryRelease: -9, riposteUntil: 0,
     lastSpend: -9, buffer: null, lastDodge: -9, dodgeReady: 0, dodgeSide: 0,
     windMul: 1, flash: 0, deadT: 0, walk: 0, killType: null,
+    mom: 0, armor: 0, quick: 0, skSide: 1, skDone: false,
     input: { fwd: 0, side: 0, sprint: false },
   };
 }
@@ -83,8 +93,14 @@ export function relAngle(from: Fighter, p: Vec) {
   const x = dx * c - dz * s, z = -dx * s - dz * c;
   return { ang: Math.atan2(x, z), dist: Math.hypot(dx, dz), z };
 }
-export const committed = (f: Fighter) => f.state === 'release' || (f.state === 'windup' && f.t > f.dur * .6);
-export const speedMul = (f: Fighter) => ({ windup: .5, release: .4, parry: .7, stun: .35, recoil: .5, dead: 0 } as Partial<Record<FState, number>>)[f.state] ?? 1;
+export const committed = (f: Fighter) => f.state === 'release' || (f.state === 'windup' && f.t > f.dur * .6) || (f.state === 'lunge' && f.t > .3);
+export const speedMul = (f: Fighter) => ({ windup: .5, release: .4, parry: .7, stun: .35, recoil: .5, dead: 0, kick: .4, stance: .5, lunge: .3, wall: .35, dash: .5 } as Partial<Record<FState, number>>)[f.state] ?? 1;
+/** Skill chủ động và nội tại của người đấu (theo nhân vật). */
+export const skillOf = (f: Fighter): SkillId | null => characterById(f.character).skill;
+export const passiveOf = (f: Fighter): PassiveId | null => characterById(f.character).passive;
+const has = (f: Fighter, p: PassiveId) => passiveOf(f) === p;
+/** Hệ số tốc độ chạy theo nội tại và vũ khí. */
+export const runMul = (f: Fighter) => (has(f, 'swift') ? 1.08 : has(f, 'sturdy') ? .95 : 1) * (f.weapon.moveMul ?? 1);
 
 export class Sim {
   now = 0;
@@ -159,14 +175,15 @@ export class Sim {
   }
 
   // ---------------------------------------------------------------- hiệp và trận
-  startMatch() { this.round = 1; for (const f of this.fighters) f.wins = 0; this.startRound(); }
+  startMatch() { this.round = 1; for (const f of this.fighters) { f.wins = 0; f.mom = MOM.start; } this.startRound(); }
   resetFighter(f: Fighter, x: number, z: number, yaw: number) {
-    Object.assign(f, { yaw, hp: 100, st: 100, buffer: null, riposteUntil: 0, lastParryRelease: -9, deadT: 0, flash: 0, killType: null, hitSet: [], dodgeReady: 0, lastDodge: -9 });
+    Object.assign(f, { yaw, hp: 100, st: 100, buffer: null, riposteUntil: 0, lastParryRelease: -9, deadT: 0, flash: 0, killType: null, hitSet: [], dodgeReady: 0, lastDodge: -9, armor: 0, quick: 0 });
     f.pos.x = x; f.pos.z = z; f.vel.x = f.vel.z = 0;
     this.setState(f, 'idle');
   }
   startRound() {
     const fs = this.fighters;
+    if (this.round > 1) for (const f of fs) f.mom = Math.floor(f.mom * MOM.keep); // sang hiệp mới giữ một nửa khí thế
     if (fs.length === 2) { this.resetFighter(fs[0], 0, 4.5, 0); this.resetFighter(fs[1], 0, -4.5, Math.PI); } // tay đôi, hoặc phòng mạng chỉ có 2 người thật
     else fs.forEach((f, i) => { // xếp vòng tròn, cùng nhìn vào giữa
       const a = Math.PI / 2 + i * 2 * Math.PI / fs.length, r = 5;
@@ -204,7 +221,7 @@ export class Sim {
       const ctl = this.controllers.get(b);
       if (ctl) { const m = ctl.update(dt); this.move(b, m.mx, m.mz, m.speed * speedMul(b), dt); continue; }
       const br = this.brainOf(b); if (!br) continue;
-      const m = br.update(dt); this.move(b, m.mx, m.mz, BOT_CFG[this.diff].speed * speedMul(b), dt);
+      const m = br.update(dt); this.move(b, m.mx, m.mz, BOT_CFG[this.diff].speed * speedMul(b) * runMul(b), dt);
     }
     for (const f of this.fighters) this.updateFighter(f, dt);
     this.resolvePending();
@@ -227,8 +244,8 @@ export class Sim {
   moveHuman(f: Fighter, dt: number) {
     const fz = -Math.sin(f.yaw), fzz = -Math.cos(f.yaw), rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);
     let { fwd, side } = f.input; if (this.phase === 'countdown' || this.phase === 'roundEnd' && f.state === 'dead') fwd = side = 0;
-    let sp = 4.2 * speedMul(f);
-    if (f.input.sprint && fwd > 0 && f.st > 1 && f.state === 'idle') { sp = 6.4; this.spend(f, 16 * dt); }
+    let sp = 4.2 * speedMul(f) * runMul(f);
+    if (f.input.sprint && fwd > 0 && f.st > 1 && f.state === 'idle') { sp = 6.4 * runMul(f); this.spend(f, 16 * dt); }
     this.move(f, fz * fwd + rx * side, fzz * fwd + rz * side, sp, dt);
   }
   /** Client chơi qua mạng: chạy bộ đếm trạng thái của chính mình (vào đòn → ra đòn → hồi…) mà không xét trúng ai; máy chủ quyết định đòn trúng. */
@@ -236,6 +253,11 @@ export class Sim {
   move(f: Fighter, wx: number, wz: number, speed: number, dt: number) {
     const len = Math.hypot(wx, wz); if (len > 1) { wx /= len; wz /= len; }
     if (f.state === 'dodge') { const d = Math.exp(-3 * dt); f.vel.x *= d; f.vel.z *= d; } // giữ đà lướt, bỏ qua điều khiển
+    else if (f.state === 'lunge' && f.t >= SKILL.lunge.wind) { const v = SKILL.lunge.speed; f.vel.x = -Math.sin(f.yaw) * v; f.vel.z = -Math.cos(f.yaw) * v; } // lao thẳng, không đổi hướng
+    else if (f.state === 'dash' && f.t >= SKILL.dash.wind) { // lướt vòng: chủ yếu sang ngang, hơi tiến lên
+      const v = SKILL.dash.speed, sd = f.skSide, c = Math.cos(f.yaw), s = Math.sin(f.yaw);
+      f.vel.x = (c * sd * .85 - s * .45) * v; f.vel.z = (-s * sd * .85 - c * .45) * v;
+    }
     else { const a = 1 - Math.exp(-12 * dt); f.vel.x = lerp(f.vel.x, wx * speed, a); f.vel.z = lerp(f.vel.z, wz * speed, a); }
     f.pos.x += f.vel.x * dt; f.pos.z += f.vel.z * dt;
     collideArena(f.pos, f.radius);
@@ -264,8 +286,9 @@ export class Sim {
   startAttack(f: Fighter, type: AtkType, back = 0): boolean {
     if (this.phase !== 'fight' || f.state === 'dead') return false;
     if (f.state === 'windup') { if (type !== f.atkType && !f.morphed) return this.morph(f, type, back); return false; }
-    if (f.state !== 'idle' && f.state !== 'parry') {
-      if (['recovery', 'recoil', 'feint', 'release', 'stun', 'dodge'].includes(f.state)) f.buffer = { type, t: this.now };
+    const fromWall = f.state === 'wall' && f.t >= SKILL.wall.enter; // ra đòn thẳng từ Tường khiên
+    if (f.state !== 'idle' && f.state !== 'parry' && !fromWall) {
+      if (['recovery', 'recoil', 'feint', 'release', 'stun', 'dodge', ...SKILL_STATES].includes(f.state)) f.buffer = { type, t: this.now };
       return false;
     }
     const a = f.weapon[type];
@@ -274,7 +297,8 @@ export class Sim {
     const rip = this.now < f.riposteUntil; f.riposteUntil = 0;
     this.spend(f, a.cost);
     Object.assign(f, { atkType: type, atk: a, riposte: rip, hitDone: false, hitSet: [], atkStart: this.now - back, morphed: false });
-    this.setState(f, 'windup', a.wind / this.tune.atkSpeed * (rip ? .7 : 1) * f.windMul);
+    const quick = f.quick > 0 ? SKILL.dash.quickMul : 1; f.quick = 0; // đòn ngay sau Lướt chém ra nhanh hơn
+    this.setState(f, 'windup', a.wind / this.tune.atkSpeed * (rip ? .7 : 1) * quick * f.windMul);
     this.emit({ k: 'swing', f: f.id, type });
     this.notifyBrains('attack', f, { type, windEnd: this.now + f.dur, rel: a.rel / this.tune.atkSpeed });
     return true;
@@ -292,14 +316,14 @@ export class Sim {
   }
   feint(f: Fighter): boolean {
     if (f.state !== 'windup' || f.t > f.dur - .06) return false;
-    this.spend(f, 8); this.setState(f, 'feint', .15);
+    this.spend(f, has(f, 'sly') ? 5.6 : 8); this.setState(f, 'feint', .15);
     const baited = this.fighters.some(o => o !== f && ((o.state === 'parry' && o.parryStart >= f.atkStart) || (o.state === 'windup' && o.atkStart >= f.atkStart)));
     this.emit({ k: 'feint', f: f.id, baited });
     this.notifyBrains('feint', f);
     return true;
   }
   parryPress(f: Fighter, back = 0): boolean {
-    if (f.state === 'dead' || f.state === 'stun' || f.state === 'release' || f.state === 'dodge' || (f.state === 'recoil' && f.t < .2) || f.state === 'parry') return false;
+    if (f.state === 'dead' || f.state === 'stun' || f.state === 'release' || f.state === 'dodge' || (f.state === 'recoil' && f.t < .2) || f.state === 'parry' || SKILL_STATES.includes(f.state)) return false;
     if (this.phase !== 'fight' && this.phase !== 'countdown') return false;
     if (f.state === 'windup' && !this.feint(f)) return false;
     f.perfectOK = (this.now - f.lastParryRelease) > .35; // bấm đỡ liên tục thì mất khoảng đỡ chuẩn
@@ -313,16 +337,58 @@ export class Sim {
     const ok = f.state === 'idle' || f.state === 'parry' || f.state === 'feint' || (f.state === 'recovery' && f.t > f.dur * .6);
     if (!ok || Math.abs(side) < .5) return false;
     if (this.now < f.dodgeReady) { this.emit({ k: 'dodgeNotReady', f: f.id }); return false; }
-    if (f.st < this.tune.dodgeCost) { this.emit({ k: 'noStamina', f: f.id }); return false; }
+    const cost = this.tune.dodgeCost * (has(f, 'nimble') ? .7 : 1) * (f.weapon.dodgeMul ?? 1);
+    if (f.st < cost) { this.emit({ k: 'noStamina', f: f.id }); return false; }
     side = Math.sign(side);
     if (f.state === 'parry') this.parryRelease(f);
-    this.spend(f, this.tune.dodgeCost); f.buffer = null;
+    this.spend(f, cost); f.buffer = null;
     const c = Math.cos(f.yaw), s = Math.sin(f.yaw), sp = 9.5;
     f.vel.x = c * side * sp; f.vel.z = -s * side * sp;
     f.dodgeSide = side; f.lastDodge = this.now - back; f.dodgeReady = this.now + this.tune.dodgeCD;
     this.setState(f, 'dodge', DODGE_T);
     this.emit({ k: 'dodge', f: f.id });
     return true;
+  }
+
+  /** Dùng skill của nhân vật. side: hướng lướt cho Lướt chém (-1 trái, 1 phải, 0 = phải). */
+  useSkill(f: Fighter, side = 0, back = 0): boolean {
+    const sk = skillOf(f);
+    if (!sk || this.phase !== 'fight' || f.state === 'dead') return false;
+    const free = f.state === 'idle' || f.state === 'parry' || (f.state === 'recovery' && f.t > f.dur * .6);
+    if (!(free || (sk === 'armor' && (f.state === 'windup' || f.state === 'recovery')))) return false;
+    const D = SKILL[sk];
+    if (f.mom < D.cost) { this.emit({ k: 'skillFail', f: f.id }); return false; }
+    if (sk === 'armor' && f.armor > 0) return false;
+    f.mom -= D.cost; f.buffer = null;
+    if (f.state === 'parry') this.parryRelease(f);
+    f.skDone = false;
+    switch (sk) {
+      case 'kick': this.setState(f, 'kick', SKILL.kick.wind + SKILL.kick.act + SKILL.kick.rec); break;
+      case 'riposte': this.setState(f, 'stance', SKILL.riposte.enter + SKILL.riposte.hold); break;
+      case 'lunge': {
+        const a = f.weapon.stab;
+        Object.assign(f, { atkType: 'stab', atk: { ...a, dmg: a.dmg * SKILL.lunge.dmgMul, range: SKILL.lunge.reach, arc: SKILL.lunge.arc }, riposte: false, morphed: false, hitDone: false, hitSet: [], atkStart: this.now - back });
+        this.setState(f, 'lunge', SKILL.lunge.wind + SKILL.lunge.dash); break;
+      }
+      case 'armor': f.armor = SKILL.armor.dur; break;
+      case 'wall': this.setState(f, 'wall', SKILL.wall.enter + SKILL.wall.hold); break;
+      case 'dash': f.skSide = side < 0 ? -1 : 1; this.setState(f, 'dash', SKILL.dash.wind + SKILL.dash.dash); break;
+    }
+    this.emit({ k: 'skill', f: f.id, s: sk });
+    for (const b of this.brains) if (b.f !== f && b.f.state !== 'dead') b.onEnemySkill(f, sk);
+    return true;
+  }
+  /** Đạp khiên chạm người: phá mọi thế giữ (đỡ, Thế phản, Tường khiên, Gồng sắt), còn không thì chỉ đẩy lùi. */
+  private kickHit(att: Fighter, def: Fighter) {
+    const d = this.dirFrom(att, def), K = SKILL.kick;
+    const guarding = def.state === 'parry' || def.state === 'stance' || def.state === 'wall' || def.armor > 0;
+    if (guarding) {
+      def.st = Math.max(0, def.st - K.stam); def.armor = 0; def.buffer = null; def.lastSpend = this.now;
+      this.setState(def, 'stun', K.stun); att.mom = Math.min(MOM.max, att.mom + MOM.kickBreak);
+    }
+    def.vel.x += d.x * K.push; def.vel.z += d.z * K.push;
+    const br = this.brainOf(def); if (br) { br.aggro = att; br.aggroT = this.now; }
+    this.emit({ k: 'kick', att: att.id, def: def.id, broke: guarding });
   }
 
   // ---------------------------------------------------------------- cập nhật một người đấu
@@ -349,8 +415,41 @@ export class Sim {
         }
         break;
       }
-      case 'recovery': case 'feint': case 'recoil': case 'stun': case 'dodge':
+      case 'recovery': case 'feint': case 'recoil': case 'stun': case 'dodge': case 'wall':
         if (f.t >= f.dur) this.setState(f, 'idle');
+        break;
+      case 'kick':
+        if (!f.skDone && f.t >= SKILL.kick.wind) {
+          f.skDone = true;
+          if (checkHits) { // người gần nhất trong cung đạp trước mặt
+            let best: Fighter | null = null, bd = 1e9;
+            for (const o of this.fighters) {
+              if (o === f || o.state === 'dead') continue;
+              const { ang, dist } = relAngle(f, o.pos);
+              if (dist - o.radius > SKILL.kick.range || Math.abs(ang) > SKILL.kick.arc * Math.PI / 360 + Math.atan2(o.radius, Math.max(dist, .3))) continue;
+              if (dist < bd) { bd = dist; best = o; }
+            }
+            if (best) this.kickHit(f, best);
+          }
+        }
+        if (f.t >= f.dur) this.setState(f, 'idle');
+        break;
+      case 'stance': // không ai đánh vào thế: kẹt lúc thu thế
+        if (f.t >= f.dur) this.setState(f, 'recovery', SKILL.riposte.rec);
+        break;
+      case 'lunge':
+        if (f.t >= SKILL.lunge.wind) for (const o of this.fighters) {
+          if (!checkHits || f.hitDone || f.state !== 'lunge') break;
+          if (o === f || o.state === 'dead' || f.hitSet.includes(o.id)) continue;
+          this.hitCheck(f, o, 1, 1);
+        }
+        if (f.state === 'lunge' && f.t >= f.dur) { // hết đường lao
+          if (checkHits && !f.hitSet.length) this.emit({ k: 'whiff', att: f.id, type: 'stab' });
+          f.vel.x *= .3; f.vel.z *= .3; this.setState(f, 'recovery', SKILL.lunge.rec);
+        }
+        break;
+      case 'dash':
+        if (f.t >= f.dur) { f.vel.x *= .3; f.vel.z *= .3; f.quick = SKILL.dash.quick; this.setState(f, 'idle'); }
         break;
       case 'parry':
         if (this.now - f.parryStart > this.tune.parryWindow / 1000) f.st = Math.max(0, f.st - 5 * dt);
@@ -360,7 +459,8 @@ export class Sim {
     if (f.state === 'idle' && f.buffer) {
       if (this.now - f.buffer.t < .3) { const b = f.buffer; f.buffer = null; this.startAttack(f, b.type); } else f.buffer = null;
     }
-    if (f.state !== 'parry' && f.state !== 'dead' && this.now - f.lastSpend > .8) f.st = Math.min(100, f.st + this.tune.stamRegen * dt);
+    if (f.state !== 'parry' && f.state !== 'wall' && f.state !== 'dead' && this.now - f.lastSpend > .8) f.st = Math.min(100, f.st + this.tune.stamRegen * (has(f, 'enduring') ? 1.2 : 1) * dt);
+    f.armor = Math.max(0, f.armor - dt); f.quick = Math.max(0, f.quick - dt);
   }
 
   private hitCheck(att: Fighter, def: Fighter, p0: number, p1: number) {
@@ -386,7 +486,7 @@ export class Sim {
   private resolveHit(att: Fighter, def: Fighter, tImp: number, a: Attack, type: AtkType) {
     if (!att.hitSet.includes(def.id)) att.hitSet.push(def.id); att.hitDone = true;
     const now = tImp, T = this.tune;
-    const front = Math.abs(relAngle(def, att.pos).ang) < 80 * Math.PI / 180;
+    const front = Math.abs(relAngle(def, att.pos).ang) < (def.weapon.guardArc ?? 80) * Math.PI / 180;
     const dmg = a.dmg * T.dmgMul;
     const early = Math.round((now - def.atkStart) * 1000);
     // Phản đòn khớp loại: người bị đánh vừa ra đúng loại đòn đó ngay trước khi chạm → gạt miễn phí, kẻ tấn công bị bật, đòn của mình thành đòn phản nhanh
@@ -397,17 +497,45 @@ export class Sim {
       this.emit({ k: 'counter', att: att.id, def: def.id, type, early });
       return;
     }
+    // Thế phản đã vào thế: không mất máu, kẻ tấn công bị bật, người giữ thế tự phản một nhát nhanh cùng loại
+    if (def.state === 'stance' && def.t >= SKILL.riposte.enter && front) {
+      this.setState(att, 'recoil', SKILL.riposte.recoil); att.buffer = null; // bật ngắn: kẻ tấn công vẫn kịp đỡ nhát phản
+      const R = SKILL.riposte, wa = def.weapon[type];
+      def.mom = Math.min(MOM.max, def.mom + MOM.stanceCounter);
+      Object.assign(def, { atkType: type, atk: { ...wa, dmg: wa.dmg * R.dmgMul }, riposte: true, morphed: false, hitDone: false, hitSet: [], atkStart: now });
+      this.setState(def, 'windup', wa.wind / T.atkSpeed * R.windMul);
+      this.emit({ k: 'stanceCounter', att: att.id, def: def.id, type });
+      this.notifyBrains('attack', def, { type, windEnd: this.now + def.dur, rel: wa.rel / T.atkSpeed });
+      return;
+    }
+    // Tường khiên: đỡ mọi hướng, tốn gấp đôi thể lực, không có đỡ chuẩn
+    if (def.state === 'wall' && def.t >= SKILL.wall.enter) {
+      const cost = dmg * .55 * (type === 'over' ? 1.6 : 1) * def.weapon.blockCost * att.weapon.drainMul * SKILL.wall.costMul * (has(def, 'steady') ? .8 : 1);
+      if (def.st >= cost) {
+        this.spend(def, cost); this.setState(att, 'recoil', SKILL.wall.recoil); att.buffer = null; // đòn bật khỏi khiên
+        def.mom = Math.min(MOM.max, def.mom + MOM.parry);
+        this.emit({ k: 'block', att: att.id, def: def.id, type, early: 0 });
+        this.brainOf(def)?.onPerfectParry();
+        return;
+      }
+      def.st = 0; this.setState(def, 'stun', .8);
+      this.emit({ k: 'guardBreak', att: att.id, def: def.id, type, dmg: dmg * .5 });
+      this.damage(def, dmg * .5, att);
+      return;
+    }
     if (def.state === 'parry' && front && def.parryStart <= now + 1e-3) {
       const pEarly = Math.round((now - def.parryStart) * 1000);
       if (def.perfectOK && pEarly <= T.parryWindow) { // đỡ chuẩn: không tốn thể lực, không có phản đòn nhanh
-        if (att.state === 'release' || att.state === 'recovery') this.setState(att, 'recovery', a.rec / T.atkSpeed); att.buffer = null;
+        if (att.state === 'release' || att.state === 'recovery' || att.state === 'lunge') this.setState(att, 'recovery', a.rec / T.atkSpeed); att.buffer = null;
+        def.mom = Math.min(MOM.max, def.mom + MOM.parry);
         this.emit({ k: 'perfect', att: att.id, def: def.id, type, early: pEarly });
         this.brainOf(def)?.onPerfectParry();
         return;
       }
-      const cost = dmg * .55 * (type === 'over' ? 1.6 : 1) * def.weapon.blockCost * att.weapon.drainMul;
+      const cost = dmg * .55 * (type === 'over' ? 1.6 : 1) * def.weapon.blockCost * att.weapon.drainMul * (has(def, 'steady') ? .8 : 1);
       if (def.st >= cost) {
-        this.spend(def, cost); if (att.state === 'release' || att.state === 'recovery') this.setState(att, 'recovery', a.rec / T.atkSpeed * .8);
+        this.spend(def, cost); if (att.state === 'release' || att.state === 'recovery' || att.state === 'lunge') this.setState(att, 'recovery', a.rec / T.atkSpeed * .8);
+        def.mom = Math.min(MOM.max, def.mom + MOM.parry);
         const d = this.dirFrom(att, def); def.vel.x += d.x * 2; def.vel.z += d.z * 2;
         this.emit({ k: 'block', att: att.id, def: def.id, type, early: pEarly });
         return;
@@ -421,9 +549,12 @@ export class Sim {
     const morphBait = att.morphed && def.state === 'windup' && def.atkType !== type;
     if (type === 'slash' && att.state === 'release' && att.atkType === 'slash') att.hitDone = false; // một nhát chém gọn tiếp tục quét qua người khác
     this.emit({ k: 'hit', att: att.id, def: def.id, type, dmg, defState, defAtkType, early, morphBait });
+    att.mom = Math.min(MOM.max, att.mom + MOM.hit); def.mom = Math.min(MOM.max, def.mom + MOM.taken);
     this.damage(def, dmg, att);
     if (def.state === 'dead') return;
-    if (def.state === 'windup') { this.setState(def, 'stun', .25); this.emit({ k: 'interrupt', att: att.id, def: def.id }); }
+    if (att.state === 'lunge') { this.setState(att, 'recovery', a.rec / T.atkSpeed); att.vel.x *= .2; att.vel.z *= .2; const d = this.dirFrom(att, def); def.vel.x += d.x * SKILL.lunge.push; def.vel.z += d.z * SKILL.lunge.push; }
+    if (def.armor > 0) return; // Gồng sắt: không bị ngắt, không bị choáng
+    if (def.state === 'windup' || SKILL_STATES.includes(def.state)) { this.setState(def, 'stun', .25); this.emit({ k: 'interrupt', att: att.id, def: def.id }); }
     else if (type === 'over' && def.state !== 'stun' && def.state !== 'dodge') { this.setState(def, 'stun', a.stun!); this.emit({ k: 'stun', att: att.id, def: def.id }); }
   }
   private dirFrom(a: Fighter, b: Fighter) { const x = b.pos.x - a.pos.x, z = b.pos.z - a.pos.z, l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l }; }
@@ -431,6 +562,7 @@ export class Sim {
     def.flash = 1;
     const br = this.brainOf(def); if (br) { br.aggro = att; br.aggroT = this.now; }
     if (this.noDamage) return;
+    if (has(def, 'sturdy')) dmg *= .91;
     def.hp = Math.max(0, def.hp - dmg);
     const d = this.dirFrom(att, def); def.vel.x += d.x * 3; def.vel.z += d.z * 3;
     if (def.hp <= 0) { def.killType = att.atkType; this.kill(def, att); }

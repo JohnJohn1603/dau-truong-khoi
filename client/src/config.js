@@ -1,5 +1,5 @@
 // Tiện ích, thông số chỉnh được, bảng vũ khí và cấu hình bot
-import { CHARACTER_LIST, DEFAULT_CHARACTER, DEFAULT_TUNING, DEFAULT_WEAPON, WEAPONS, WEAPON_LIST } from '@dtk/shared';
+import { CHARACTER_LIST, DEFAULT_CHARACTER, DEFAULT_TUNING, DEFAULT_WEAPON, PASSIVE, SKILL, WEAPONS, WEAPON_LIST } from '@dtk/shared';
 export const $=id=>document.getElementById(id);
 export const rand=(a,b)=>a+Math.random()*(b-a);
 export const rr=a=>rand(a[0],a[1]);
@@ -21,7 +21,11 @@ if(!CHARACTER_LIST.some(c=>c.id===CFG.pc))CFG.pc=DEFAULT_CHARACTER;
 /** Fill every [data-weapons] selector with one button per weapon in the catalog ("desc" adds the short description). */
 /** Fill every [data-characters] selector with one button per character in the catalog. */
 export function fillCharacterButtons(root=document){root.querySelectorAll('[data-characters]').forEach(seg=>{if(seg.dataset.filled)return;seg.dataset.filled='1';
-  for(const c of CHARACTER_LIST){const b=document.createElement('button');b.type='button';b.dataset.v=c.id;b.textContent=c.name;seg.appendChild(b);}});}
+  for(const c of CHARACTER_LIST){const b=document.createElement('button');b.type='button';b.dataset.v=c.id;b.textContent=c.name;
+    // skill + passive under the name (the tooltip has the one-line descriptions)
+    if(c.skill){const s=document.createElement('small');s.textContent=SKILL[c.skill].name+(c.passive?' · '+PASSIVE[c.passive].name:'');b.appendChild(s);
+      b.title=SKILL[c.skill].name+': '+SKILL[c.skill].desc+(c.passive?'\n'+PASSIVE[c.passive].name+': '+PASSIVE[c.passive].desc:'');}
+    seg.appendChild(b);}});}
 export function fillWeaponButtons(root=document){root.querySelectorAll('[data-weapons]').forEach(seg=>{if(seg.dataset.filled)return;seg.dataset.filled='1';
   for(const w of WEAPON_LIST){const b=document.createElement('button');b.type='button';b.dataset.v=w.id;b.textContent=w.name;
     if(seg.dataset.weapons==='desc'){const s=document.createElement('small');s.textContent=w.desc;b.appendChild(s);}seg.appendChild(b);}});}

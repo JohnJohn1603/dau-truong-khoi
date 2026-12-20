@@ -9,6 +9,8 @@
   "preset": "kaykit",
   "facing": "+Z",
   "hide": ["1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "1H_Sword", "2H_Sword"],
+  "skill": "dash",
+  "passive": "nimble",
   "source": {
     "author": "Kay Lousberg (KayKit)",
     "license": "CC0-1.0",

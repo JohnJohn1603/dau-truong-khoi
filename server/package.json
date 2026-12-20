@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "sim": "tsx src/headless.ts",
+    "balance": "tsx src/balance.ts",
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts"
   },

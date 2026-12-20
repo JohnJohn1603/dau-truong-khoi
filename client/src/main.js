@@ -7,6 +7,7 @@ import { readMove, turnKeys } from './input.js';
 import { setRoster } from './match.js';
 import { knights, poseFor, preloadCharacters, setupKnight, setupViewmodel, updateKnight, updateViewArms, vm, vmRig, vmRoot } from './models.js';
 import { setResDocs } from './results.js';
+import { updateSkillFx } from './skillfx.js';
 import { G } from './state.js';
 import { camera, renderer, scene, sky, torches, vmScene } from './world.js';
 import { TICK, TURN_CAP, weaponById } from '@dtk/shared';
@@ -16,7 +17,7 @@ export let last=performance.now(),fpsAcc=0,fpsN=0,fpsT=0;
 export let acc=0;
 // Simulated ping: you see other fighters as they were (ping/2 + 50 ms interpolation) ago, while your own actions count when you press them,
 // which is how the planned netcode with lag compensation will feel. A history of every bot's state is kept per tick for this.
-export const GHOST_KEYS=['state','t','dur','atkType','riposte','morphed','yaw','st','hp','walk','flash','deadT','killType','dodgeSide'];
+export const GHOST_KEYS=['state','t','dur','atkType','riposte','morphed','yaw','st','hp','walk','flash','deadT','killType','dodgeSide','mom','armor','skSide'];
 export function recordHistory(){if(S.ping<=0)return;for(const b of bots){const h=b.hist||(b.hist=[]);const s={at:now,x:b.pos.x,z:b.pos.z,vx:b.vel.x,vz:b.vel.z};for(const k of GHOST_KEYS)s[k]=b[k];h.push(s);if(h.length>90)h.shift();}}
 export function viewOf(b){
   const online=G.mode==='net';
@@ -65,7 +66,7 @@ export function step(t){
   // knights (other fighters, as this player sees them)
   knights.forEach((k,i)=>{const b=bots[i];if(!b)return;const v=phase==='attract'?b:viewOf(b);const g=k.g;g.position.set(v.pos.x,0,v.pos.z);g.rotation.y=v.yaw;
     updateKnight(k,v,poseFor(v,dt,k),dt);
-    const fl=v.flash;for(const m of k.mats)m.emissive.setRGB(fl*.6,fl*.08,fl*.05);});
+    const fl=v.flash,sg=updateSkillFx(k,v,t/1000);for(const m of k.mats)m.emissive.setRGB(Math.max(fl*.6,sg?sg.r:0),Math.max(fl*.08,sg?sg.g:0),Math.max(fl*.05,sg?sg.b:0));});
   // camera
   if(inMatch()||phase==='matchEnd'){
     G.shake=Math.max(0,G.shake-rdt*2.5);const sh=G.shake*G.shake*.35;

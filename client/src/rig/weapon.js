@@ -1,11 +1,11 @@
-// Hình vũ khí: voxel dựng sẵn (kiếm, rìu) hoặc model GLB nhập qua content/ (danh mục trong content.gen.js).
+// Hình vũ khí: voxel dựng sẵn (kiếm, rìu, giáo, kiếm khiên, song đao, dao găm) hoặc model GLB nhập qua content/ (danh mục trong content.gen.js).
 // Mọi vũ khí có cùng khung: mét, tay phải ở gốc, chuôi → mũi theo +Y, xoay quanh +Y bằng `spin` (mặt lưỡi khi chém).
 // gripL: chỗ tay trái nắm trong khung đó; IK tay trái của bot và của góc nhìn thứ nhất bám vào điểm này.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { WEAPON_VISUALS } from '../content.gen.js';
 
-/** Vũ khí voxel dựng sẵn theo nhóm (weapon.class): 'sword' hoặc 'axe'. Dùng làm hình chính hoặc hình tạm khi GLB đang tải. */
+/** Vũ khí voxel dựng sẵn: 'sword', 'axe', 'spear', 'shield' (kiếm + khiên), 'dual' (song đao), 'dagger'. Dùng làm hình chính hoặc hình tạm khi GLB đang tải. */
 export function buildVoxelWeapon(kind, spin = null) {
   const w = new THREE.Group(); if (!spin) { spin = new THREE.Group(); w.add(spin); }
   const M = c => new THREE.MeshLambertMaterial({ color: c });
@@ -14,6 +14,24 @@ export function buildVoxelWeapon(kind, spin = null) {
   if (kind === 'sword') {
     b(.05, .4, .05, wood, 0, -.06, 0); b(.085, .07, .085, gold, 0, -.29, 0); // long grip: room for both hands
     b(.32, .05, .07, gold, 0, .16, 0); b(.075, .9, .025, steel, 0, .64, 0); b(.012, .86, .03, darkSteel, 0, .62, 0); b(.045, .08, .022, steel, 0, 1.12, 0);
+  } else if (kind === 'spear') { // long shaft held with both hands far apart, leaf blade at the end
+    b(.045, 2.0, .045, wood, 0, .55, 0); b(.06, .06, .06, darkSteel, 0, -.46, 0); b(.07, .1, .07, darkSteel, 0, 1.56, 0);
+    b(.09, .22, .025, steel, 0, 1.72, 0); b(.05, .1, .02, steel, 0, 1.86, 0); b(.012, .28, .03, darkSteel, 0, 1.72, 0);
+  } else if (kind === 'shield') { // short sword in the right hand, small shield on the left hand (at gripL)
+    b(.045, .2, .045, wood, 0, -.02, 0); b(.07, .05, .07, gold, 0, -.14, 0);
+    b(.24, .045, .06, gold, 0, .1, 0); b(.065, .66, .022, steel, 0, .45, 0); b(.012, .62, .026, darkSteel, 0, .44, 0); b(.04, .07, .02, steel, 0, .81, 0);
+    const wood2 = M(0x6b4a2a), rim = M(0x8e979f);
+    // a small buckler: big enough to read as a shield on the knight, small enough not to wall off the first-person view
+    b(.26, .28, .035, wood2, 0, -.06, .15); b(.3, .03, .04, rim, 0, .09, .15); b(.3, .03, .04, rim, 0, -.21, .15);
+    b(.03, .28, .04, rim, .145, -.06, .15); b(.03, .28, .04, rim, -.145, -.06, .15); b(.08, .08, .05, gold, 0, -.06, .17);
+  } else if (kind === 'dual') { // two curved sabres side by side: one per hand
+    for (const z of [0, .17]) {
+      b(.04, .16, .04, wood, 0, -.02 + (z ? -.02 : 0), z); b(.16, .04, .05, gold, 0, .08, z);
+      b(.06, .4, .02, steel, 0, .3, z); b(.055, .2, .02, steel, .015, .58, z); b(.04, .08, .018, steel, .03, .71, z);
+    }
+  } else if (kind === 'dagger') { // short blade, left hand cupping the pommel
+    b(.038, .15, .038, wood, 0, -.04, 0); b(.06, .05, .06, gold, 0, -.14, 0);
+    b(.15, .035, .05, gold, 0, .05, 0); b(.05, .34, .018, steel, 0, .24, 0); b(.01, .3, .022, darkSteel, 0, .23, 0); b(.03, .07, .016, steel, 0, .44, 0);
   } else {
     b(.055, 1.08, .055, wood, 0, .36, 0); b(.05, .2, .09, darkSteel, 0, .8, -.06); b(.04, .34, .16, steel, 0, .8, -.18); b(.03, .42, .05, steel, 0, .8, -.28); b(.04, .08, .12, darkSteel, 0, .82, .08); b(.07, .06, .07, darkSteel, 0, -.17, 0);
   }

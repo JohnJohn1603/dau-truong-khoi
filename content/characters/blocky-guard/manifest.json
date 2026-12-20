@@ -15,5 +15,7 @@
     "upperleg_R": "UpperLeg.R", "lowerleg_R": "LowerLeg.R",
     "upperleg_L": "UpperLeg.L", "lowerleg_L": "LowerLeg.L"
   },
+  "skill": "armor",
+  "passive": "sturdy",
   "source": { "author": "Đấu Trường Khối", "license": "OWN", "url": "", "attribution": "", "retrieved": "" }
 }

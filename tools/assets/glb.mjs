@@ -7,9 +7,10 @@ export const io = new NodeIO();
 /** Ngân sách vũ khí: [cảnh báo, lỗi]. Xem docs/asset-import-plan.md mục 4. */
 export const WEAPON_BUDGET = { tris: [800, 2000], draws: [2, 4], materials: [2, 4], tex: [256, 1024], bytes: [200e3, 600e3] };
 /** Độ dài (chuôi → mũi, mét, trước tỉ lệ vũ khí của rig) của hai vũ khí voxel dựng sẵn, dùng cho kiểm tra tầm với. */
-export const BUILTIN_LENGTH = { sword: 1.16, axe: 0.99 };
-/** Điểm tay trái của vũ khí dựng sẵn (cục bộ, trước tỉ lệ): trên chuôi, dưới tay phải 18 cm. */
-export const BUILTIN_GRIP_L = [0, -0.18, 0];
+export const BUILTIN_LENGTH = { sword: 1.16, axe: 0.99, spear: 1.85, shield: 0.85, dual: 0.75, dagger: 0.5 };
+/** Điểm tay trái của vũ khí dựng sẵn (cục bộ, trước tỉ lệ). Vũ khí hai tay: trên chuôi, dưới tay phải.
+ *  Khiên / song đao: chỗ nắm khiên hoặc chuôi lưỡi thứ hai, lệch khỏi trục. Dao găm: tay trái đỡ núm chuôi. */
+export const BUILTIN_GRIP_L = { sword: [0, -0.18, 0], axe: [0, -0.18, 0], spear: [0, -0.4, 0], shield: [0, -0.06, 0.13], dual: [0, -0.04, 0.17], dagger: [0, -0.12, 0] };
 
 const v3 = {
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],

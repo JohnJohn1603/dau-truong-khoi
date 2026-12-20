@@ -6,5 +6,7 @@
   "order": 10,
   "builtin": "knight",
   "skin": "grey",
+  "skill": "kick",
+  "passive": "steady",
   "source": { "author": "Đấu Trường Khối", "license": "OWN", "url": "", "attribution": "", "retrieved": "" }
 }

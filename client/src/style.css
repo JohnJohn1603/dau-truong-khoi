@@ -21,6 +21,9 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:non
 .bar.st{height:6px}
 .bar.st>i{background:var(--gold)}
 .bar.st.low>i{background:var(--ember);animation:blink .4s steps(2) infinite}
+.bar.mo{height:5px}.bar.mo>i{background:#8a6ad0}.bar.mo.ready>i{background:#b89cff;box-shadow:0 0 6px #b89cff}.bar.mo.fail{border-color:var(--ember)}
+.skl{font-size:12px;color:var(--parch-dim);display:flex;gap:6px;align-items:center}.skl kbd{font:inherit;font-size:11px;border:1px solid var(--line);padding:0 5px}
+.skl.ready{color:#d8c8ff}.skl.on b{color:#fff}.skl.none{display:none}
 @keyframes blink{50%{opacity:.35}}
 #score{font-family:var(--display);font-size:28px;line-height:1;color:var(--parch);text-shadow:0 2px 0 rgba(0,0,0,.6)}
 #wpnBox{position:absolute;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));text-align:right;font-size:12px;color:var(--parch-dim);line-height:1.6}

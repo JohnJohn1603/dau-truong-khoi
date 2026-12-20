@@ -6,5 +6,7 @@
   "order": 30,
   "builtin": "knight",
   "skin": "straw",
+  "skill": "lunge",
+  "passive": "swift",
   "source": { "author": "Đấu Trường Khối", "license": "OWN", "url": "", "attribution": "", "retrieved": "" }
 }

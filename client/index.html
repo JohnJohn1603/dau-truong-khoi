@@ -20,13 +20,16 @@
     <div class="who"><b id="botName">Hiệp sĩ Xám</b><span id="botDiff">Vừa</span></div>
     <div class="bar"><i id="hpB"></i></div>
     <div class="bar st" id="stBw"><i id="stB"></i></div>
+    <div class="bar mo" id="moBw" title="Khí thế của đối thủ"><i id="moB"></i></div>
   </div>
   <div id="pBars" class="bars">
     <div class="who"><b>Bạn</b><span id="hpPt">100</span></div>
     <div class="bar"><i id="hpP"></i></div>
     <div class="bar st" id="stPw"><i id="stP"></i></div>
+    <div class="bar mo" id="moPw" title="Khí thế: đỡ, chém trúng để nạp"><i id="moP"></i></div>
+    <div class="skl" id="sklP"><kbd>V</kbd> <b id="sklName">Đạp khiên</b> <span id="sklCost">50</span></div>
   </div>
-  <div id="wpnBox"><b id="wpnName">Kiếm</b>Trái chém · Cuộn đập/đâm · Phải đỡ · Q nhử</div>
+  <div id="wpnBox"><b id="wpnName">Kiếm</b>Trái chém · Cuộn đập/đâm · Phải đỡ · Q nhử · V skill</div>
   <div id="fps"></div>
   <div id="ping" hidden></div>
   <div id="sideWarn" hidden></div>
@@ -76,6 +79,7 @@
       <li><span>Bấm đúng nút đòn đối thủ</span><span>Phản đòn khớp loại</span></li>
       <li><span>Đang vung, bấm nút đòn khác</span><span>Đổi đòn giữa chừng</span></li>
       <li><span><kbd>Q</kbd></span><span>Nhử đòn (huỷ khi đang vào đòn)</span></li>
+      <li><span><kbd>V</kbd></span><span>Skill của nhân vật (tốn khí thế)</span></li>
       <li><span><kbd>W A S D</kbd> · <kbd>Shift</kbd></span><span>Di chuyển · chạy</span></li>
       <li><span>Nhấn đúp <kbd>A</kbd> / <kbd>D</kbd></span><span>Lách trái / phải</span></li>
       <li><span><kbd>Esc</kbd></span><span>Tạm dừng, chỉnh thông số</span></li>
@@ -84,6 +88,7 @@
     <p class="tip"><b>Đỡ (chuột phải):</b> đỡ được mọi đòn nhưng tốn thể lực, hết thể lực là vỡ thế. Bấm đỡ trong <b id="pwTxt">200</b> ms trước khi đòn chạm là đỡ chuẩn, không tốn thể lực. Bấm đỡ liên tục sẽ mất khoảng đỡ chuẩn.<br>
     <b>Phản đòn khớp loại:</b> trong <b id="cwTxt">250</b> ms trước khi đòn chạm, bấm đúng loại đòn đối thủ đang ra (chém → chuột trái, đập → cuộn lên, đâm → cuộn xuống). Đúng loại thì đỡ được, không tốn thể lực, đối thủ bị bật đòn và đòn của bạn ra rất nhanh. Sai loại là ăn đòn. Mỗi loại đòn có tư thế và tiếng vung riêng để nhận ra sớm.<br>
     <b>Đổi đòn:</b> đang vung, bấm nút của loại đòn khác để chuyển sang đòn đó (tốn thêm thể lực, chậm thêm một chút, mỗi đòn đổi một lần). Dùng để lừa người đang chờ phản đòn.<br>
+    <b>Skill (V):</b> mỗi nhân vật có một skill và một nội tại. Skill tốn khí thế (thanh tím dưới thể lực), nạp bằng cách đỡ được đòn và chém trúng. Đối thủ dùng skill thì người họ sáng lên và hiện tên skill trên đầu: Đạp khiên phá được mọi thế giữ, Thế phản thua khi bị nhử, Xông tới thua khi lách ngang.<br>
     <b>Lách:</b> nhấn đúp A hoặc D để lướt sang trái hoặc phải. Tốn thể lực và có hồi chiêu, không bất tử: lách đúng lúc tránh được đâm và đập, còn chém ngang quá rộng nên phải đỡ hoặc lùi ra khỏi tầm.</p>
     <details id="tuneWrapMenu"><summary>Chỉnh thông số</summary><div id="tuneHostMenu"></div></details>
   </div>

@@ -8,7 +8,10 @@ import { inspectCharacter } from './character.mjs';
 
 export const LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'OWN']; // OWN: tài sản do chính dự án làm (hiệp sĩ, vũ khí voxel)
 export const WEAPON_CLASSES = ['sword', 'axe'];          // nhóm tư thế cầm / hình voxel dựng sẵn ở client
-export const BUILTIN_WEAPONS = ['sword', 'axe'];         // hình vũ khí voxel có sẵn trong client/src/rig/weapon.js
+export const BUILTIN_WEAPONS = ['sword', 'axe', 'spear', 'shield', 'dual', 'dagger']; // hình vũ khí voxel có sẵn trong client/src/rig/weapon.js
+// skill / nội tại nhân vật: khớp SKILL_IDS / PASSIVE_IDS trong shared/src/data.ts
+export const SKILL_IDS = ['kick', 'riposte', 'lunge', 'armor', 'wall', 'dash'];
+export const PASSIVE_IDS = ['steady', 'sly', 'swift', 'sturdy', 'enduring', 'nimble'];
 export const BUILTIN_SKINS = ['grey', 'red', 'straw'];   // bộ giáp của hiệp sĩ voxel dựng sẵn (client/src/rig/builtin-knight.js)
 const ATK_SLOTS = ['slash', 'stab', 'over'];
 const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -20,6 +23,7 @@ const ATTACK_RANGES = {
   wind: [0.25, 2], rel: [0.05, 1], rec: [0.1, 2], dmg: [1, 200], range: [1, 4], arc: [5, 180], cost: [0, 60], stun: [0, 3],
 };
 const WEAPON_RANGES = { blockCost: [0.2, 3], drainMul: [0.2, 3], order: [0, 10000] };
+const WEAPON_OPTIONAL = { guardArc: [30, 180], dodgeMul: [0.2, 2], moveMul: [0.7, 1.3] };
 
 export class Report {
   constructor(root) { this.root = root; this.items = []; }
@@ -85,12 +89,13 @@ function checkWeaponManifest(rep, id, file, m) {
 }
 
 function checkWeaponStats(rep, id, file, s) {
-  unknownKeys(rep, id, file, s, ['id', 'name', 'desc', 'class', 'heavy', 'order', 'blockCost', 'drainMul', 'attacks'], 'stats');
+  unknownKeys(rep, id, file, s, ['id', 'name', 'desc', 'class', 'heavy', 'order', 'blockCost', 'drainMul', 'guardArc', 'dodgeMul', 'moveMul', 'attacks'], 'stats');
   if (s.id !== id) rep.error('REF', id, file, `stats.id = "${s.id}" khác tên thư mục "${id}"`);
   for (const k of ['name', 'desc']) if (typeof s[k] !== 'string' || !s[k].trim()) rep.error('STATS', id, file, `thiếu "${k}" (chữ hiện trên nút chọn)`);
   if (!WEAPON_CLASSES.includes(s.class)) rep.error('STATS', id, file, `class "${s.class}" không hợp lệ`, `chọn một trong: ${WEAPON_CLASSES.join(', ')} (quyết định cách cầm và hình voxel)`);
   if (typeof s.heavy !== 'boolean') rep.error('STATS', id, file, '"heavy" phải là true/false (tiếng vung nặng)');
   for (const [k, r] of Object.entries(WEAPON_RANGES)) num(rep, id, file, s, k, r, 'stats');
+  for (const [k, r] of Object.entries(WEAPON_OPTIONAL)) num(rep, id, file, s, k, r, 'stats', false);
   if (!isObj(s.attacks)) { rep.error('STATS', id, file, 'thiếu "attacks" (slash, stab, over)'); return; }
   unknownKeys(rep, id, file, s.attacks, ATK_SLOTS, 'attacks');
   for (const slot of ATK_SLOTS) {
@@ -142,12 +147,14 @@ async function checkWeaponGlb(rep, id, dir, m) {
 }
 
 function checkCharacterManifest(rep, id, file, m) {
-  unknownKeys(rep, id, file, m, ['id', 'kind', 'version', 'name', 'order', 'builtin', 'skin', 'file', 'rig', 'preset', 'hide', 'scale', 'facing', 'parts', 'eye', 'tint', 'artifact', 'source'], 'manifest');
+  unknownKeys(rep, id, file, m, ['id', 'kind', 'version', 'name', 'order', 'builtin', 'skin', 'file', 'rig', 'preset', 'hide', 'scale', 'facing', 'parts', 'eye', 'tint', 'skill', 'passive', 'artifact', 'source'], 'manifest');
   if (m.id !== id) rep.error('REF', id, file, `manifest.id = "${m.id}" khác tên thư mục "${id}"`, 'đặt id trùng tên thư mục');
   if (m.kind !== 'character') rep.error('FORMAT', id, file, `kind phải là "character", đang là ${JSON.stringify(m.kind)}`);
   if (!Number.isInteger(m.version) || m.version < 1) rep.error('FORMAT', id, file, 'version phải là số nguyên ≥ 1', 'tăng version mỗi khi đổi nội dung');
   if (typeof m.name !== 'string' || !m.name.trim()) rep.error('FORMAT', id, file, 'thiếu name (tên hiện trên nút chọn)');
   if (!(typeof m.order === 'number' && Number.isFinite(m.order))) rep.error('FORMAT', id, file, 'thiếu order (thứ tự hiển thị)');
+  if (m.skill !== undefined && !SKILL_IDS.includes(m.skill)) rep.error('FORMAT', id, file, `skill "${m.skill}" không có`, `chọn một trong: ${SKILL_IDS.join(', ')}`);
+  if (m.passive !== undefined && !PASSIVE_IDS.includes(m.passive)) rep.error('FORMAT', id, file, `passive "${m.passive}" không có`, `chọn một trong: ${PASSIVE_IDS.join(', ')}`);
   if (m.builtin && m.file) rep.error('FORMAT', id, file, 'chỉ khai báo một trong "builtin" hoặc "file"');
   else if (m.builtin) {
     if (m.builtin !== 'knight') rep.error('FORMAT', id, file, `builtin "${m.builtin}" không có`, 'nhân vật dựng sẵn: knight');

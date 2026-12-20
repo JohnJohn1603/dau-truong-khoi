@@ -29,6 +29,9 @@ export interface Weapon {
   order: number;     // thứ tự hiển thị
   blockCost: number; // hệ số thể lực mất khi cầm vũ khí này đỡ
   drainMul: number;  // hệ số thể lực vũ khí này rút của người đỡ
+  guardArc?: number; // nửa góc (độ) đỡ được tính từ hướng nhìn; mặc định 80. Khiên che rộng hơn
+  dodgeMul?: number; // hệ số thể lực mỗi lần lách; mặc định 1
+  moveMul?: number;  // hệ số tốc độ chạy; mặc định 1
   slash: Attack;
   stab: Attack;
   over: Attack;
@@ -45,12 +48,46 @@ export function weaponById(id: unknown): Weapon {
   return (typeof id === 'string' && Object.prototype.hasOwnProperty.call(WEAPONS, id)) ? WEAPONS[id] : WEAPONS[DEFAULT_WEAPON];
 }
 
-/** Nhân vật chỉ là hình (lõi không dùng). Máy chủ kiểm tra id có trong danh mục; id lạ thì về mặc định. */
+/** Nhân vật: hình (ở client) và một skill chủ động + một nội tại (ở lõi). Máy chủ kiểm tra id có trong danh mục; id lạ thì về mặc định. */
 export const DEFAULT_CHARACTER = 'knight-grey';
 export const CHARACTER_LIST = CHARACTER_DATA;
-export function characterById(id: unknown) {
-  return CHARACTER_DATA.find(c => c.id === id) || CHARACTER_DATA.find(c => c.id === DEFAULT_CHARACTER)!;
+export type CharacterInfo = (typeof CHARACTER_DATA)[number];
+const CHAR_BY_ID = new Map<string, CharacterInfo>(CHARACTER_DATA.map(c => [c.id, c]));
+export function characterById(id: unknown): CharacterInfo {
+  return (typeof id === 'string' && CHAR_BY_ID.get(id)) || CHAR_BY_ID.get(DEFAULT_CHARACTER)!;
 }
+
+/* ---------------- skill nhân vật (thiết kế: docs/skills.md) ---------------- */
+export type SkillId = 'kick' | 'riposte' | 'lunge' | 'armor' | 'wall' | 'dash';
+export type PassiveId = 'steady' | 'sly' | 'swift' | 'sturdy' | 'enduring' | 'nimble';
+export const SKILL_IDS: SkillId[] = ['kick', 'riposte', 'lunge', 'armor', 'wall', 'dash'];
+export const PASSIVE_IDS: PassiveId[] = ['steady', 'sly', 'swift', 'sturdy', 'enduring', 'nimble'];
+/** Thanh khí thế (0–100): nạp khi đánh nhau hay, trả để dùng skill. Không tự hồi theo thời gian.
+ *  stanceCounter = 0: Thế phản trúng không nạp lại khí thế (nạp lại thì nó mạnh quá, đo bằng npm run balance). */
+export const MOM = { max: 100, start: 30, keep: .5, parry: 25, stanceCounter: 0, hit: 15, taken: 5, kickBreak: 15 };
+/** Số liệu từng skill (giây, mét, độ). Mọi skill tấn công gồng ≥ 0,4 s để người ping cao vẫn kịp thấy. */
+export const SKILL = {
+  /** Đạp khiên: phá thế đỡ (kể cả Thế phản, Tường khiên, Gồng sắt); người không đỡ chỉ bị đẩy lùi. */
+  kick: { name: 'Đạp khiên', desc: 'Đạp vỡ thế đỡ', cost: 50, wind: .4, act: .12, rec: .35, range: 1.8, arc: 70, stam: 30, stun: .5, push: 5 },
+  /** Thế phản: bị đánh trong thế thì không mất máu và tự phản một nhát nhanh; không ai đánh thì kẹt lúc thu thế. */
+  riposte: { name: 'Thế phản', desc: 'Đỡ rồi tự phản đòn', cost: 50, enter: .15, hold: .4, rec: .45, dmgMul: .6, windMul: .5, recoil: .3 },
+  /** Xông tới: gồng rồi lao thẳng 4 m, cuối đường là một nhát đâm. */
+  lunge: { name: 'Xông tới', desc: 'Lao 4 m và đâm', cost: 50, wind: .45, dash: .3, speed: 13.3, rec: .4, reach: 1.35, arc: 30, push: 4, dmgMul: .85 },
+  /** Gồng sắt: trong lúc gồng, đòn của mình không bị ngắt (vẫn mất máu đủ). */
+  armor: { name: 'Gồng sắt', desc: 'Đòn không bị ngắt', cost: 100, dur: 1 },
+  /** Tường khiên: đỡ mọi hướng, đòn bị đỡ bật kẻ tấn công ra; tốn thể lực như đỡ thường, đi chậm. Ra đòn được ngay từ thế. */
+  wall: { name: 'Tường khiên', desc: 'Đỡ mọi hướng, đẩy bật đòn', cost: 50, enter: .15, hold: 1.2, costMul: 1, recoil: .6 },
+  /** Lướt chém: lướt vòng sang bên, đòn kế tiếp ra nhanh hơn. Không né được đòn. */
+  dash: { name: 'Lướt chém', desc: 'Lướt sang bên, đòn sau nhanh hơn', cost: 100, wind: .25, dash: .25, speed: 10, quick: .6, quickMul: .7 },
+} as const;
+export const PASSIVE: Record<PassiveId, { name: string; desc: string }> = {
+  steady: { name: 'Vững tay', desc: 'Đỡ đòn tốn ít thể lực hơn 20%' },
+  sly: { name: 'Lắt léo', desc: 'Nhử tốn ít thể lực hơn 30%' },
+  swift: { name: 'Nhanh chân', desc: 'Chạy nhanh hơn 8%' },
+  sturdy: { name: 'Dày mình', desc: 'Nhận ít sát thương hơn 9%, đi chậm hơn 5%' },
+  enduring: { name: 'Sức bền', desc: 'Hồi thể lực nhanh hơn 20%' },
+  nimble: { name: 'Nhẹ người', desc: 'Lách tốn ít thể lực hơn 30%' },
+};
 
 /** Phần của pha ra đòn mà lưỡi thường chạm người đứng giữa (dùng để bot dự đoán lúc chạm). */
 export const IMPACT_P: Record<AtkType, number> = { slash: .5, stab: .35, over: .6 };
@@ -61,11 +98,13 @@ export interface BotCfg {
   parryP: number; react: [number, number]; offset: [number, number]; counterP: number; cOffset: [number, number];
   feint: number; ripP: number; readFeint: number; cancelP: number; strafe: number;
   morphP: number; morphMix: number; morphCounter: number; dodgeP: number;
+  skillP: number;   // hay dùng skill tới đâu (0 = không dùng)
+  readSkill: number; // xác suất khắc chế đúng khi thấy skill của đối thủ
 }
 export const BOT_CFG: Record<Diff, BotCfg> = {
-  easy: { name: 'Dễ', turn: 2.6, speed: 3.3, cd: [1.3, 2.3], mix: { slash: 1 }, parryP: 0, react: [.3, .4], offset: [0, 0], counterP: 0, cOffset: [0, 0], feint: 0, ripP: 0, readFeint: 0, cancelP: 0, strafe: .3, morphP: 0, morphMix: 0, morphCounter: 0, dodgeP: 0 },
-  med: { name: 'Vừa', turn: 4.2, speed: 3.8, cd: [.8, 1.6], mix: { slash: .5, stab: .25, over: .25 }, parryP: .62, react: [.22, .34], offset: [0, .42], counterP: .15, cOffset: [0, .36], feint: 0, ripP: .4, readFeint: .15, cancelP: .3, strafe: .6, morphP: .1, morphMix: .06, morphCounter: 0, dodgeP: .15 },
-  hard: { name: 'Khó', turn: 6.5, speed: 4.2, cd: [.45, 1.1], mix: { slash: .4, stab: .3, over: .3 }, parryP: .9, react: [.15, .22], offset: [.03, .18], counterP: .5, cOffset: [.04, .2], feint: .28, ripP: .8, readFeint: .6, cancelP: .8, strafe: 1, morphP: .6, morphMix: .2, morphCounter: .5, dodgeP: .3 },
+  easy: { name: 'Dễ', turn: 2.6, speed: 3.3, cd: [1.3, 2.3], mix: { slash: 1 }, parryP: 0, react: [.3, .4], offset: [0, 0], counterP: 0, cOffset: [0, 0], feint: 0, ripP: 0, readFeint: 0, cancelP: 0, strafe: .3, morphP: 0, morphMix: 0, morphCounter: 0, dodgeP: 0, skillP: 0, readSkill: 0 },
+  med: { name: 'Vừa', turn: 4.2, speed: 3.8, cd: [.8, 1.6], mix: { slash: .5, stab: .25, over: .25 }, parryP: .62, react: [.22, .34], offset: [0, .42], counterP: .15, cOffset: [0, .36], feint: 0, ripP: .4, readFeint: .15, cancelP: .3, strafe: .6, morphP: .1, morphMix: .06, morphCounter: 0, dodgeP: .15, skillP: .35, readSkill: .4 },
+  hard: { name: 'Khó', turn: 6.5, speed: 4.2, cd: [.45, 1.1], mix: { slash: .4, stab: .3, over: .3 }, parryP: .9, react: [.15, .22], offset: [.03, .18], counterP: .5, cOffset: [.04, .2], feint: .28, ripP: .8, readFeint: .6, cancelP: .8, strafe: 1, morphP: .6, morphMix: .2, morphCounter: .5, dodgeP: .3, skillP: .8, readSkill: .8 },
 };
 
 /** Thông số luật chỉnh được trong game (bảng Esc). Máy chủ sẽ chốt một bộ cho mọi người. */

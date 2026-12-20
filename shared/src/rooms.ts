@@ -166,6 +166,7 @@ export class RoomHub {
         else if (m.a === 'parryUp') sim.parryRelease(f);
         else if (m.a === 'feint') sim.feint(f);
         else if (m.a === 'dodge') sim.dodge(f, Math.sign(Number(m.side) || 0), back);
+        else if (m.a === 'skill') sim.useSkill(f, Math.sign(Number(m.side) || 0), back);
         break;
       }
     }

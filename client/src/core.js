@@ -23,6 +23,7 @@ export const feint = f => { if (online(f)) netAct('feint'); return sim.feint(f);
 export const parryPress = f => { if (online(f)) netAct('parry'); return sim.parryPress(f); };
 export const parryRelease = f => { if (online(f) && f.state === 'parry') netAct('parryUp'); return sim.parryRelease(f); };
 export const dodge = (f, side) => { if (online(f)) netAct('dodge', { side }); return sim.dodge(f, side); };
+export const useSkill = (f, side) => { if (online(f)) netAct('skill', { side }); return sim.useSkill(f, side); };
 
 export const relAngle = _relAngle;
 export const committed = _committed;

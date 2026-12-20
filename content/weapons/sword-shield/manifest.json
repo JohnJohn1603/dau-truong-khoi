@@ -1,0 +1,8 @@
+{
+  "id": "sword-shield",
+  "kind": "weapon",
+  "version": 1,
+  "name": "Kiếm và khiên voxel",
+  "builtin": "shield",
+  "source": { "author": "Đấu Trường Khối", "license": "OWN", "url": "", "attribution": "", "retrieved": "" }
+}

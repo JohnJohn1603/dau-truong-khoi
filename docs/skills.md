@@ -166,3 +166,29 @@ Nếu bot không biết khắc chế, người chơi sẽ chỉ dùng một skil
 - Nội tại có nên tắt trong một chế độ "thuần kỹ năng" không?
 - Có cho chỉnh thông số skill trong bảng Esc như các thông số luật hiện nay không, hay chỉ máy chủ chốt?
 - Nhân vật mới về sau: mỗi nhân vật một skill riêng, hay cho dùng lại skill có sẵn với nội tại khác?
+
+---
+
+## 9. Bản đầu đã làm (khác bản nháp ở đâu)
+
+Số thật nằm trong `shared/src/data.ts` (`SKILL`, `MOM`, `PASSIVE`); nhân vật nào dùng skill nào ghi ở `content/characters/*/manifest.json` (`"skill"`, `"passive"`). Đo bằng:
+
+```bash
+npm run balance -w server -- --n 60
+```
+
+Những chỗ đã đổi so với mục 2–3 sau khi cho bot Khó đấu nhau:
+
+| Chỗ | Bản nháp | Bản đầu | Vì sao |
+|---|---|---|---|
+| Thế phản | giữ 0,5 s, phản 70%, bật kẻ tấn công 0,45 s | giữ 0,4 s, phản 60%, ra đòn phản chậm hơn (×0,5), bật 0,3 s | Kiếm Sư Đỏ thắng 75%: nhát phản gần như chắc trúng. Giờ kẻ bị bật vẫn kịp đỡ nhát phản |
+| Thế phản thành công | +25 +20 khí thế | không nạp thêm | nạp lại thì dùng liên tục |
+| Tường khiên | tốn gấp đôi thể lực, giữ 1 s | tốn như đỡ thường, giữ 1,2 s, đòn bị đỡ bật kẻ tấn công 0,6 s, ra đòn thẳng được từ thế | Vệ Binh chỉ thắng 28%: thế bị khoá quá lâu mà không được lợi gì |
+| Xông tới | sát thương như đòn đâm | 85% đòn đâm | Lính Gác Rơm thắng ~62% |
+| Gồng sắt | 1,2 s | 1 s | Lính Khối thắng ~58% |
+| Dày mình | +10% máu | nhận ít sát thương hơn 9% | cùng tác dụng, không phải đổi thanh máu |
+| Sức bền | thể lực tối đa +15 | hồi thể lực nhanh hơn 20% | không phải đổi thanh thể lực |
+
+Kết quả đo gần nhất (50 trận mỗi cặp, cùng kiếm): Hiệp Sĩ Xám 47%, Kiếm Sư Đỏ 49%, Lính Gác Rơm 62%, Lính Khối 57%, Vệ Binh 42%, Hiệp Sĩ KayKit 46%, trước hai lần giảm cuối cho Xông tới và Gồng sắt. Bot chơi khác người: số này chỉ để bắt chỗ lệch lớn, cảm giác thật phải chơi thử.
+
+**Chưa làm:** Lướt chém chưa tự xoay mặt người chơi về phía đối thủ (người chơi tự xoay chuột); đối thủ thấy thanh khí thế của nhau (câu hỏi mục 8 đang chọn "có").
