@@ -35,9 +35,14 @@ canvas.addEventListener('mousedown',e=>{
 addEventListener('mouseup',e=>{if(e.button===2){rmb=false;if(!fkey)parryRelease(player);}});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('wheel',e=>{e.preventDefault();if(!inMatch()||G.paused)return;const t=performance.now();if(t-lastWheel<180)return;lastWheel=t;startAttack(player,e.deltaY<0?'over':'stab');},{passive:false});
-export function requestLock(){try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>onLockError());}catch(e){onLockError();}}
+// pointer lock needs a recent click or key press: a match the network started (a guest's start) has none, so ask for a click
+// instead of trying, failing and falling back to the free pointer for the whole match
+let lastGesture=-1e9,waitClick=false;
+addEventListener('pointerdown',()=>{lastGesture=performance.now();},true);addEventListener('keydown',e=>{if(e.code!=='Escape')lastGesture=performance.now();},true);
+const hasGesture=()=>navigator.userActivation?navigator.userActivation.isActive:performance.now()-lastGesture<4000;
+export function requestLock(){if(!hasGesture()){waitClick=true;showHint('Bấm chuột vào màn hình để điều khiển.',3600);return;}try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>onLockError());}catch(e){onLockError();}}
 export function onLockError(){if(!lockEverWorked){lockFailed=true;showHint('Không khoá được chuột ở đây. Di chuột để quay, Esc để tạm dừng.',6);}else showHint('Bấm vào màn hình để khoá chuột lại.',3);}
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas;if(locked){lockEverWorked=true;lockFailed=false;}else if(inMatch()&&!G.paused)pause();});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas;if(locked){lockEverWorked=true;lockFailed=false;if(waitClick){waitClick=false;document.getElementById('hint').hidden=true;}}else if(inMatch()&&!G.paused)pause();});
 document.addEventListener('pointerlockerror',onLockError);
 // all held keys and buttons released (pause, blur)
 export function clearInput(){for(const k in K)K[k]=false;rmb=fkey=false;}

@@ -1,6 +1,6 @@
 // Vòng lặp khung hình: chạy lõi chiến đấu theo bước cố định, rồi vẽ đấu trường, hiệp sĩ, góc nhìn thứ nhất và HUD.
 import { $, CFG, S, angWrap, clamp, easeOut, lerp, rand } from './config.js';
-import { netViewTime, netTick } from './net.js';
+import { net, netViewTime, netTick } from './net.js';
 import { bot, bots, brains, committed, dodge, feint, fighters, inMatch, now, parryPress, parryRelease, phase, player, sim, startAttack, syncCore } from './core.js';
 import { handleEvents, updateHUD, updateParts } from './effects.js';
 import { readMove, turnKeys } from './input.js';
@@ -44,7 +44,7 @@ export function simTick(){
 export function frame(t){requestAnimationFrame(frame);step(t);}
 export function step(t){
   const rdt=Math.min(.05,(t-last)/1000);last=t;
-  fpsAcc+=rdt;fpsN++;fpsT+=rdt;if(fpsT>.5){$('fps').textContent=Math.round(fpsN/fpsAcc)+' fps';fpsAcc=0;fpsN=0;fpsT=0;}
+  fpsAcc+=rdt;fpsN++;fpsT+=rdt;if(fpsT>.5){$('fps').textContent=Math.round(fpsN/fpsAcc)+' fps';showPing();fpsAcc=0;fpsN=0;fpsT=0;}
   // online the server never stops, so neither does our own prediction: pause and hit stop only freeze what is drawn
   const online=G.mode==='net';
   let dt=rdt;
@@ -102,3 +102,7 @@ window.__dtk={sim,player,bot,get ai(){return sim.brains[0];},get bots(){return b
   renderRes(docs){setResDocs(docs);},
   aim(){G.camYaw=Math.atan2(-(bot.pos.x-player.pos.x),-(bot.pos.z-player.pos.z));},
   run(n){for(let i=0;i<n;i++){const t=performance.now();last=t-1000/60-.01;step(t);}}};
+// ping in the corner while playing online: the host plays on its own machine, so it has none
+function showPing(){const el=$('ping');if(G.mode!=='net'){el.hidden=true;return;}el.hidden=false;
+  if(net.route==='host'){el.textContent='Chủ phòng';el.className='ok';return;}const ms=Math.round(net.rtt*1000);
+  el.textContent='Ping '+ms+' ms';el.className=ms<60?'ok':ms<120?'mid':'bad';}
