@@ -1,6 +1,11 @@
-// Chơi qua mạng: kết nối máy chủ phòng, sảnh chờ, gửi thao tác, nhận ảnh chụp trạng thái.
-// Máy chủ quyết định mọi thứ. Trên máy này: bản thân được dự đoán ngay (đi, vung, đỡ hiện tức thì rồi khớp lại theo máy chủ),
-// người khác được hiển thị chậm 100 ms, nội suy giữa hai ảnh chụp cho mượt.
+// Chơi qua mạng: kết nối phòng chơi, sảnh chờ, gửi thao tác, nhận ảnh chụp trạng thái.
+// Phòng chơi chạy ở một trong hai nơi (cùng một đoạn code, shared/src/rooms.ts):
+//  - trên máy chủ (Tạo phòng): mọi người nối tới máy chủ bằng WebSocket;
+//  - trong trình duyệt người tạo phòng (Tạo phòng gần nhau): người vào nối thẳng tới họ bằng WebRTC (p2p.js), cùng wifi thì ping vài ms.
+//    Máy chủ chỉ giới thiệu hai bên lúc đầu; không nối thẳng được thì gói tin đi vòng qua máy chủ.
+// Mọi thông điệp của phòng đi qua net.link, bất kể đường nào. Phòng quyết định mọi thứ. Trên máy này: bản thân được dự đoán ngay (đi, vung, đỡ hiện tức thì rồi khớp lại theo máy chủ),
+// người khác được hiển thị chậm một khoảng (100–250 ms, tự điều chỉnh theo độ dao động mạng), nội suy giữa hai ảnh chụp cho mượt.
+// Đồng hồ máy chủ được ước lượng và làm mượt, không đặt lại theo từng gói tin, để gói đến sớm/muộn không làm hình giật.
 import { $, CFG, save } from './config.js';
 import { sim, player, bots, syncCore, setPhase, hooks } from './core.js';
 import { G } from './state.js';
@@ -10,19 +15,27 @@ import { resetStats, toMenu } from './match.js';
 import { requestLock, readMove } from './input.js';
 import { canvas } from './world.js';
 import { testerName } from './results.js';
-import { weaponById, BOT_CFG } from '@dtk/shared';
+import { weaponById, BOT_CFG, FIELDS, RoomHub } from '@dtk/shared';
+import { makePeer, CONNECT_TIMEOUT } from './p2p.js';
 
-export const INTERP = .1;
-const FIELDS = ['id', 'x', 'z', 'vx', 'vz', 'yaw', 'hp', 'st', 'state', 't', 'dur', 'atkType', 'riposte', 'morphed', 'flash', 'deadT', 'killType', 'wins', 'dodgeSide', 'walk'];
+export const INTERP = .1;          // độ trễ hiển thị tối thiểu (2 ảnh chụp)
+const INTERP_MAX = .25;            // tối đa: mạng dao động mạnh hơn thì chịu giật còn hơn chậm quá
+const SNAP_DT = .05;               // máy chủ gửi 20 ảnh chụp mỗi giây
+const CORR_TAU = .25;              // thời gian kéo vị trí của mình về theo máy chủ (giây)
 // own-fighter events the client already produced when it predicted the action locally
 const OWN_PREDICTED = new Set(['swing', 'morph', 'dodge', 'feint', 'noStamina', 'dodgeNotReady']);
 
-export const net = { ws: null, code: null, you: null, pid: null, host: false, rtt: .08, seq: 0, ack: 0, lastSnap: null, srvNow: 0, recvAt: 0, inTick: 0, pingT: null, diff: 'med', players: [], size: 5 };
+export const net = { ws: null, link: null, near: null, guest: null, joinMsg: null, route: '', lastNow: null, fill: true, code: null, you: null, pid: null, host: false, rtt: .08, seq: 0, ack: 0, lastSnap: null, offset: null, jit: 0, interp: INTERP, corrX: 0, corrZ: 0, inTick: 0, pingT: null, diff: 'med', players: [], size: 5 };
 
 // local dev → the server on this machine; the published page → the address baked in at build time (VITE_SERVER_URL)
 const defaultUrl = () => CFG.netUrl || ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? `ws://${location.hostname}:8787` : (import.meta.env.VITE_SERVER_URL || ''));
 const status = (msg, kind = '') => { const el = $('netStatus'); el.textContent = msg; el.className = 'savest' + (kind ? ' ' + kind : ''); };
-function sendMsg(m) { if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(m)); }
+/** To the server itself (signalling, relay, or the room when it runs on the server). */
+function wsSend(m) { if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(m)); }
+/** To the room, whichever way it is reached. */
+function sendMsg(m) { net.link?.send(m); }
+const wsLink = { kind: 'server', send: wsSend, close() { } };
+const myEntry = () => ({ name: testerName(), weapon: CFG.pw, character: CFG.pc });
 
 /* ---------------- connection and lobby ---------------- */
 function connect(then) {
@@ -57,18 +70,114 @@ function openSocket(url, then) {
   let ws;
   try { ws = new WebSocket(url); } catch (e) { status('Địa chỉ máy chủ không hợp lệ.', 'warn'); return; }
   net.ws = ws;
-  ws.onopen = () => { status('Đã kết nối.', 'ok'); then(); clearInterval(net.pingT); net.pingT = setInterval(() => sendMsg({ t: 'ping', ct: performance.now() }), 1000); };
+  ws.onopen = () => { status('Đã kết nối.', 'ok'); then(); clearInterval(net.pingT); net.pingT = setInterval(() => { const m = { t: 'ping', ct: performance.now() }; if (net.link) sendMsg(m); else wsSend(m); }, 1000); };
   ws.onerror = () => status('Không kết nối được tới máy chủ. Kiểm tra địa chỉ, và máy chủ đã chạy chưa (npm run server).', 'warn');
   ws.onclose = () => { clearInterval(net.pingT); net.ws = null;
-    if (G.mode === 'net') { popup('Mất kết nối máy chủ', 'bad'); G.mode = 'match'; toMenu(); }
-    showLobby(false); };
-  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch { return; } onMsg(m); };
+    const k = net.link?.kind;
+    // a room in this browser, or a direct link to one, does not need the server any more: play on
+    if (k === 'local') { for (const [id, e] of net.near.peers) if (e.relay || !e.conn) dropPeer(id); status('Mất kết nối máy chủ giới thiệu: người mới chưa vào được, người đã vào vẫn chơi tiếp.', 'warn'); return; }
+    if (k === 'p2p') return;
+    lost('Mất kết nối máy chủ'); };
+  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch { return; } if (!onSignal(m)) onMsg(m); };
+}
+/** Left the room without wanting to (connection lost): back to the join screen. */
+function lost(msg) {
+  teardown();
+  if (G.mode === 'net') { popup(msg, 'bad'); G.mode = 'match'; toMenu(); }
+  net.code = null; showLobby(false); status(msg, 'warn');
+}
+/** Close whatever link to a room there is (direct links, the room in this browser). The server socket stays open. */
+function teardown() {
+  if (net.guest) { wsSend({ t: 'sig', to: net.guest.host, d: { bye: true } }); net.guest.peer.close(); clearTimeout(net.guest.timer); net.guest = null; }
+  if (net.near) { for (const id of [...net.near.peers.keys()]) dropPeer(id); net.near = null; }
+  if (net.link) net.link.close();
+  net.link = null; net.route = '';
+}
+
+/* ---------------- playing near each other: the room runs in the host's browser ---------------- */
+// messages only the server sends (introductions, relayed packets); everything else is the room talking
+function onSignal(m) {
+  switch (m.t) {
+    case 'nearCode': hostNear(m.code); return true;
+    case 'nearPeer': acceptPeer(m.peer); return true;
+    case 'nearOk': joinNear(m.host); return true;
+    case 'nearGone':
+      if (net.near) { const e = net.near.peers.get(m.peer); if (e && (e.relay || !e.conn)) dropPeer(m.peer); }
+      else if (net.guest && net.guest.host === m.peer && net.link?.kind !== 'p2p') lost('Chủ phòng đã rời.');
+      return true;
+    case 'sig':
+      // { bye }: the other side closed the room / left it; { relay }: the guest switches to going through the server
+      if (net.near) { const e = net.near.peers.get(m.from); if (!e) return true; if (m.d?.bye) dropPeer(m.from, true); else if (m.d?.relay) relayPeer(m.from); else e.peer.onSignal(m.d); }
+      else if (net.guest && net.guest.host === m.from) { if (m.d?.bye) { net.guest = null; lost('Chủ phòng đã đóng phòng.'); } else net.guest.peer.onSignal(m.d); }
+      return true;
+    case 'relay':
+      if (net.near) net.near.peers.get(m.from)?.relay && net.near.peers.get(m.from).conn.onMsg(m.m);
+      else if (net.link?.kind === 'relay' && net.guest?.host === m.from) onMsg(m.m);
+      return true;
+  }
+  return false;
+}
+// host: the server gave us a code; open the room here and join it ourselves through an in-page link
+function hostNear(code) {
+  teardown();
+  const hub = new RoomHub({ code, fill: false });
+  net.near = { hub, peers: new Map() };
+  const clone = m => JSON.parse(JSON.stringify(m)); // the same copy-on-send a real link has
+  const conn = hub.connect(m => { const c = clone(m); queueMicrotask(() => onMsg(c)); });
+  net.link = { kind: 'local', send: m => { const c = clone(m); queueMicrotask(() => conn.onMsg(c)); }, close: () => conn.close() };
+  net.route = 'host';
+  sendMsg({ t: 'create', ...myEntry() });
+}
+// host: someone wants in; answer their WebRTC offer and give them a seat once the link is open
+function acceptPeer(id) {
+  const n = net.near; if (!n) return;
+  const peer = makePeer('answer', d => wsSend({ t: 'sig', to: id, d }));
+  const e = { peer, conn: null, relay: false };
+  n.peers.set(id, e);
+  peer.onOpen = () => { if (!e.conn) e.conn = n.hub.connect(m => peer.send(m, m.t === 'snap' && !m.ev.length)); };
+  peer.onMessage = m => { if (!e.relay) e.conn?.onMsg(m); };
+  peer.onClose = () => { if (!e.relay) dropPeer(id); };
+}
+// host: the guest could not reach us directly; their packets now come through the server
+function relayPeer(id) {
+  const n = net.near, e = n?.peers.get(id); if (!e || e.relay) return;
+  e.conn?.close(); e.peer.close(); e.relay = true;
+  e.conn = n.hub.connect(m => wsSend({ t: 'relay', to: id, m }));
+}
+function dropPeer(id, quiet = false) {
+  const e = net.near?.peers.get(id); if (!e) return;
+  if (!quiet) wsSend({ t: 'sig', to: id, d: { bye: true } }); // a guest on a direct link also sees the channel close; one going through the server needs telling
+  e.conn?.close(); e.peer.close(); net.near.peers.delete(id);
+}
+// guest: the code belongs to a room in someone's browser; connect to them directly, or through the server if that fails
+function joinNear(hostId) {
+  teardown();
+  status('Đang nối thẳng tới chủ phòng…');
+  const peer = makePeer('offer', d => wsSend({ t: 'sig', to: hostId, d }));
+  const g = net.guest = { peer, host: hostId, timer: 0 };
+  const useRelay = () => {
+    if (net.guest !== g || net.link) return;
+    peer.close(); wsSend({ t: 'sig', to: hostId, d: { relay: true } });
+    net.link = { kind: 'relay', send: m => wsSend({ t: 'relay', to: hostId, m }), close() { } }; net.route = 'relay';
+    sendMsg(net.joinMsg); status('Không nối thẳng được với chủ phòng (wifi chặn các máy nói chuyện với nhau, hoặc mạng di động). Gói tin đi vòng qua máy chủ, sẽ trễ hơn.', 'warn');
+  };
+  g.timer = setTimeout(useRelay, CONNECT_TIMEOUT);
+  peer.onOpen = async () => {
+    if (net.guest !== g) return;
+    clearTimeout(g.timer);
+    net.link = { kind: 'p2p', send: m => peer.send(m, m.t === 'in'), close: () => peer.close() };
+    sendMsg(net.joinMsg);
+    const r = await peer.route(); net.route = r.kind; if (net.code) renderLobby();
+    status(r.kind === 'lan' ? 'Đã nối thẳng tới chủ phòng trong cùng mạng.' : 'Đã nối thẳng tới chủ phòng qua Internet.', 'ok');
+  };
+  peer.onMessage = m => { if (net.link?.kind === 'p2p' && net.guest === g) onMsg(m); };
+  peer.onClose = () => { if (net.guest !== g) return; if (!net.link) { clearTimeout(g.timer); useRelay(); } else if (net.link.kind === 'p2p') lost('Mất kết nối với chủ phòng.'); };
 }
 function onMsg(m) {
   switch (m.t) {
     case 'error': status(m.msg, 'warn'); break;
     case 'pong': net.rtt = net.rtt * .7 + ((performance.now() - m.ct) / 1000) * .3; $('netPing').textContent = Math.round(net.rtt * 1000) + ' ms'; break;
-    case 'lobby': net.code = m.code; net.pid = m.you; net.players = m.players; net.diff = m.diff; net.size = m.size || 3; net.host = m.players.some(p => p.pid === m.you && p.host); renderLobby(); break;
+    case 'lobby': net.code = m.code; net.pid = m.you; net.players = m.players; net.diff = m.diff; net.size = m.size || 3; net.fill = m.fill !== false; net.host = m.players.some(p => p.pid === m.you && p.host); renderLobby(); break;
     case 'start': onStart(m); break;
     case 'snap': applySnap(m); break;
     case 'ended': break; // the end screen comes from the matchEnd event; the lobby follows
@@ -81,34 +190,41 @@ function renderLobby() {
   $('netMax').textContent = net.size;
   for (let i = 0; i < net.size; i++) {
     const p = net.players[i], li = document.createElement('li');
-    li.textContent = p ? p.name + (p.host ? ' · chủ phòng' : '') + (p.pid === net.pid ? ' (bạn)' : '') : 'Chỗ trống · bot sẽ vào thay';
+    li.textContent = p ? p.name + (p.host ? ' · chủ phòng' : '') + (p.pid === net.pid ? ' (bạn)' : '') : net.fill ? 'Chỗ trống · bot sẽ vào thay' : 'Chỗ trống';
     if (!p) li.className = 'empty';
     $('netPlayers').appendChild(li);
   }
-  $('netStart').hidden = !net.host; $('netDiffRow').hidden = !net.host;
+  $('netStart').hidden = !net.host; $('netFillRow').hidden = !net.host; $('netDiffRow').hidden = !net.host || (!net.fill && net.players.length > 1);
   $('netWait').hidden = net.host;
+  $('netNearNote').hidden = net.route !== 'host';
+  $('netRoute').textContent = { host: 'Phòng chạy trên máy bạn', lan: 'Nối thẳng · cùng mạng', internet: 'Nối thẳng · qua Internet', relay: 'Đi vòng qua máy chủ', server: 'Qua máy chủ' }[net.route] || '';
   document.querySelectorAll('#netDiff button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === net.diff)));
+  document.querySelectorAll('#netFill button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === '1') === net.fill)));
 }
 function showLobby(on) { $('netJoinBox').hidden = on; $('netLobby').hidden = !on; }
 export function openNet() {
   $('menu').hidden = true; $('endScr').hidden = true; $('netScr').hidden = false;
   if (!$('netUrl').value) $('netUrl').value = defaultUrl();
-  showLobby(!!(net.ws && net.code));
+  showLobby(!!(net.link && net.code));
   if (net.code) renderLobby();
 }
 $('netBtn').onclick = openNet;
 $('netBack').onclick = () => { $('netScr').hidden = true; $('menu').hidden = false; };
-$('netCreate').onclick = () => connect(() => sendMsg({ t: 'create', name: testerName(), weapon: CFG.pw, character: CFG.pc }));
-$('netJoin').onclick = () => { const code = $('netCode').value.trim().toUpperCase(); if (code.length !== 4) { status('Mã phòng gồm 4 ký tự.', 'warn'); return; } connect(() => sendMsg({ t: 'join', code, name: testerName(), weapon: CFG.pw, character: CFG.pc })); };
-$('netLeave').onclick = () => { sendMsg({ t: 'leave' }); net.code = null; showLobby(false); status('Đã rời phòng.'); };
-$('netStart').onclick = () => sendMsg({ t: 'start', diff: net.diff });
+$('netCreate').onclick = () => connect(() => { teardown(); net.link = wsLink; net.route = 'server'; sendMsg({ t: 'create', ...myEntry() }); });
+$('netCreateNear').onclick = () => connect(() => { if (typeof RTCPeerConnection === 'undefined') { status('Trình duyệt này không hỗ trợ nối thẳng (WebRTC). Dùng "Tạo phòng" thường.', 'warn'); return; } wsSend({ t: 'nearHost' }); });
+// one code box for both kinds of room: the server answers 'nearOk' when the code is a room in someone's browser
+$('netJoin').onclick = () => { const code = $('netCode').value.trim().toUpperCase(); if (code.length !== 4) { status('Mã phòng gồm 4 ký tự.', 'warn'); return; }
+  connect(() => { teardown(); net.joinMsg = { t: 'join', code, ...myEntry() }; net.link = wsLink; net.route = 'server'; sendMsg(net.joinMsg); }); };
+$('netLeave').onclick = () => { sendMsg({ t: 'leave' }); teardown(); net.code = null; showLobby(false); status('Đã rời phòng.'); };
+$('netStart').onclick = () => sendMsg({ t: 'start', diff: net.diff, fill: net.fill });
 document.querySelectorAll('#netDiff button').forEach(b => b.onclick = () => { net.diff = b.dataset.v; renderLobby(); });
+document.querySelectorAll('#netFill button').forEach(b => b.onclick = () => { net.fill = b.dataset.v === '1'; renderLobby(); });
 $('netCopy').onclick = () => { try { navigator.clipboard.writeText(net.code).then(() => status('Đã sao chép mã phòng.', 'ok'), () => {}); } catch (e) { } };
 
 /* ---------------- match ---------------- */
 function onStart(m) {
   initAudio(); resetStats(); G.score = { p: 0, b: 0 }; G.mode = 'net';
-  net.you = m.you; net.seq = 0; net.ack = 0; net.lastSnap = null; net.inTick = 0;
+  net.you = m.you; net.seq = 0; net.ack = 0; net.lastSnap = null; net.lastNow = null; net.inTick = 0; net.offset = null; net.jit = 0; net.interp = INTERP; net.corrX = net.corrZ = 0;
   sim.diff = net.diff; sim.noDamage = false;
   sim.setupView(m.roster.map(r => ({ id: r.id, name: r.name, short: r.short, tab: r.tab, weapon: weaponById(r.weapon), character: r.character })), m.you);
   syncCore();
@@ -125,7 +241,11 @@ function onStart(m) {
 const unpack = row => { const o = {}; FIELDS.forEach((k, i) => o[k] = row[i]); return o; };
 function applySnap(m) {
   if (G.mode !== 'net') return;
-  net.srvNow = m.now; net.recvAt = performance.now(); net.ack = m.ack;
+  // on a direct link, snapshots without events travel on the channel that may drop or reorder: an older one than we already have
+  // still carries its events and ack, but not its positions
+  if (net.lastNow !== null && m.now <= net.lastNow) { net.ack = Math.max(net.ack, m.ack); handleEvents(m.ev.filter(e => !(OWN_PREDICTED.has(e.k) && e.f === net.you))); return; }
+  net.lastNow = m.now;
+  syncClock(m.now); net.ack = m.ack;
   const restart = m.ev.some(e => e.k === 'roundStart');
   for (const row of m.f) {
     const s = unpack(row); const f = sim.byId(s.id); if (!f) continue;
@@ -144,20 +264,37 @@ function reconcile(f, s, force) {
   if (f.atkType && f.weapon[f.atkType]) f.atk = f.weapon[f.atkType];
   // the server's position is half a round-trip old; push it forward by its velocity before comparing
   const px = s.x + s.vx * net.rtt / 2, pz = s.z + s.vz * net.rtt / 2, err = Math.hypot(px - f.pos.x, pz - f.pos.z);
-  if (force || err > 1.2) { f.pos.x = s.x; f.pos.z = s.z; f.vel.x = s.vx; f.vel.z = s.vz; if (force) { f.yaw = s.yaw; G.camYaw = s.yaw; } }
-  else { f.pos.x += (px - f.pos.x) * .15; f.pos.z += (pz - f.pos.z) * .15; }
+  if (force || err > 1.2) { f.pos.x = s.x; f.pos.z = s.z; f.vel.x = s.vx; f.vel.z = s.vz; net.corrX = net.corrZ = 0; if (force) { f.yaw = s.yaw; G.camYaw = s.yaw; } }
+  else { net.corrX = px - f.pos.x; net.corrZ = pz - f.pos.z; } // spread over the next ticks (netTick), not applied in one jump per snapshot
 }
-/** Server time as of now on this machine (last snapshot time + time since it arrived). */
-export const netNow = () => net.srvNow + (performance.now() - net.recvAt) / 1000;
+/* ---------------- server clock ---------------- */
+// offset = server time − local time. Each snapshot gives a sample; a packet that arrives late gives a smaller one.
+// The estimate leans toward the early packets (they carry the least network delay) and drifts slowly, so the clock the
+// other fighters are drawn by runs smoothly. How late packets come compared to it (jit) sets how far behind they are drawn.
+const localNow = () => performance.now() / 1000;
+function syncClock(srv) {
+  const sample = srv - localNow();
+  if (net.offset === null || Math.abs(sample - net.offset) > .5) { net.offset = sample; net.jit = 0; return; } // first snapshot, or the clock jumped: start over
+  const late = net.offset - sample;
+  net.offset += late < 0 ? -late * .1 : -late * .01;
+  net.jit = Math.max(late, net.jit * .99);
+  const want = Math.min(INTERP_MAX, Math.max(INTERP, SNAP_DT * 1.5 + net.jit * 1.5));
+  net.interp += (want - net.interp) * (want > net.interp ? .2 : .02); // grow quickly when the network gets worse, shrink slowly
+}
+/** Server time as of now on this machine (smoothed). */
+export const netNow = () => localNow() + (net.offset ?? 0);
+/** The server time other fighters are drawn at: behind netNow by the interpolation delay. */
+export const netViewTime = () => netNow() - net.interp;
 /** One fixed client tick while playing online: predict our own fighter, send input ~30 times a second. */
 export function netTick(dt) {
   if (player.state !== 'dead') player.yaw = G.camYaw;
   player.input = G.paused ? { fwd: 0, side: 0, sprint: false } : readMove();
   sim.moveHuman(player, dt); sim.predict(player, dt); sim.now += dt;
+  if (net.corrX || net.corrZ) { const k = 1 - Math.exp(-dt / CORR_TAU), dx = net.corrX * k, dz = net.corrZ * k; player.pos.x += dx; player.pos.z += dz; net.corrX -= dx; net.corrZ -= dz; }
   syncCore(); handleEvents(sim.drain());
-  if (++net.inTick % 2 === 0) sendMsg({ t: 'in', fwd: player.input.fwd, side: player.input.side, sprint: player.input.sprint, yaw: player.yaw, rtt: net.rtt });
+  if (++net.inTick % 2 === 0) sendMsg({ t: 'in', fwd: player.input.fwd, side: player.input.side, sprint: player.input.sprint, yaw: player.yaw, rtt: net.rtt, interp: +net.interp.toFixed(3) });
 }
 /** An action from this player: sent to the server (which decides) and shown locally right away. */
 export function netAct(a, extra) { net.seq++; sendMsg({ t: 'act', seq: net.seq, a, ...extra }); }
 hooks.netAct = netAct;
-export function netLeaveMatch() { sendMsg({ t: 'leave' }); net.code = null; G.mode = 'match'; }
+export function netLeaveMatch() { sendMsg({ t: 'leave' }); teardown(); net.code = null; G.mode = 'match'; }

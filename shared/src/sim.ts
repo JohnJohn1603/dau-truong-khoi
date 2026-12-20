@@ -167,7 +167,7 @@ export class Sim {
   }
   startRound() {
     const fs = this.fighters;
-    if (fs.length === 2) { this.resetFighter(this.player, 0, 4.5, 0); this.resetFighter(this.bots[0], 0, -4.5, Math.PI); }
+    if (fs.length === 2) { this.resetFighter(fs[0], 0, 4.5, 0); this.resetFighter(fs[1], 0, -4.5, Math.PI); } // tay đôi, hoặc phòng mạng chỉ có 2 người thật
     else fs.forEach((f, i) => { // xếp vòng tròn, cùng nhìn vào giữa
       const a = Math.PI / 2 + i * 2 * Math.PI / fs.length, r = 5;
       this.resetFighter(f, Math.cos(a) * r, Math.sin(a) * r, Math.atan2(Math.cos(a), Math.sin(a)));

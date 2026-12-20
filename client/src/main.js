@@ -1,6 +1,6 @@
 // Vòng lặp khung hình: chạy lõi chiến đấu theo bước cố định, rồi vẽ đấu trường, hiệp sĩ, góc nhìn thứ nhất và HUD.
 import { $, CFG, S, angWrap, clamp, easeOut, lerp, rand } from './config.js';
-import { INTERP, netNow, netTick } from './net.js';
+import { netViewTime, netTick } from './net.js';
 import { bot, bots, brains, committed, dodge, feint, fighters, inMatch, now, parryPress, parryRelease, phase, player, sim, startAttack, syncCore } from './core.js';
 import { handleEvents, updateHUD, updateParts } from './effects.js';
 import { readMove, turnKeys } from './input.js';
@@ -21,14 +21,16 @@ export function recordHistory(){if(S.ping<=0)return;for(const b of bots){const h
 export function viewOf(b){
   const online=G.mode==='net';
   if((!online&&S.ping<=0)||!inMatch()||!b.hist||!b.hist.length)return b;
-  // online: show others INTERP behind the server clock; offline: simulated ping
-  const tgt=online?netNow()-INTERP:now-(S.ping/2+50)/1000;
+  // online: show others behind the smoothed server clock by the adaptive interpolation delay; offline: simulated ping
+  const tgt=online?netViewTime():now-(S.ping/2+50)/1000;
   let i=0;while(i<b.hist.length-1&&b.hist[i+1].at<=tgt)i++;
   const s=b.hist[i],n=b.hist[i+1];
   const g=b.ghost||(b.ghost={pos:{x:0,y:0,z:0},vel:{x:0,y:0,z:0},pose:null,weapon:b.weapon,isBot:true});
   for(const k of GHOST_KEYS)g[k]=s[k];g.pos.x=s.x;g.pos.z=s.z;g.vel.x=s.vx;g.vel.z=s.vz;g.weapon=b.weapon;
   // between two snapshots: blend position and facing, and let the state timer run on
   if(n&&tgt>s.at){const k=clamp((tgt-s.at)/(n.at-s.at),0,1);g.pos.x=lerp(s.x,n.x,k);g.pos.z=lerp(s.z,n.z,k);g.yaw=s.yaw+angWrap(n.yaw-s.yaw)*k;if(n.state===s.state)g.t=s.t+(tgt-s.at);}
+  // past the newest snapshot (a packet is late): carry on along its velocity for up to 100 ms instead of freezing, then wait
+  else if(!n&&tgt>s.at&&s.state!=='dead'){const e=Math.min(tgt-s.at,.1);g.pos.x=s.x+s.vx*e;g.pos.z=s.z+s.vz*e;g.t=s.t+e;}
   return g;}
 export function simTick(){
   if(G.mode==='net'){netTick(TICK);updateParts(TICK);return;}
@@ -43,17 +45,20 @@ export function frame(t){requestAnimationFrame(frame);step(t);}
 export function step(t){
   const rdt=Math.min(.05,(t-last)/1000);last=t;
   fpsAcc+=rdt;fpsN++;fpsT+=rdt;if(fpsT>.5){$('fps').textContent=Math.round(fpsN/fpsAcc)+' fps';fpsAcc=0;fpsN=0;fpsT=0;}
+  // online the server never stops, so neither does our own prediction: pause and hit stop only freeze what is drawn
+  const online=G.mode==='net';
   let dt=rdt;
-  if(G.paused||phase==='matchEnd')dt=0;
-  if(G.hitstop>0&&dt>0){G.hitstop-=dt;dt=0;}
+  if((G.paused&&!online)||phase==='matchEnd')dt=0;
+  let simDt=dt;
+  if(G.hitstop>0&&dt>0){G.hitstop-=dt;dt=0;if(!online)simDt=0;}
   if(inMatch()&&!G.paused){
     const sens=.0022*S.sens;let dy=-G.mdx*sens;if(committed(player)){const cap=TURN_CAP*rdt;dy=clamp(dy,-cap,cap);}G.camYaw+=dy;G.camPitch=clamp(G.camPitch-G.mdy*sens,-1.35,1.35);
     G.camYaw+=turnKeys()*2.4*rdt;
   }
   G.mdx=G.mdy=0;
-  if(dt>0){
+  if(simDt>0){
     if(inMatch()&&G.mode==='match'){G.fpsFrames++;G.fpsTime+=rdt;}
-    acc+=dt;let n=0;while(acc>=TICK&&n<5){simTick();acc-=TICK;n++;}if(n>=5)acc=0;
+    acc+=simDt;let n=0;while(acc>=TICK&&n<5){simTick();acc-=TICK;n++;}if(n>=5)acc=0;
   }
   // torches
   for(const tc of torches){tc.ph+=rdt*9;const fl=1+Math.sin(tc.ph)*.08+Math.sin(tc.ph*2.3)*.06;tc.l.intensity=1.1*fl;tc.f.scale.setScalar(fl);}
