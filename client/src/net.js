@@ -279,7 +279,7 @@ function applySnap(m) {
     const s = unpack(row); const f = sim.byId(s.id); if (!f) continue;
     f.hp = s.hp; f.st = s.st; f.wins = s.wins; f.flash = Math.max(f.flash, s.flash); f.mom = s.mom; f.armor = s.armor;
     if (f === player) reconcile(f, s, restart);
-    else { const h = f.hist || (f.hist = []); h.push({ at: m.now, ...s }); if (h.length > 40) h.shift(); Object.assign(f, { state: s.state, t: s.t, dur: s.dur, atkType: s.atkType, deadT: s.deadT, killType: s.killType, skSide: s.skSide }); f.pos.x = s.x; f.pos.z = s.z; f.yaw = s.yaw; }
+    else { const h = f.hist || (f.hist = []); h.push({ at: m.now, ...s }); if (h.length > 40) h.shift(); Object.assign(f, { state: s.state, t: s.t, dur: s.dur, atkType: s.atkType, deadT: s.deadT, killType: s.killType, skSide: s.skSide, hand: s.hand }); f.pos.x = s.x; f.pos.z = s.z; f.yaw = s.yaw; }
   }
   sim.phase = m.phase; sim.phaseT = m.phaseT; sim.round = m.round; syncCore();
   handleEvents(m.ev.filter(e => !(OWN_PREDICTED.has(e.k) && e.f === net.you)));

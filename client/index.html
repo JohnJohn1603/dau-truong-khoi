@@ -17,7 +17,7 @@
   <div id="cross"></div>
   <div id="bBars" class="bars">
     <div id="score">0 – 0</div>
-    <div class="who"><b id="botName">Hiệp sĩ Xám</b><span id="botDiff">Vừa</span></div>
+    <div class="who"><b id="botName">Chiến Binh Man</b><span id="botDiff">Vừa</span></div>
     <div class="bar"><i id="hpB"></i></div>
     <div class="bar st" id="stBw"><i id="stB"></i></div>
     <div class="bar mo" id="moBw" title="Khí thế của đối thủ"><i id="moB"></i></div>
@@ -89,6 +89,8 @@
     <b>Phản đòn khớp loại:</b> trong <b id="cwTxt">250</b> ms trước khi đòn chạm, bấm đúng loại đòn đối thủ đang ra (chém → chuột trái, đập → cuộn lên, đâm → cuộn xuống). Đúng loại thì đỡ được, không tốn thể lực, đối thủ bị bật đòn và đòn của bạn ra rất nhanh. Sai loại là ăn đòn. Mỗi loại đòn có tư thế và tiếng vung riêng để nhận ra sớm.<br>
     <b>Đổi đòn:</b> đang vung, bấm nút của loại đòn khác để chuyển sang đòn đó (tốn thêm thể lực, chậm thêm một chút, mỗi đòn đổi một lần). Dùng để lừa người đang chờ phản đòn.<br>
     <b>Skill (V):</b> mỗi nhân vật có một skill và một nội tại. Skill tốn khí thế (thanh tím dưới thể lực), nạp bằng cách đỡ được đòn và chém trúng. Đối thủ dùng skill thì người họ sáng lên và hiện tên skill trên đầu: Đạp khiên phá được mọi thế giữ, Thế phản thua khi bị nhử, Xông tới thua khi lách ngang.<br>
+    <b>Song đao:</b> bấm đòn lần hai ngay khi nhát đầu vừa chém xong thì đao tay trái chém tiếp rất nhanh (liên hoàn). Nhát đầu bị đỡ thì mất nhịp liên hoàn.<br>
+    <b>Dao găm:</b> cầm ngược, tầm ngắn. Đâm (cuộn xuống) trúng sau lưng đối thủ là hạ gục ngay, chỉ Tường khiên chặn được.<br>
     <b>Lách:</b> nhấn đúp A hoặc D để lướt sang trái hoặc phải. Tốn thể lực và có hồi chiêu, không bất tử: lách đúng lúc tránh được đâm và đập, còn chém ngang quá rộng nên phải đỡ hoặc lùi ra khỏi tầm.</p>
     <details id="tuneWrapMenu"><summary>Chỉnh thông số</summary><div id="tuneHostMenu"></div></details>
   </div>
@@ -125,7 +127,7 @@
     <div class="viewer">
       <div class="stage" id="vStage">
         <canvas id="vCanvas" tabindex="0" aria-label="Hiệp sĩ 3D, nhấp để ra đòn"></canvas>
-        <div class="vtag"><b id="vName">Hiệp Sĩ Xám</b><span id="vWpn">Kiếm</span></div>
+        <div class="vtag"><b id="vName">Hiệp Sĩ</b><span id="vWpn">Kiếm</span></div>
         <div class="vstate"><span id="vState" data-s="idle">Thủ thế</span><div class="pb"><i id="vBar"></i></div></div>
         <ul class="vhelp"><li><kbd>Nhấp trái</kbd> chém</li><li><kbd>Cuộn xuống</kbd> đâm</li><li><kbd>Cuộn lên</kbd> đập</li><li><kbd>Giữ phải</kbd> đỡ</li><li><kbd>Kéo</kbd> xoay</li></ul>
       </div>

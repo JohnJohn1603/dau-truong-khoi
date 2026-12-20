@@ -105,6 +105,9 @@ export function handleEvents(evts){
       case'noStamina':if(f===player)popup('Hết thể lực','warn');break;
       case'dodgeNotReady':if(f===player)popup('Chưa lách được','warn');break;
       case'skill':SFX.skill(e.s,f!==player);if(f===player)popup(SKILL[e.s].name,'info');break;
+      case'combo':nz(.1,'bandpass',1400,3200,2,.18*(f.isBot?.6:1));break;
+      case'backstab':SFX.breakG();G.hitstop=S.hitstop*2/1000;G.shake=Math.max(G.shake,.3);
+        if(def===player)popup('Bị đâm sau lưng','bad');else if(att===player)popup('Đâm lưng!','good');else popup(`${att.name} đâm lưng ${def.name}`,'info');break;
       case'skillFail':if(f===player){popup('Chưa đủ khí thế','warn');const w=$('moPw');w.classList.add('fail');setTimeout(()=>w.classList.remove('fail'),400);}break;
       case'kick':
         if(e.broke){SFX.breakG();sparks(midpoint(att,def),10);G.shake=Math.max(G.shake,def===player?.35:.15);if(def===player)popup('Bị đạp vỡ thế','bad');else if(att===player)popup('Đạp vỡ thế','good');}

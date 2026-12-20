@@ -1,0 +1,25 @@
+{
+  "id": "kaykit-rogue",
+  "kind": "character",
+  "version": 1,
+  "name": "Đạo Tặc",
+  "order": 30,
+  "file": "model.glb",
+  "rig": "skinned",
+  "preset": "kaykit",
+  "facing": "+Z",
+  "height": 2.4666,
+  "eye": [0, 1.8565, 0.6987],
+  "fpArm": { "sleeve": "cloth:#3f7a3a", "cuff": "leather:#6b4a2e", "glove": "leather:#4a3020" },
+  "hide": ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Knife", "Throwable"],
+  "motion": "kaykit-knight",
+  "skill": "dash",
+  "passive": "nimble",
+  "source": {
+    "author": "Kay Lousberg (KayKit)",
+    "license": "CC0-1.0",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
+    "attribution": "KayKit Character Pack: Adventurers — Kay Lousberg (www.kaylousberg.com), CC0",
+    "retrieved": "2026-12-20"
+  }
+}

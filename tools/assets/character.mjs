@@ -3,7 +3,7 @@
 //  - da bọc xương (skinned): một lưới bọc quanh khung xương; "bộ phận" là xương, đỉnh thuộc về xương có trọng số lớn nhất.
 // Đọc vị trí khớp ở tư thế gốc, đưa model về khung của game (nhìn về -Z, chân chạm y = 0, cao chuẩn), rồi tính số đo rig
 // (cùng dạng với hiệp sĩ dựng sẵn: client/src/rig/builtin-knight.js) và hộp va chạm đầu / thân / chân.
-import { dropAnimations, inspectGlb, io, measureDoc, pruneOrphans, v3 } from './glb.mjs';
+import { dropAnimations, inspectGlb, io, measureDoc, pruneOrphans, slimClips, v3 } from './glb.mjs';
 
 export const STANDARD_HEIGHT = 1.93; // mọi nhân vật cao bằng hiệp sĩ dựng sẵn (quyết định D7)
 /** Vai trò bộ phận bắt buộc: tên khoá chuẩn → mô tả cho thông báo lỗi. */
@@ -13,7 +13,7 @@ export const PART_ROLES = {
   upperarm_L: 'bắp tay trái', lowerarm_L: 'cẳng tay trái', hand_L: 'bàn tay trái',
   upperleg_R: 'đùi phải', lowerleg_R: 'ống chân phải', upperleg_L: 'đùi trái', lowerleg_L: 'ống chân trái',
 };
-export const CHARACTER_BUDGET = { tris: [3000, 5000], draws: [14, 24], materials: [4, 6], tex: [256, 1024], bytes: [300e3, 600e3], bones: [70, 120] };
+export const CHARACTER_BUDGET = { tris: [3000, 5000], draws: [14, 24], materials: [4, 6], tex: [256, 1024], bytes: [300e3, 600e3], bones: [70, 120], clipBytes: [300e3, 500e3] };
 
 /** Đỉnh của lưới skinned ở tư thế gốc (toạ độ thế giới của file): khung bao toàn bộ và khung bao theo từng xương
  *  (mỗi đỉnh tính cho xương có trọng số lớn nhất). */
@@ -66,25 +66,59 @@ function skinnedBounds(root) {
 const apply4 = (m, p) => [0, 1, 2].map(r => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]);
 function mul4(a, b) { const o = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; }
 
+const dropNode = n => { for (const c of n.listChildren()) dropNode(c); n.dispose(); };
+/** Ô clip của game: vòng lặp (đứng, đi, chạy…) và đòn (vào đòn → ra đòn → hồi), theo kiểu cầm vũ khí (two / one / dual). */
+export const CLIP_LOOPS = ['idle', 'walk', 'run', 'back', 'strafeL', 'strafeR', 'block', 'two_idle', 'one_idle', 'dual_idle'];
+export const CLIP_ONESHOTS = ['hit', 'death', 'dodgeL', 'dodgeR'];
+export const CLIP_ATTACKS = ['kick', ...['two', 'one', 'dual'].flatMap(h => ['slash', 'stab', 'over'].map(a => `${h}_${a}`))];
+/** "clips": { ô: "tên clip" } cho vòng lặp / một lần, { ô: ["tên clip", giây bắt đầu vung, giây vung xong] } cho đòn; "hand": tên xương gắn vũ khí.
+ *  Trả về { ô: { clip, swing?, end?, dur } }, null khi không khai báo, false khi lỗi. */
+function checkClips(rep, id, file, m, root) {
+  if (m.clips === undefined) return null;
+  if (!m.clips || typeof m.clips !== 'object') { rep.error('FORMAT', id, file, '"clips" là bảng ô → tên clip'); return false; }
+  const dur = new Map(root.listAnimations().map(a => [a.getName(), Math.max(0, ...a.listChannels().map(c => c.getSampler().getInput().getMax([])[0]))]));
+  const nodes = new Set(root.listNodes().map(n => n.getName())), out = {}, before = rep.errors.length;
+  for (const [slot, v] of Object.entries(m.clips)) {
+    if (slot === 'hand') { if (!nodes.has(v)) rep.error('BONE_MAP', id, file, `"clips.hand": không có xương "${v}"`); continue; }
+    const attack = CLIP_ATTACKS.includes(slot);
+    if (!attack && !CLIP_LOOPS.includes(slot) && !CLIP_ONESHOTS.includes(slot)) { rep.error('FORMAT', id, file, `"clips": ô "${slot}" không có`, `các ô: ${[...CLIP_LOOPS, ...CLIP_ONESHOTS, ...CLIP_ATTACKS].join(', ')}`); continue; }
+    const [name, swing, end] = attack ? (Array.isArray(v) ? v : [v]) : [v];
+    if (typeof name !== 'string' || !dur.has(name)) { rep.error('FORMAT', id, file, `"clips.${slot}": không có clip "${name}"`, `các clip trong file: ${[...dur.keys()].join(', ')}`); continue; }
+    const d = +dur.get(name).toFixed(3);
+    if (attack && !(Number.isFinite(swing) && Number.isFinite(end) && 0 < swing && swing < end && end <= d))
+      { rep.error('FORMAT', id, file, `"clips.${slot}" cần ["${name}", giây bắt đầu vung, giây vung xong] với 0 < bắt đầu < xong ≤ ${d}`, 'đo bằng tốc độ mũi vũ khí trong clip: lúc tăng vọt và lúc chậm lại'); continue; }
+    out[slot] = attack ? { clip: name, swing, end, dur: d } : { clip: name, dur: d };
+  }
+  if (!m.clips.hand) rep.error('BONE_MAP', id, file, '"clips.hand": thiếu tên xương gắn vũ khí tay phải (ví dụ "handslot.r")');
+  return rep.errors.length > before ? false : out;
+}
+
 /** Đọc model, tìm khớp theo bảng parts, chuẩn hoá. Lỗi đẩy vào rep; trả về dữ liệu cho client hoặc null. */
 export async function inspectCharacter(rep, id, file, m) {
   let g;
   try { g = await inspectGlb(file); } catch (e) { rep.error('FORMAT', id, file, `GLB không đọc được: ${e.message.split('\n')[0]}`, 'xuất lại từ Blender dạng glTF 2.0 nhị phân (.glb)'); return null; }
   const root = g.doc.getRoot();
-  // "hide": lưới không dùng trong game (vũ khí, khiên đi kèm model...) bị bỏ cùng các nút con; clip chuyển động cũng bỏ
-  // (chưa dùng tới giai đoạn 6). Ngân sách tính trên file sau khi bỏ, đúng như file được phát hành.
-  const clips = g.animations;
+  // "hide": lưới không dùng trong game (vũ khí, khiên đi kèm model...) bị bỏ cùng các nút con; clip chuyển động chỉ giữ những clip
+  // khai báo trong "clips" (ô của game → tên clip). Ngân sách tính trên file sau khi bỏ, đúng như file được phát hành.
+  const clips = g.animations, clipMap = checkClips(rep, id, file, m, root);
+  if (clipMap === false) return null;
   if (m.hide !== undefined) {
     const names = new Map(root.listNodes().map(n => [n.getName(), n]));
     if (!Array.isArray(m.hide) || m.hide.some(h => typeof h !== 'string')) { rep.error('FORMAT', id, file, '"hide" là danh sách tên nút cần bỏ'); return null; }
     const bad = m.hide.filter(h => !names.has(h));
     if (bad.length) { rep.error('BONE_MAP', id, file, `"hide": không có nút ${bad.map(b => `"${b}"`).join(', ')}`, `các nút có lưới: ${root.listNodes().filter(n => n.getMesh()).map(n => n.getName()).join(', ')}`); return null; }
-    const drop = n => { for (const c of n.listChildren()) drop(c); n.dispose(); };
-    for (const h of m.hide) drop(names.get(h));
+    for (const h of m.hide) dropNode(names.get(h));
   }
-  dropAnimations(g.doc);
+  dropAnimations(g.doc, clipMap ? new Set(Object.values(clipMap).map(c => c.clip)) : null);
+  if (clipMap) slimClips(g.doc);
   pruneOrphans(g.doc);
-  g = { ...g, ...measureDoc(g.doc), bytes: (await io.writeBinary(g.doc)).byteLength };
+  const total = (await io.writeBinary(g.doc)).byteLength;
+  // clip tính ngân sách riêng: lưới vẫn theo giới hạn cũ, phần clip giữ lại có giới hạn của nó
+  // clip tính riêng: đọc lại file, bỏ hết clip, phần chênh là của clip (cả dữ liệu lẫn phần mô tả JSON)
+  let clipBytes = 0;
+  if (clipMap) { const bare = (await inspectGlb(file)).doc, bn = new Map(bare.getRoot().listNodes().map(n => [n.getName(), n]));
+    for (const h of m.hide || []) dropNode(bn.get(h)); dropAnimations(bare); pruneOrphans(bare); clipBytes = total - (await io.writeBinary(bare)).byteLength; }
+  g = { ...g, ...measureDoc(g.doc), bytes: total - clipBytes, clipBytes };
   const nodes = root.listNodes(), byName = new Map(nodes.map(n => [n.getName(), n]));
   // bảng bộ phận
   if (!m.parts || typeof m.parts !== 'object') { rep.error('BONE_MAP', id, file, 'thiếu "parts": bảng vai trò → tên nút trong model', `các vai trò: ${Object.keys(PART_ROLES).join(', ')}`); return null; }
@@ -104,7 +138,8 @@ export async function inspectCharacter(rep, id, file, m) {
     if (skins.length > 1) { rep.error('FORMAT', id, file, `model có ${skins.length} khung xương, chỉ nhận một`, 'gộp các lưới vào cùng một armature trong Blender'); return null; }
     const notJoint = Object.entries(m.parts).filter(([, n]) => !jointNames.includes(n));
     if (notJoint.length) { rep.error('BONE_MAP', id, file, `nút ${notJoint.map(([r, n]) => `"${n}" (${r})`).join(', ')} không phải xương của khung xương`, `các xương có trong file: ${jointNames.join(', ')}`); return null; }
-    if (clips) rep.warn('FORMAT', id, file, `model kèm ${clips} clip chuyển động: chưa dùng (giai đoạn 6), đã bỏ khi đóng gói`);
+    if (clips && !clipMap && !m.motion) rep.warn('FORMAT', id, file, `model kèm ${clips} clip chuyển động: chưa dùng, đã bỏ khi đóng gói`, 'khai báo "clips" (ô của game → tên clip) để giữ lại những clip cần');
+    else if (clipMap) { const kept = new Set(Object.values(clipMap).map(c => c.clip)).size; if (kept < clips) rep.warn('FORMAT', id, file, `giữ ${kept}/${clips} clip chuyển động (các clip có trong "clips"), bỏ phần còn lại khi đóng gói`); }
   }
   // ngân sách
   const B = CHARACTER_BUDGET, before = rep.errors.length;
@@ -112,7 +147,8 @@ export async function inspectCharacter(rep, id, file, m) {
   budget('BUDGET_TRIS', g.tris, B.tris, 'số tam giác', 'chọn mẫu low-poly hoặc giảm chi tiết');
   budget('BUDGET_DRAW', g.draws, B.draws, 'số lượt vẽ (mesh × vật liệu)', 'gộp vật liệu');
   budget('BUDGET_DRAW', g.materials, B.materials, 'số vật liệu', 'gộp vật liệu hoặc dùng chung texture');
-  budget('BUDGET_SIZE', g.bytes, B.bytes, 'dung lượng (byte)', 'thu nhỏ texture, bỏ animation không dùng');
+  budget('BUDGET_SIZE', g.bytes, B.bytes, 'dung lượng lưới (byte)', 'thu nhỏ texture, bỏ animation không dùng');
+  if (g.clipBytes) budget('BUDGET_SIZE', g.clipBytes, B.clipBytes, 'dung lượng clip chuyển động (byte)', 'bớt ô trong "clips" hoặc dùng chung một clip cho nhiều ô');
   for (const t of g.tex) { const s = Math.max(...t.size); if (s > B.tex[1]) rep.error('BUDGET_TEX', id, file, `texture "${t.name}" ${t.size.join('×')} px vượt ${B.tex[1]} px`); else if (s > B.tex[0]) rep.warn('STYLE_TEX', id, file, `texture "${t.name}" ${t.size.join('×')} px lớn hơn ${B.tex[0]} px`, 'game theo phong cách voxel: texture nhỏ, lọc nearest'); }
   if (skinned) budget('BUDGET_BONES', jointNames.length, B.bones, 'số xương', 'bỏ xương ngón tay / xương phụ không cần');
   if (rep.errors.length > before) return null;
@@ -124,7 +160,10 @@ export async function inspectCharacter(rep, id, file, m) {
   const hipsR = apply4(R, raw(byName.get(m.parts.hips)));
   const lo = apply4(R, g.min), hi = apply4(R, g.max), minY = Math.min(lo[1], hi[1]), height = Math.abs(hi[1] - lo[1]);
   if (height < 0.3 || height > 30) { rep.error('FORMAT', id, file, `model cao ${height.toFixed(2)} đơn vị: sai đơn vị?`, 'nhân vật người nên cao 1–3 m (hoặc 100–300 nếu tính bằng cm)'); return null; }
-  const k = STANDARD_HEIGHT / height;
+  // "height": chiều cao (đơn vị của file) dùng để co về chuẩn thay cho khung bao; cả một bộ nhân vật đặt cùng số để cùng tỉ lệ
+  // (mũ / tóc cao không làm người nhỏ đi), nhất là khi dùng chung clip
+  if (m.height !== undefined && !(Number.isFinite(m.height) && m.height > .3 && m.height < 30)) { rep.error('FORMAT', id, file, '"height" là chiều cao của nhân vật trong file (đơn vị của file), từ 0,3 đến 30'); return null; }
+  const k = STANDARD_HEIGHT / (m.height ?? height);
   const T = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -hipsR[0], -minY, -hipsR[2], 1], S = [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1];
   const N = mul4(S, mul4(T, R)).map(v => Math.abs(v) < 1e-9 ? 0 : +v.toFixed(6));
   const J = Object.fromEntries(Object.entries(m.parts).map(([role, name]) => [role, apply4(N, raw(byName.get(name))).map(v => +v.toFixed(4))]));
@@ -183,7 +222,7 @@ export async function inspectCharacter(rep, id, file, m) {
   headBox.y0 = +Math.max(headBox.y0, dims.torsoY + dims.shY + .12 - dims.neckY).toFixed(4);
   const lbx = box(lb, J.lowerleg_R);
   return {
-    glb: g, height: +height.toFixed(3), scale: +k.toFixed(4),
-    client: { rig: skinned ? 'skinned' : 'rigid', build: chibi ? 'chibi' : 'human', matrix: N, parts: m.parts, joints: J, dims, headBox, torsoBox, legBox: lbx ? { hx: lbx.hx, hz: lbx.hz } : { hx: .16, hz: .13 }, tint: m.tint || null, tab: 0x4b5a78 },
+    glb: g, height: +height.toFixed(3), scale: +k.toFixed(4), joints: jointNames,
+    client: { rig: skinned ? 'skinned' : 'rigid', build: chibi ? 'chibi' : 'human', matrix: N, parts: m.parts, joints: J, dims, headBox, torsoBox, legBox: lbx ? { hx: lbx.hx, hz: lbx.hz } : { hx: .16, hz: .13 }, tint: m.tint || null, tab: 0x4b5a78, ...(m.fpArm ? { fpArm: m.fpArm } : {}), ...(clipMap ? { clips: clipMap, hand: m.clips.hand || null } : {}) },
   };
 }

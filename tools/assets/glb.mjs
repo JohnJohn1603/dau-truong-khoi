@@ -84,8 +84,31 @@ export async function inspectGlb(file) {
 }
 
 /** Bỏ mọi clip chuyển động, kể cả kênh và bộ lấy mẫu (nếu chỉ xoá clip, dữ liệu khung hình vẫn bị giữ lại). */
-export function dropAnimations(doc) {
-  for (const a of doc.getRoot().listAnimations()) { for (const c of a.listChannels()) c.dispose(); for (const s of a.listSamplers()) s.dispose(); a.dispose(); }
+/** Bỏ clip chuyển động; `keep`: tên các clip giữ lại (khai báo ở "clips" của nhân vật). */
+export function dropAnimations(doc, keep = null) {
+  for (const a of doc.getRoot().listAnimations()) {
+    if (keep && keep.has(a.getName())) { for (const c of a.listChannels()) if (!c.getTargetNode()) c.dispose(); continue; } // kênh trỏ vào nút đã ẩn
+    for (const c of a.listChannels()) c.dispose(); for (const s of a.listSamplers()) s.dispose(); a.dispose(); }
+}
+
+/** Làm gọn clip đã giữ: bỏ kênh của nút ngoài khung xương (xương điều khiển IK của Blender) và kênh không đổi so với tư thế gốc
+ *  (sai số `eps`), lưu góc quay bằng số nguyên 16 bit. Chuyển động nhìn không khác, file nhỏ đi nhiều. */
+export function slimClips(doc, eps = 1.5e-3) {
+  const root = doc.getRoot(), joints = new Set(root.listSkins().flatMap(s => s.listJoints()));
+  for (const a of root.listAnimations()) for (const c of a.listChannels()) {
+    const node = c.getTargetNode(), path = c.getTargetPath(), smp = c.getSampler();
+    if (!node || (joints.size && !joints.has(node))) { c.dispose(); continue; }
+    const outA = smp.getOutput(), n = outA.getCount(), sz = outA.getElementSize();
+    const vals = []; for (let i = 0; i < n; i++) vals.push(outA.getElement(i, []));
+    const rest = path === 'rotation' ? node.getRotation() : path === 'translation' ? node.getTranslation() : path === 'scale' ? node.getScale() : null;
+    const same = (a, b) => { let d = 0, dn = 0; for (let k = 0; k < sz; k++) { d = Math.max(d, Math.abs(a[k] - b[k])); dn = Math.max(dn, Math.abs(a[k] + b[k])); } return path === 'rotation' ? Math.min(d, dn) < eps : d < eps; };
+    if (rest && smp.getInterpolation() !== 'CUBICSPLINE' && vals.every(v => same(v, rest))) { c.dispose(); continue; }
+    // góc quay lưu bằng số nguyên 16 bit chuẩn hoá (glTF cho phép, three.js đọc được): sai số ~0,003°, nhẹ bằng nửa số thực.
+    // Giữ nguyên mốc thời gian (một accessor dùng chung cho cả clip): tỉa khung riêng từng kênh lại sinh hàng nghìn accessor, JSON còn nặng hơn
+    if (path === 'rotation' && outA.getComponentType() === 5126)
+      smp.setOutput(doc.createAccessor().setType('VEC4').setArray(new Int16Array(vals.flatMap(v => v.map(x => Math.round(Math.max(-1, Math.min(1, x)) * 32767))))).setNormalized(true).setBuffer(outA.getBuffer()));
+  }
+  for (const a of root.listAnimations()) { if (!a.listChannels().length) a.dispose(); for (const s of a.listSamplers()) if (!s.listParents().some(p => p !== a)) s.dispose(); }
 }
 
 /** Bỏ dữ liệu không còn ai dùng (accessor của clip đã xoá, lưới đã ẩn, vật liệu / texture mồ côi). */
@@ -97,9 +120,9 @@ export function pruneOrphans(doc) {
   for (const t of root.listTextures()) if (orphan(t)) t.dispose();
 }
 
-export async function packGlb(doc, { keepSkin = false } = {}) {
+export async function packGlb(doc, { keepSkin = false, keepClips = false } = {}) {
   const root = doc.getRoot();
-  dropAnimations(doc);
+  if (!keepClips) dropAnimations(doc);
   if (!keepSkin) for (const s of root.listSkins()) s.dispose();
   for (const c of root.listCameras()) c.dispose();
   pruneOrphans(doc);

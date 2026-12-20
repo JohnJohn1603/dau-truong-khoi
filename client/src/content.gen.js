@@ -93,296 +93,22 @@ export const WEAPON_VISUALS = {
 
 /** Hình nhân vật theo id: hiệp sĩ voxel dựng sẵn (builtin + skin) hoặc model GLB đã chuẩn hoá. */
 export const CHARACTER_VISUALS = {
-  "blocky-guard": {
-    "url": "assets/characters/blocky-guard-82694664.glb",
-    "rig": "rigid",
-    "build": "human",
-    "matrix": [
-      -1.054645,
-      0,
-      0,
-      0,
-      0,
-      1.054645,
-      0,
-      0,
-      0,
-      0,
-      -1.054645,
-      0,
-      0,
-      0,
-      0,
-      1
-    ],
-    "parts": {
-      "hips": "Hips",
-      "torso": "Torso",
-      "head": "Head",
-      "upperarm_R": "UpperArm.R",
-      "lowerarm_R": "LowerArm.R",
-      "hand_R": "Hand.R",
-      "upperarm_L": "UpperArm.L",
-      "lowerarm_L": "LowerArm.L",
-      "hand_L": "Hand.L",
-      "upperleg_R": "UpperLeg.R",
-      "lowerleg_R": "LowerLeg.R",
-      "upperleg_L": "UpperLeg.L",
-      "lowerleg_L": "LowerLeg.L"
-    },
-    "joints": {
-      "hips": [
-        0,
-        0.907,
-        0
-      ],
-      "torso": [
-        0,
-        0.9703,
-        0
-      ],
-      "head": [
-        0,
-        1.5609,
-        0
-      ],
-      "upperarm_R": [
-        0.2531,
-        1.4343,
-        0
-      ],
-      "lowerarm_R": [
-        0.2637,
-        1.1285,
-        0
-      ],
-      "hand_R": [
-        0.2637,
-        0.8437,
-        0
-      ],
-      "upperarm_L": [
-        -0.2531,
-        1.4343,
-        0
-      ],
-      "lowerarm_L": [
-        -0.2637,
-        1.1285,
-        0
-      ],
-      "hand_L": [
-        -0.2637,
-        0.8437,
-        0
-      ],
-      "upperleg_R": [
-        0.1055,
-        0.8859,
-        0
-      ],
-      "lowerleg_R": [
-        0.1055,
-        0.443,
-        0
-      ],
-      "upperleg_L": [
-        -0.1055,
-        0.8859,
-        0
-      ],
-      "lowerleg_L": [
-        -0.1055,
-        0.443,
-        0
-      ]
-    },
-    "dims": {
-      "hipY": 0.8859,
-      "thigh": 0.4429,
-      "torsoY": 0.9703,
-      "shX": 0.2531,
-      "shY": 0.464,
-      "shFwd": 0,
-      "neckY": 1.5609,
-      "armA": 0.306,
-      "armB": 0.2848,
-      "shin": 0.443,
-      "eyeH": 1.7686,
-      "eyeZ": -0.1429
-    },
-    "headBox": {
-      "hx": 0.1424,
-      "y0": 0.0105,
-      "y1": 0.3691,
-      "hz": 0.1529
-    },
-    "torsoBox": {
-      "hx": 0.1931,
-      "y0": -0.0106,
-      "y1": 0.5062,
-      "hz": 0.1582
-    },
-    "legBox": {
-      "hx": 0.0686,
-      "hz": 0.1477
-    },
-    "tint": "Cloth",
-    "tab": 4938360
-  },
-  "bone-guard": {
-    "url": "assets/characters/bone-guard-617b05aa.glb",
-    "rig": "skinned",
-    "build": "human",
-    "matrix": [
-      -1.051771,
-      0,
-      0,
-      0,
-      0,
-      1.051771,
-      0,
-      0,
-      0,
-      0,
-      -1.051771,
-      0,
-      0,
-      0,
-      0,
-      1
-    ],
-    "parts": {
-      "hips": "mixamorig:Hips",
-      "torso": "mixamorig:Spine",
-      "head": "mixamorig:Head",
-      "upperarm_R": "mixamorig:RightArm",
-      "lowerarm_R": "mixamorig:RightForeArm",
-      "hand_R": "mixamorig:RightHand",
-      "upperarm_L": "mixamorig:LeftArm",
-      "lowerarm_L": "mixamorig:LeftForeArm",
-      "hand_L": "mixamorig:LeftHand",
-      "upperleg_R": "mixamorig:RightUpLeg",
-      "lowerleg_R": "mixamorig:RightLeg",
-      "upperleg_L": "mixamorig:LeftUpLeg",
-      "lowerleg_L": "mixamorig:LeftLeg"
-    },
-    "joints": {
-      "hips": [
-        0,
-        0.9992,
-        0
-      ],
-      "torso": [
-        0,
-        1.0307,
-        0
-      ],
-      "head": [
-        0,
-        1.5882,
-        0
-      ],
-      "upperarm_R": [
-        0.2524,
-        1.4409,
-        -0.0421
-      ],
-      "lowerarm_R": [
-        0.2524,
-        1.1254,
-        -0.0421
-      ],
-      "hand_R": [
-        0.2524,
-        0.8309,
-        -0.0421
-      ],
-      "upperarm_L": [
-        -0.2524,
-        1.4409,
-        -0.0421
-      ],
-      "lowerarm_L": [
-        -0.2524,
-        1.1254,
-        -0.0421
-      ],
-      "hand_L": [
-        -0.2524,
-        0.8309,
-        -0.0421
-      ],
-      "upperleg_R": [
-        0.1052,
-        0.9676,
-        0
-      ],
-      "lowerleg_R": [
-        0.1052,
-        0.5259,
-        0
-      ],
-      "upperleg_L": [
-        -0.1052,
-        0.9676,
-        0
-      ],
-      "lowerleg_L": [
-        -0.1052,
-        0.5259,
-        0
-      ]
-    },
-    "dims": {
-      "hipY": 0.9676,
-      "thigh": 0.4417,
-      "torsoY": 1.0307,
-      "shX": 0.2524,
-      "shY": 0.4102,
-      "shFwd": 0.0421,
-      "neckY": 1.5882,
-      "armA": 0.3155,
-      "armB": 0.2945,
-      "shin": 0.5259,
-      "eyeH": 1.7738,
-      "eyeZ": -0.1267
-    },
-    "headBox": {
-      "hx": 0.1315,
-      "y0": -0.0053,
-      "y1": 0.3418,
-      "hz": 0.1367
-    },
-    "torsoBox": {
-      "hx": 0.1924,
-      "y0": -0.1682,
-      "y1": 0.568,
-      "hz": 0.1367
-    },
-    "legBox": {
-      "hx": 0.0684,
-      "hz": 0.1683
-    },
-    "tint": "Cloth",
-    "tab": 4938360
-  },
-  "kaykit-knight": {
-    "url": "assets/characters/kaykit-knight-cf3fcbfc.glb",
+  "kaykit-barbarian": {
+    "url": "assets/characters/kaykit-barbarian-e7cdc880.glb",
     "rig": "skinned",
     "build": "chibi",
     "matrix": [
-      -0.78246,
+      -0.782454,
       0,
       0,
       0,
       0,
-      0.78246,
+      0.782454,
       0,
       0,
       0,
       0,
-      -0.78246,
+      -0.782454,
       0,
       0,
       0.000021,
@@ -412,7 +138,7 @@ export const CHARACTER_VISUALS = {
       ],
       "torso": [
         0,
-        0.4677,
+        0.4676,
         0
       ],
       "head": [
@@ -426,7 +152,7 @@ export const CHARACTER_VISUALS = {
         0
       ],
       "lowerarm_R": [
-        0.3549,
+        0.3548,
         0.866,
         0.0108
       ],
@@ -441,7 +167,7 @@ export const CHARACTER_VISUALS = {
         0
       ],
       "lowerarm_L": [
-        -0.3549,
+        -0.3548,
         0.866,
         0.0108
       ],
@@ -474,13 +200,275 @@ export const CHARACTER_VISUALS = {
     "dims": {
       "hipY": 0.4063,
       "thigh": 0.1777,
-      "torsoY": 0.4677,
+      "torsoY": 0.4676,
       "shX": 0.1659,
-      "shY": 0.3983,
+      "shY": 0.3984,
       "shFwd": 0,
       "neckY": 0.9714,
-      "armA": 0.1893,
-      "armB": 0.2034,
+      "armA": 0.1892,
+      "armB": 0.2035,
+      "shin": 0.2286,
+      "eyeH": 1.4526,
+      "eyeZ": -0.5467
+    },
+    "headBox": {
+      "hx": 0.4339,
+      "y0": 0.0146,
+      "y1": 0.9048,
+      "hz": 0.5779
+    },
+    "torsoBox": {
+      "hx": 0.1059,
+      "y0": -0.3962,
+      "y1": 0.5819,
+      "hz": 0.3021
+    },
+    "legBox": {
+      "hx": 0.0955,
+      "hz": 0.2005
+    },
+    "tint": null,
+    "tab": 4938360,
+    "fpArm": {
+      "sleeve": "skin:#d9a27c",
+      "cuff": "leather:#6b4a2e",
+      "glove": "leather:#4e3422"
+    },
+    "clips": {
+      "idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "walk": {
+        "clip": "Walking_A",
+        "dur": 1.067
+      },
+      "run": {
+        "clip": "Running_A",
+        "dur": 0.8
+      },
+      "back": {
+        "clip": "Walking_Backwards",
+        "dur": 1.067
+      },
+      "strafeL": {
+        "clip": "Running_Strafe_Left",
+        "dur": 0.8
+      },
+      "strafeR": {
+        "clip": "Running_Strafe_Right",
+        "dur": 0.8
+      },
+      "block": {
+        "clip": "Blocking",
+        "dur": 1.067
+      },
+      "hit": {
+        "clip": "Hit_A",
+        "dur": 0.667
+      },
+      "death": {
+        "clip": "Death_A",
+        "dur": 0.8
+      },
+      "dodgeL": {
+        "clip": "Dodge_Left",
+        "dur": 0.4
+      },
+      "dodgeR": {
+        "clip": "Dodge_Right",
+        "dur": 0.4
+      },
+      "kick": {
+        "clip": "Unarmed_Melee_Attack_Kick",
+        "swing": 0.12,
+        "end": 0.37,
+        "dur": 0.933
+      },
+      "two_idle": {
+        "clip": "2H_Melee_Idle",
+        "dur": 1.067
+      },
+      "two_slash": {
+        "clip": "2H_Melee_Attack_Slice",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.1
+      },
+      "two_stab": {
+        "clip": "2H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "two_over": {
+        "clip": "2H_Melee_Attack_Chop",
+        "swing": 0.68,
+        "end": 0.87,
+        "dur": 1.633
+      },
+      "one_idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "one_slash": {
+        "clip": "1H_Melee_Attack_Slice_Horizontal",
+        "swing": 0.22,
+        "end": 0.37,
+        "dur": 1.067
+      },
+      "one_stab": {
+        "clip": "1H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "one_over": {
+        "clip": "1H_Melee_Attack_Chop",
+        "swing": 0.5,
+        "end": 0.65,
+        "dur": 1.067
+      },
+      "dual_idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "dual_slash": {
+        "clip": "Dualwield_Melee_Attack_Slice",
+        "swing": 0.55,
+        "end": 0.83,
+        "dur": 1.167
+      },
+      "dual_stab": {
+        "clip": "Dualwield_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "dual_over": {
+        "clip": "Dualwield_Melee_Attack_Chop",
+        "swing": 0.42,
+        "end": 0.6,
+        "dur": 1.267
+      }
+    },
+    "hand": "handslot.r",
+    "clipUrl": "assets/characters/kaykit-knight-2eacfd90.glb"
+  },
+  "kaykit-knight": {
+    "url": "assets/characters/kaykit-knight-2eacfd90.glb",
+    "rig": "skinned",
+    "build": "chibi",
+    "matrix": [
+      -0.782454,
+      0,
+      0,
+      0,
+      0,
+      0.782454,
+      0,
+      0,
+      0,
+      0,
+      -0.782454,
+      0,
+      0,
+      0.000021,
+      0,
+      1
+    ],
+    "parts": {
+      "hips": "hips",
+      "torso": "spine",
+      "head": "head",
+      "upperarm_R": "upperarm.r",
+      "lowerarm_R": "lowerarm.r",
+      "hand_R": "wrist.r",
+      "upperarm_L": "upperarm.l",
+      "lowerarm_L": "lowerarm.l",
+      "hand_L": "wrist.l",
+      "upperleg_R": "upperleg.r",
+      "lowerleg_R": "lowerleg.r",
+      "upperleg_L": "upperleg.l",
+      "lowerleg_L": "lowerleg.l"
+    },
+    "joints": {
+      "hips": [
+        0,
+        0.3174,
+        0
+      ],
+      "torso": [
+        0,
+        0.4676,
+        0
+      ],
+      "head": [
+        0,
+        0.9714,
+        0
+      ],
+      "upperarm_R": [
+        0.1659,
+        0.866,
+        0
+      ],
+      "lowerarm_R": [
+        0.3548,
+        0.866,
+        0.0108
+      ],
+      "hand_R": [
+        0.558,
+        0.866,
+        0
+      ],
+      "upperarm_L": [
+        -0.1659,
+        0.866,
+        0
+      ],
+      "lowerarm_L": [
+        -0.3548,
+        0.866,
+        0.0108
+      ],
+      "hand_L": [
+        -0.558,
+        0.866,
+        0
+      ],
+      "upperleg_R": [
+        0.1338,
+        0.4063,
+        0
+      ],
+      "lowerleg_R": [
+        0.1338,
+        0.2287,
+        -0.0062
+      ],
+      "upperleg_L": [
+        -0.1338,
+        0.4063,
+        0
+      ],
+      "lowerleg_L": [
+        -0.1338,
+        0.2287,
+        -0.0062
+      ]
+    },
+    "dims": {
+      "hipY": 0.4063,
+      "thigh": 0.1777,
+      "torsoY": 0.4676,
+      "shX": 0.1659,
+      "shY": 0.3984,
+      "shFwd": 0,
+      "neckY": 0.9714,
+      "armA": 0.1892,
+      "armB": 0.2035,
       "shin": 0.2286,
       "eyeH": 1.4526,
       "eyeZ": -0.5467
@@ -493,8 +481,8 @@ export const CHARACTER_VISUALS = {
     },
     "torsoBox": {
       "hx": 0.1059,
-      "y0": -0.3941,
-      "y1": 0.5441,
+      "y0": -0.394,
+      "y1": 0.5442,
       "hz": 0.3021
     },
     "legBox": {
@@ -502,31 +490,1236 @@ export const CHARACTER_VISUALS = {
       "hz": 0.2281
     },
     "tint": null,
-    "tab": 4938360
+    "tab": 4938360,
+    "fpArm": {
+      "sleeve": "plate:#8a939c",
+      "cuff": "plate:#6c747c",
+      "glove": "plate:#5a6068"
+    },
+    "clips": {
+      "idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "walk": {
+        "clip": "Walking_A",
+        "dur": 1.067
+      },
+      "run": {
+        "clip": "Running_A",
+        "dur": 0.8
+      },
+      "back": {
+        "clip": "Walking_Backwards",
+        "dur": 1.067
+      },
+      "strafeL": {
+        "clip": "Running_Strafe_Left",
+        "dur": 0.8
+      },
+      "strafeR": {
+        "clip": "Running_Strafe_Right",
+        "dur": 0.8
+      },
+      "block": {
+        "clip": "Blocking",
+        "dur": 1.067
+      },
+      "hit": {
+        "clip": "Hit_A",
+        "dur": 0.667
+      },
+      "death": {
+        "clip": "Death_A",
+        "dur": 0.8
+      },
+      "dodgeL": {
+        "clip": "Dodge_Left",
+        "dur": 0.4
+      },
+      "dodgeR": {
+        "clip": "Dodge_Right",
+        "dur": 0.4
+      },
+      "kick": {
+        "clip": "Unarmed_Melee_Attack_Kick",
+        "swing": 0.12,
+        "end": 0.37,
+        "dur": 0.933
+      },
+      "two_idle": {
+        "clip": "2H_Melee_Idle",
+        "dur": 1.067
+      },
+      "two_slash": {
+        "clip": "2H_Melee_Attack_Slice",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.1
+      },
+      "two_stab": {
+        "clip": "2H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "two_over": {
+        "clip": "2H_Melee_Attack_Chop",
+        "swing": 0.68,
+        "end": 0.87,
+        "dur": 1.633
+      },
+      "one_idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "one_slash": {
+        "clip": "1H_Melee_Attack_Slice_Horizontal",
+        "swing": 0.22,
+        "end": 0.37,
+        "dur": 1.067
+      },
+      "one_stab": {
+        "clip": "1H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "one_over": {
+        "clip": "1H_Melee_Attack_Chop",
+        "swing": 0.5,
+        "end": 0.65,
+        "dur": 1.067
+      },
+      "dual_idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "dual_slash": {
+        "clip": "Dualwield_Melee_Attack_Slice",
+        "swing": 0.55,
+        "end": 0.83,
+        "dur": 1.167
+      },
+      "dual_stab": {
+        "clip": "Dualwield_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "dual_over": {
+        "clip": "Dualwield_Melee_Attack_Chop",
+        "swing": 0.42,
+        "end": 0.6,
+        "dur": 1.267
+      }
+    },
+    "hand": "handslot.r"
   },
-  "knight-grey": {
-    "builtin": "knight",
-    "skin": "grey"
+  "kaykit-mage": {
+    "url": "assets/characters/kaykit-mage-5176d527.glb",
+    "rig": "skinned",
+    "build": "chibi",
+    "matrix": [
+      -0.782454,
+      0,
+      0,
+      0,
+      0,
+      0.782454,
+      0,
+      0,
+      0,
+      0,
+      -0.782454,
+      0,
+      0,
+      0.000021,
+      0,
+      1
+    ],
+    "parts": {
+      "hips": "hips",
+      "torso": "spine",
+      "head": "head",
+      "upperarm_R": "upperarm.r",
+      "lowerarm_R": "lowerarm.r",
+      "hand_R": "wrist.r",
+      "upperarm_L": "upperarm.l",
+      "lowerarm_L": "lowerarm.l",
+      "hand_L": "wrist.l",
+      "upperleg_R": "upperleg.r",
+      "lowerleg_R": "lowerleg.r",
+      "upperleg_L": "upperleg.l",
+      "lowerleg_L": "lowerleg.l"
+    },
+    "joints": {
+      "hips": [
+        0,
+        0.3174,
+        0
+      ],
+      "torso": [
+        0,
+        0.4676,
+        0
+      ],
+      "head": [
+        0,
+        0.9714,
+        0
+      ],
+      "upperarm_R": [
+        0.1659,
+        0.866,
+        0
+      ],
+      "lowerarm_R": [
+        0.3548,
+        0.866,
+        0.0108
+      ],
+      "hand_R": [
+        0.558,
+        0.866,
+        0
+      ],
+      "upperarm_L": [
+        -0.1659,
+        0.866,
+        0
+      ],
+      "lowerarm_L": [
+        -0.3548,
+        0.866,
+        0.0108
+      ],
+      "hand_L": [
+        -0.558,
+        0.866,
+        0
+      ],
+      "upperleg_R": [
+        0.1338,
+        0.4063,
+        0
+      ],
+      "lowerleg_R": [
+        0.1338,
+        0.2287,
+        -0.0062
+      ],
+      "upperleg_L": [
+        -0.1338,
+        0.4063,
+        0
+      ],
+      "lowerleg_L": [
+        -0.1338,
+        0.2287,
+        -0.0062
+      ]
+    },
+    "dims": {
+      "hipY": 0.4063,
+      "thigh": 0.1777,
+      "torsoY": 0.4676,
+      "shX": 0.1659,
+      "shY": 0.3984,
+      "shFwd": 0,
+      "neckY": 0.9714,
+      "armA": 0.1892,
+      "armB": 0.2035,
+      "shin": 0.2286,
+      "eyeH": 1.4526,
+      "eyeZ": -0.5467
+    },
+    "headBox": {
+      "hx": 0.8188,
+      "y0": 0.0146,
+      "y1": 1.3782,
+      "hz": 1.0098
+    },
+    "torsoBox": {
+      "hx": 0.1059,
+      "y0": -0.4245,
+      "y1": 0.5565,
+      "hz": 0.3026
+    },
+    "legBox": {
+      "hx": 0.0955,
+      "hz": 0.2005
+    },
+    "tint": null,
+    "tab": 4938360,
+    "fpArm": {
+      "sleeve": "cloth:#4f4a8f",
+      "cuff": "plate:#c9a046",
+      "glove": "skin:#e3b48c"
+    },
+    "clips": {
+      "idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "walk": {
+        "clip": "Walking_A",
+        "dur": 1.067
+      },
+      "run": {
+        "clip": "Running_A",
+        "dur": 0.8
+      },
+      "back": {
+        "clip": "Walking_Backwards",
+        "dur": 1.067
+      },
+      "strafeL": {
+        "clip": "Running_Strafe_Left",
+        "dur": 0.8
+      },
+      "strafeR": {
+        "clip": "Running_Strafe_Right",
+        "dur": 0.8
+      },
+      "block": {
+        "clip": "Blocking",
+        "dur": 1.067
+      },
+      "hit": {
+        "clip": "Hit_A",
+        "dur": 0.667
+      },
+      "death": {
+        "clip": "Death_A",
+        "dur": 0.8
+      },
+      "dodgeL": {
+        "clip": "Dodge_Left",
+        "dur": 0.4
+      },
+      "dodgeR": {
+        "clip": "Dodge_Right",
+        "dur": 0.4
+      },
+      "kick": {
+        "clip": "Unarmed_Melee_Attack_Kick",
+        "swing": 0.12,
+        "end": 0.37,
+        "dur": 0.933
+      },
+      "two_idle": {
+        "clip": "2H_Melee_Idle",
+        "dur": 1.067
+      },
+      "two_slash": {
+        "clip": "2H_Melee_Attack_Slice",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.1
+      },
+      "two_stab": {
+        "clip": "2H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "two_over": {
+        "clip": "2H_Melee_Attack_Chop",
+        "swing": 0.68,
+        "end": 0.87,
+        "dur": 1.633
+      },
+      "one_idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "one_slash": {
+        "clip": "1H_Melee_Attack_Slice_Horizontal",
+        "swing": 0.22,
+        "end": 0.37,
+        "dur": 1.067
+      },
+      "one_stab": {
+        "clip": "1H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "one_over": {
+        "clip": "1H_Melee_Attack_Chop",
+        "swing": 0.5,
+        "end": 0.65,
+        "dur": 1.067
+      },
+      "dual_idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "dual_slash": {
+        "clip": "Dualwield_Melee_Attack_Slice",
+        "swing": 0.55,
+        "end": 0.83,
+        "dur": 1.167
+      },
+      "dual_stab": {
+        "clip": "Dualwield_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "dual_over": {
+        "clip": "Dualwield_Melee_Attack_Chop",
+        "swing": 0.42,
+        "end": 0.6,
+        "dur": 1.267
+      }
+    },
+    "hand": "handslot.r",
+    "clipUrl": "assets/characters/kaykit-knight-2eacfd90.glb"
   },
-  "knight-red": {
-    "builtin": "knight",
-    "skin": "red"
+  "kaykit-rogue": {
+    "url": "assets/characters/kaykit-rogue-23936edc.glb",
+    "rig": "skinned",
+    "build": "chibi",
+    "matrix": [
+      -0.782454,
+      0,
+      0,
+      0,
+      0,
+      0.782454,
+      0,
+      0,
+      0,
+      0,
+      -0.782454,
+      0,
+      0,
+      0.000021,
+      0,
+      1
+    ],
+    "parts": {
+      "hips": "hips",
+      "torso": "spine",
+      "head": "head",
+      "upperarm_R": "upperarm.r",
+      "lowerarm_R": "lowerarm.r",
+      "hand_R": "wrist.r",
+      "upperarm_L": "upperarm.l",
+      "lowerarm_L": "lowerarm.l",
+      "hand_L": "wrist.l",
+      "upperleg_R": "upperleg.r",
+      "lowerleg_R": "lowerleg.r",
+      "upperleg_L": "upperleg.l",
+      "lowerleg_L": "lowerleg.l"
+    },
+    "joints": {
+      "hips": [
+        0,
+        0.3174,
+        0
+      ],
+      "torso": [
+        0,
+        0.4676,
+        0
+      ],
+      "head": [
+        0,
+        0.9714,
+        0
+      ],
+      "upperarm_R": [
+        0.1659,
+        0.866,
+        0
+      ],
+      "lowerarm_R": [
+        0.3548,
+        0.866,
+        0.0108
+      ],
+      "hand_R": [
+        0.558,
+        0.866,
+        0
+      ],
+      "upperarm_L": [
+        -0.1659,
+        0.866,
+        0
+      ],
+      "lowerarm_L": [
+        -0.3548,
+        0.866,
+        0.0108
+      ],
+      "hand_L": [
+        -0.558,
+        0.866,
+        0
+      ],
+      "upperleg_R": [
+        0.1338,
+        0.4063,
+        0
+      ],
+      "lowerleg_R": [
+        0.1338,
+        0.2287,
+        -0.0062
+      ],
+      "upperleg_L": [
+        -0.1338,
+        0.4063,
+        0
+      ],
+      "lowerleg_L": [
+        -0.1338,
+        0.2287,
+        -0.0062
+      ]
+    },
+    "dims": {
+      "hipY": 0.4063,
+      "thigh": 0.1777,
+      "torsoY": 0.4676,
+      "shX": 0.1659,
+      "shY": 0.3984,
+      "shFwd": 0,
+      "neckY": 0.9714,
+      "armA": 0.1892,
+      "armB": 0.2035,
+      "shin": 0.2286,
+      "eyeH": 1.4526,
+      "eyeZ": -0.5467
+    },
+    "headBox": {
+      "hx": 0.4375,
+      "y0": 0.0146,
+      "y1": 0.7398,
+      "hz": 0.4063
+    },
+    "torsoBox": {
+      "hx": 0.1059,
+      "y0": -0.394,
+      "y1": 0.509,
+      "hz": 0.3021
+    },
+    "legBox": {
+      "hx": 0.0955,
+      "hz": 0.2005
+    },
+    "tint": null,
+    "tab": 4938360,
+    "fpArm": {
+      "sleeve": "cloth:#3f7a3a",
+      "cuff": "leather:#6b4a2e",
+      "glove": "leather:#4a3020"
+    },
+    "clips": {
+      "idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "walk": {
+        "clip": "Walking_A",
+        "dur": 1.067
+      },
+      "run": {
+        "clip": "Running_A",
+        "dur": 0.8
+      },
+      "back": {
+        "clip": "Walking_Backwards",
+        "dur": 1.067
+      },
+      "strafeL": {
+        "clip": "Running_Strafe_Left",
+        "dur": 0.8
+      },
+      "strafeR": {
+        "clip": "Running_Strafe_Right",
+        "dur": 0.8
+      },
+      "block": {
+        "clip": "Blocking",
+        "dur": 1.067
+      },
+      "hit": {
+        "clip": "Hit_A",
+        "dur": 0.667
+      },
+      "death": {
+        "clip": "Death_A",
+        "dur": 0.8
+      },
+      "dodgeL": {
+        "clip": "Dodge_Left",
+        "dur": 0.4
+      },
+      "dodgeR": {
+        "clip": "Dodge_Right",
+        "dur": 0.4
+      },
+      "kick": {
+        "clip": "Unarmed_Melee_Attack_Kick",
+        "swing": 0.12,
+        "end": 0.37,
+        "dur": 0.933
+      },
+      "two_idle": {
+        "clip": "2H_Melee_Idle",
+        "dur": 1.067
+      },
+      "two_slash": {
+        "clip": "2H_Melee_Attack_Slice",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.1
+      },
+      "two_stab": {
+        "clip": "2H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "two_over": {
+        "clip": "2H_Melee_Attack_Chop",
+        "swing": 0.68,
+        "end": 0.87,
+        "dur": 1.633
+      },
+      "one_idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "one_slash": {
+        "clip": "1H_Melee_Attack_Slice_Horizontal",
+        "swing": 0.22,
+        "end": 0.37,
+        "dur": 1.067
+      },
+      "one_stab": {
+        "clip": "1H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "one_over": {
+        "clip": "1H_Melee_Attack_Chop",
+        "swing": 0.5,
+        "end": 0.65,
+        "dur": 1.067
+      },
+      "dual_idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "dual_slash": {
+        "clip": "Dualwield_Melee_Attack_Slice",
+        "swing": 0.55,
+        "end": 0.83,
+        "dur": 1.167
+      },
+      "dual_stab": {
+        "clip": "Dualwield_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "dual_over": {
+        "clip": "Dualwield_Melee_Attack_Chop",
+        "swing": 0.42,
+        "end": 0.6,
+        "dur": 1.267
+      }
+    },
+    "hand": "handslot.r",
+    "clipUrl": "assets/characters/kaykit-knight-2eacfd90.glb"
   },
-  "knight-straw": {
-    "builtin": "knight",
-    "skin": "straw"
+  "kaykit-rogue-hooded": {
+    "url": "assets/characters/kaykit-rogue-hooded-799a4a0b.glb",
+    "rig": "skinned",
+    "build": "chibi",
+    "matrix": [
+      -0.782454,
+      0,
+      0,
+      0,
+      0,
+      0.782454,
+      0,
+      0,
+      0,
+      0,
+      -0.782454,
+      0,
+      0,
+      0.000021,
+      0,
+      1
+    ],
+    "parts": {
+      "hips": "hips",
+      "torso": "spine",
+      "head": "head",
+      "upperarm_R": "upperarm.r",
+      "lowerarm_R": "lowerarm.r",
+      "hand_R": "wrist.r",
+      "upperarm_L": "upperarm.l",
+      "lowerarm_L": "lowerarm.l",
+      "hand_L": "wrist.l",
+      "upperleg_R": "upperleg.r",
+      "lowerleg_R": "lowerleg.r",
+      "upperleg_L": "upperleg.l",
+      "lowerleg_L": "lowerleg.l"
+    },
+    "joints": {
+      "hips": [
+        0,
+        0.3174,
+        0
+      ],
+      "torso": [
+        0,
+        0.4676,
+        0
+      ],
+      "head": [
+        0,
+        0.9714,
+        0
+      ],
+      "upperarm_R": [
+        0.1659,
+        0.866,
+        0
+      ],
+      "lowerarm_R": [
+        0.3548,
+        0.866,
+        0.0108
+      ],
+      "hand_R": [
+        0.558,
+        0.866,
+        0
+      ],
+      "upperarm_L": [
+        -0.1659,
+        0.866,
+        0
+      ],
+      "lowerarm_L": [
+        -0.3548,
+        0.866,
+        0.0108
+      ],
+      "hand_L": [
+        -0.558,
+        0.866,
+        0
+      ],
+      "upperleg_R": [
+        0.1338,
+        0.4063,
+        0
+      ],
+      "lowerleg_R": [
+        0.1338,
+        0.2287,
+        -0.0062
+      ],
+      "upperleg_L": [
+        -0.1338,
+        0.4063,
+        0
+      ],
+      "lowerleg_L": [
+        -0.1338,
+        0.2287,
+        -0.0062
+      ]
+    },
+    "dims": {
+      "hipY": 0.4063,
+      "thigh": 0.1777,
+      "torsoY": 0.4676,
+      "shX": 0.1659,
+      "shY": 0.3984,
+      "shFwd": 0,
+      "neckY": 0.9714,
+      "armA": 0.1892,
+      "armB": 0.2035,
+      "shin": 0.2286,
+      "eyeH": 1.4526,
+      "eyeZ": -0.5467
+    },
+    "headBox": {
+      "hx": 0.4295,
+      "y0": 0.0146,
+      "y1": 0.7901,
+      "hz": 0.461
+    },
+    "torsoBox": {
+      "hx": 0.1059,
+      "y0": -0.394,
+      "y1": 0.509,
+      "hz": 0.3021
+    },
+    "legBox": {
+      "hx": 0.0955,
+      "hz": 0.2005
+    },
+    "tint": null,
+    "tab": 4938360,
+    "fpArm": {
+      "sleeve": "cloth:#2f5f3a",
+      "cuff": "leather:#5a3b26",
+      "glove": "leather:#3a2618"
+    },
+    "clips": {
+      "idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "walk": {
+        "clip": "Walking_A",
+        "dur": 1.067
+      },
+      "run": {
+        "clip": "Running_A",
+        "dur": 0.8
+      },
+      "back": {
+        "clip": "Walking_Backwards",
+        "dur": 1.067
+      },
+      "strafeL": {
+        "clip": "Running_Strafe_Left",
+        "dur": 0.8
+      },
+      "strafeR": {
+        "clip": "Running_Strafe_Right",
+        "dur": 0.8
+      },
+      "block": {
+        "clip": "Blocking",
+        "dur": 1.067
+      },
+      "hit": {
+        "clip": "Hit_A",
+        "dur": 0.667
+      },
+      "death": {
+        "clip": "Death_A",
+        "dur": 0.8
+      },
+      "dodgeL": {
+        "clip": "Dodge_Left",
+        "dur": 0.4
+      },
+      "dodgeR": {
+        "clip": "Dodge_Right",
+        "dur": 0.4
+      },
+      "kick": {
+        "clip": "Unarmed_Melee_Attack_Kick",
+        "swing": 0.12,
+        "end": 0.37,
+        "dur": 0.933
+      },
+      "two_idle": {
+        "clip": "2H_Melee_Idle",
+        "dur": 1.067
+      },
+      "two_slash": {
+        "clip": "2H_Melee_Attack_Slice",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.1
+      },
+      "two_stab": {
+        "clip": "2H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "two_over": {
+        "clip": "2H_Melee_Attack_Chop",
+        "swing": 0.68,
+        "end": 0.87,
+        "dur": 1.633
+      },
+      "one_idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "one_slash": {
+        "clip": "1H_Melee_Attack_Slice_Horizontal",
+        "swing": 0.22,
+        "end": 0.37,
+        "dur": 1.067
+      },
+      "one_stab": {
+        "clip": "1H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "one_over": {
+        "clip": "1H_Melee_Attack_Chop",
+        "swing": 0.5,
+        "end": 0.65,
+        "dur": 1.067
+      },
+      "dual_idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "dual_slash": {
+        "clip": "Dualwield_Melee_Attack_Slice",
+        "swing": 0.55,
+        "end": 0.83,
+        "dur": 1.167
+      },
+      "dual_stab": {
+        "clip": "Dualwield_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "dual_over": {
+        "clip": "Dualwield_Melee_Attack_Chop",
+        "swing": 0.42,
+        "end": 0.6,
+        "dur": 1.267
+      }
+    },
+    "hand": "handslot.r",
+    "clipUrl": "assets/characters/kaykit-knight-2eacfd90.glb"
+  },
+  "kaykit-skeleton-mage": {
+    "url": "assets/characters/kaykit-skeleton-mage-afe5d36c.glb",
+    "rig": "skinned",
+    "build": "chibi",
+    "matrix": [
+      -0.782454,
+      0,
+      0,
+      0,
+      0,
+      0.782454,
+      0,
+      0,
+      0,
+      0,
+      -0.782454,
+      0,
+      0,
+      0.000021,
+      0,
+      1
+    ],
+    "parts": {
+      "hips": "hips",
+      "torso": "spine",
+      "head": "head",
+      "upperarm_R": "upperarm.r",
+      "lowerarm_R": "lowerarm.r",
+      "hand_R": "wrist.r",
+      "upperarm_L": "upperarm.l",
+      "lowerarm_L": "lowerarm.l",
+      "hand_L": "wrist.l",
+      "upperleg_R": "upperleg.r",
+      "lowerleg_R": "lowerleg.r",
+      "upperleg_L": "upperleg.l",
+      "lowerleg_L": "lowerleg.l"
+    },
+    "joints": {
+      "hips": [
+        0,
+        0.3174,
+        0
+      ],
+      "torso": [
+        0,
+        0.4676,
+        0
+      ],
+      "head": [
+        0,
+        0.9714,
+        0
+      ],
+      "upperarm_R": [
+        0.1659,
+        0.866,
+        0
+      ],
+      "lowerarm_R": [
+        0.3548,
+        0.866,
+        0.0108
+      ],
+      "hand_R": [
+        0.558,
+        0.866,
+        0
+      ],
+      "upperarm_L": [
+        -0.1659,
+        0.866,
+        0
+      ],
+      "lowerarm_L": [
+        -0.3548,
+        0.866,
+        0.0108
+      ],
+      "hand_L": [
+        -0.558,
+        0.866,
+        0
+      ],
+      "upperleg_R": [
+        0.1338,
+        0.4063,
+        0
+      ],
+      "lowerleg_R": [
+        0.1338,
+        0.2287,
+        -0.0062
+      ],
+      "upperleg_L": [
+        -0.1338,
+        0.4063,
+        0
+      ],
+      "lowerleg_L": [
+        -0.1338,
+        0.2287,
+        -0.0062
+      ]
+    },
+    "dims": {
+      "hipY": 0.4063,
+      "thigh": 0.1777,
+      "torsoY": 0.4676,
+      "shX": 0.1659,
+      "shY": 0.3984,
+      "shFwd": 0,
+      "neckY": 0.9714,
+      "armA": 0.1892,
+      "armB": 0.2035,
+      "shin": 0.2286,
+      "eyeH": 1.4526,
+      "eyeZ": -0.5467
+    },
+    "headBox": {
+      "hx": 0.7147,
+      "y0": 0.0146,
+      "y1": 1.0867,
+      "hz": 0.694
+    },
+    "torsoBox": {
+      "hx": 0.1059,
+      "y0": -0.0386,
+      "y1": 0.6425,
+      "hz": 0.3013
+    },
+    "legBox": {
+      "hx": 0.0943,
+      "hz": 0.1958
+    },
+    "tint": null,
+    "tab": 4938360,
+    "fpArm": {
+      "sleeve": "cloth:#8e2f2f",
+      "cuff": "plate:#c9a046",
+      "glove": "bone:#e6dfc8"
+    },
+    "clips": {
+      "idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "walk": {
+        "clip": "Walking_A",
+        "dur": 1.067
+      },
+      "run": {
+        "clip": "Running_A",
+        "dur": 0.8
+      },
+      "back": {
+        "clip": "Walking_Backwards",
+        "dur": 1.067
+      },
+      "strafeL": {
+        "clip": "Running_Strafe_Left",
+        "dur": 0.8
+      },
+      "strafeR": {
+        "clip": "Running_Strafe_Right",
+        "dur": 0.8
+      },
+      "block": {
+        "clip": "Blocking",
+        "dur": 1.067
+      },
+      "hit": {
+        "clip": "Hit_A",
+        "dur": 0.667
+      },
+      "death": {
+        "clip": "Death_A",
+        "dur": 0.8
+      },
+      "dodgeL": {
+        "clip": "Dodge_Left",
+        "dur": 0.4
+      },
+      "dodgeR": {
+        "clip": "Dodge_Right",
+        "dur": 0.4
+      },
+      "kick": {
+        "clip": "Unarmed_Melee_Attack_Kick",
+        "swing": 0.12,
+        "end": 0.37,
+        "dur": 0.933
+      },
+      "two_idle": {
+        "clip": "2H_Melee_Idle",
+        "dur": 1.067
+      },
+      "two_slash": {
+        "clip": "2H_Melee_Attack_Slice",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.1
+      },
+      "two_stab": {
+        "clip": "2H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "two_over": {
+        "clip": "2H_Melee_Attack_Chop",
+        "swing": 0.68,
+        "end": 0.87,
+        "dur": 1.633
+      },
+      "one_idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "one_slash": {
+        "clip": "1H_Melee_Attack_Slice_Horizontal",
+        "swing": 0.22,
+        "end": 0.37,
+        "dur": 1.067
+      },
+      "one_stab": {
+        "clip": "1H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "one_over": {
+        "clip": "1H_Melee_Attack_Chop",
+        "swing": 0.5,
+        "end": 0.65,
+        "dur": 1.067
+      },
+      "dual_idle": {
+        "clip": "Idle",
+        "dur": 1.067
+      },
+      "dual_slash": {
+        "clip": "Dualwield_Melee_Attack_Slice",
+        "swing": 0.55,
+        "end": 0.83,
+        "dur": 1.167
+      },
+      "dual_stab": {
+        "clip": "Dualwield_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "dual_over": {
+        "clip": "Dualwield_Melee_Attack_Chop",
+        "swing": 0.42,
+        "end": 0.6,
+        "dur": 1.267
+      }
+    },
+    "hand": "handslot.r",
+    "clipUrl": "assets/characters/kaykit-knight-2eacfd90.glb"
   }
 };
 
 /** Ghi công tài sản không phải của dự án (hiện trong mục Giới thiệu). */
 export const CREDITS = [
   {
-    "asset": "kaykit-knight",
+    "asset": "kaykit-barbarian",
     "kind": "character",
-    "name": "Hiệp Sĩ KayKit",
+    "name": "Chiến Binh Man",
     "author": "Kay Lousberg (KayKit)",
     "license": "CC0-1.0",
     "url": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
     "attribution": "KayKit Character Pack: Adventurers — Kay Lousberg (www.kaylousberg.com), CC0"
+  },
+  {
+    "asset": "kaykit-knight",
+    "kind": "character",
+    "name": "Hiệp Sĩ",
+    "author": "Kay Lousberg (KayKit)",
+    "license": "CC0-1.0",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
+    "attribution": "KayKit Character Pack: Adventurers — Kay Lousberg (www.kaylousberg.com), CC0"
+  },
+  {
+    "asset": "kaykit-mage",
+    "kind": "character",
+    "name": "Pháp Sư",
+    "author": "Kay Lousberg (KayKit)",
+    "license": "CC0-1.0",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
+    "attribution": "KayKit Character Pack: Adventurers — Kay Lousberg (www.kaylousberg.com), CC0"
+  },
+  {
+    "asset": "kaykit-rogue",
+    "kind": "character",
+    "name": "Đạo Tặc",
+    "author": "Kay Lousberg (KayKit)",
+    "license": "CC0-1.0",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
+    "attribution": "KayKit Character Pack: Adventurers — Kay Lousberg (www.kaylousberg.com), CC0"
+  },
+  {
+    "asset": "kaykit-rogue-hooded",
+    "kind": "character",
+    "name": "Sát Thủ",
+    "author": "Kay Lousberg (KayKit)",
+    "license": "CC0-1.0",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
+    "attribution": "KayKit Character Pack: Adventurers — Kay Lousberg (www.kaylousberg.com), CC0"
+  },
+  {
+    "asset": "kaykit-skeleton-mage",
+    "kind": "character",
+    "name": "Pháp Sư Xương",
+    "author": "Kay Lousberg (KayKit)",
+    "license": "CC0-1.0",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0",
+    "attribution": "KayKit Character Pack: Skeletons — Kay Lousberg (www.kaylousberg.com), CC0"
   }
 ];

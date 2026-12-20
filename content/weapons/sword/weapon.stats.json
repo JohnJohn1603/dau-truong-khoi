@@ -1,15 +1,15 @@
 {
   "id": "sword",
-  "name": "Kiếm",
-  "desc": "Nhanh, đâm tốt",
+  "name": "Kiếm dài",
+  "desc": "Tầm xa, đòn nặng, chậm hơn",
   "class": "sword",
   "heavy": false,
   "order": 10,
-  "blockCost": 1.0,
+  "blockCost": 1.1,
   "drainMul": 1.0,
   "attacks": {
-    "slash": { "wind": 0.49, "rel": 0.22, "rec": 0.32, "dmg": 28, "range": 2.35, "arc": 110, "cost": 12 },
-    "stab":  { "wind": 0.50, "rel": 0.14, "rec": 0.38, "dmg": 33, "range": 2.75, "arc": 14,  "cost": 10 },
-    "over":  { "wind": 0.63, "rel": 0.20, "rec": 0.45, "dmg": 40, "range": 2.30, "arc": 30,  "cost": 16, "stun": 0.45 }
+    "slash": { "wind": 0.56, "rel": 0.23, "rec": 0.38, "dmg": 28, "range": 2.4, "arc": 110, "cost": 13 },
+    "stab":  { "wind": 0.57, "rel": 0.15, "rec": 0.42, "dmg": 33, "range": 2.75, "arc": 14,  "cost": 11 },
+    "over":  { "wind": 0.70, "rel": 0.21, "rec": 0.50, "dmg": 40, "range": 2.35, "arc": 30,  "cost": 17, "stun": 0.45 }
   }
 }

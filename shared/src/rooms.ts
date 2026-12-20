@@ -15,7 +15,7 @@ const INTERP = .1;             // client hiển thị người khác chậm ~100
 const MAX_COMP = .15;          // bù độ trễ tối đa
 const MAX_CATCHUP = 10;        // mỗi lượt chạy bù tối đa 10 tick (~170 ms); chậm hơn nữa thì bỏ qua phần thời gian đó
 // ba bot đầu mang đúng nhân vật theo tên; hai bot sau chọn nhân vật ngẫu nhiên trong danh mục (để nhân vật mới cũng xuất hiện)
-const FFA_BOTS = [{ name: 'Hiệp Sĩ Xám', short: 'Xám', tab: 0x4b5a78, character: 'knight-grey' }, { name: 'Kiếm Sư Đỏ', short: 'Đỏ', tab: 0x8e2222, character: 'knight-red' }, { name: 'Lính Gác Rơm', short: 'Rơm', tab: 0x8a7a4a, character: 'knight-straw' }, { name: 'Thợ Săn Rừng', short: 'Rừng', tab: 0x2f6a6a, character: '' }, { name: 'Vệ Binh Tro', short: 'Tro', tab: 0x5a4a44, character: '' }];
+const FFA_BOTS = [{ name: 'Chiến Binh Man', short: 'Man', tab: 0x4b5a78, character: 'kaykit-barbarian' }, { name: 'Đạo Tặc', short: 'Đạo', tab: 0x8e2222, character: 'kaykit-rogue' }, { name: 'Pháp Sư', short: 'Pháp', tab: 0x8a7a4a, character: 'kaykit-mage' }, { name: 'Thợ Săn Rừng', short: 'Rừng', tab: 0x2f6a6a, character: '' }, { name: 'Vệ Binh Tro', short: 'Tro', tab: 0x5a4a44, character: '' }];
 const HUMAN_TABS = [0x3d6b4a, 0x6a4b8a, 0x8a6a2a, 0x2a5a8a, 0x8a3a6a];
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const newRoomCode = (taken: (c: string) => boolean) => { let s; do { s = Array.from({ length: 4 }, () => CODE_CHARS[Math.random() * CODE_CHARS.length | 0]).join(''); } while (taken(s)); return s; };

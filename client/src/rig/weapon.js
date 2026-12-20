@@ -17,25 +17,38 @@ export function buildVoxelWeapon(kind, spin = null) {
   } else if (kind === 'spear') { // long shaft held with both hands far apart, leaf blade at the end
     b(.045, 2.0, .045, wood, 0, .55, 0); b(.06, .06, .06, darkSteel, 0, -.46, 0); b(.07, .1, .07, darkSteel, 0, 1.56, 0);
     b(.09, .22, .025, steel, 0, 1.72, 0); b(.05, .1, .02, steel, 0, 1.86, 0); b(.012, .28, .03, darkSteel, 0, 1.72, 0);
-  } else if (kind === 'shield') { // short sword in the right hand, small shield on the left hand (at gripL)
-    b(.045, .2, .045, wood, 0, -.02, 0); b(.07, .05, .07, gold, 0, -.14, 0);
+  } else if (kind === 'shield') { // short arming sword in the right hand; the round shield is the off-hand item (built below)
+    b(.045, .17, .045, wood, 0, -.01, 0); b(.07, .05, .07, gold, 0, -.11, 0);
     b(.24, .045, .06, gold, 0, .1, 0); b(.065, .66, .022, steel, 0, .45, 0); b(.012, .62, .026, darkSteel, 0, .44, 0); b(.04, .07, .02, steel, 0, .81, 0);
-    const wood2 = M(0x6b4a2a), rim = M(0x8e979f);
-    // a small buckler: big enough to read as a shield on the knight, small enough not to wall off the first-person view
-    b(.26, .28, .035, wood2, 0, -.06, .15); b(.3, .03, .04, rim, 0, .09, .15); b(.3, .03, .04, rim, 0, -.21, .15);
-    b(.03, .28, .04, rim, .145, -.06, .15); b(.03, .28, .04, rim, -.145, -.06, .15); b(.08, .08, .05, gold, 0, -.06, .17);
-  } else if (kind === 'dual') { // two curved sabres side by side: one per hand
-    for (const z of [0, .17]) {
-      b(.04, .16, .04, wood, 0, -.02 + (z ? -.02 : 0), z); b(.16, .04, .05, gold, 0, .08, z);
-      b(.06, .4, .02, steel, 0, .3, z); b(.055, .2, .02, steel, .015, .58, z); b(.04, .08, .018, steel, .03, .71, z);
-    }
-  } else if (kind === 'dagger') { // short blade, left hand cupping the pommel
-    b(.038, .15, .038, wood, 0, -.04, 0); b(.06, .05, .06, gold, 0, -.14, 0);
-    b(.15, .035, .05, gold, 0, .05, 0); b(.05, .34, .018, steel, 0, .24, 0); b(.01, .3, .022, darkSteel, 0, .23, 0); b(.03, .07, .016, steel, 0, .44, 0);
+  } else if (kind === 'dual') { // right-hand sabre; its twin is the off-hand item
+    sabre(b, steel, wood, gold);
+  } else if (kind === 'dagger') { // reverse grip: the blade comes out of the bottom of the fist (−Y), pommel on top
+    b(.038, .14, .038, wood, 0, 0, 0); b(.055, .045, .055, gold, 0, .09, 0);
+    b(.14, .03, .05, gold, 0, -.08, 0); b(.05, .3, .018, steel, 0, -.25, 0); b(.01, .27, .022, darkSteel, 0, -.24, 0); b(.03, .07, .016, steel, 0, -.43, 0);
   } else {
     b(.055, 1.08, .055, wood, 0, .36, 0); b(.05, .2, .09, darkSteel, 0, .8, -.06); b(.04, .34, .16, steel, 0, .8, -.18); b(.03, .42, .05, steel, 0, .8, -.28); b(.04, .08, .12, darkSteel, 0, .82, .08); b(.07, .06, .07, darkSteel, 0, -.17, 0);
   }
-  return { w, spin };
+  // off-hand item (left hand), posed on its own by rig/holds.js
+  let off = null, offSpin = null;
+  if (kind === 'shield' || kind === 'dual') {
+    off = new THREE.Group(); offSpin = new THREE.Group(); off.add(offSpin);
+    const o = (sx, sy, sz, m, x, y, z) => { const me = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); me.position.set(x, y, z); me.castShadow = true; offSpin.add(me); return me; };
+    if (kind === 'dual') sabre(o, steel, wood, gold);
+    else { // round shield, face toward −Z, the hand holds the strap on its back
+      const face = M(0x6b4a2a), rim = M(0x9aa2aa), R = .29;
+      // stepped disc: wooden face on top of a slightly larger iron rim disc, two iron bands across the face
+      const disc = (r, m, z, d) => { for (let y = -r + .025; y < r; y += .05) { const wdt = 2 * Math.sqrt(Math.max(0, r * r - (y + .025) * (y + .025))); o(Math.max(wdt, .06), .05, d, m, 0, y + .025, z); } };
+      disc(R, face, -.035, .02); disc(R + .025, rim, -.055, .02); disc(R, face, -.075, .02); // wooden back, iron rim, wooden front
+      o(.035, 2 * R - .02, .02, rim, 0, 0, -.09); o(2 * R - .02, .035, .02, rim, 0, 0, -.09);
+      o(.11, .11, .04, darkSteel, 0, 0, -.1); o(.06, .06, .03, gold, 0, 0, -.125); o(.14, .035, .03, wood, 0, 0, -.012); // boss, strap
+    }
+  }
+  return { w, spin, off, offSpin };
+}
+/** Curved sabre (song đao), hand at the origin, blade along +Y. */
+function sabre(b, steel, wood, gold) {
+  b(.04, .16, .04, wood, 0, -.02, 0); b(.05, .04, .05, gold, 0, -.11, 0); b(.16, .04, .05, gold, 0, .08, 0);
+  b(.06, .4, .02, steel, 0, .3, 0); b(.055, .2, .02, steel, .015, .58, 0); b(.04, .08, .018, steel, .03, .71, 0);
 }
 
 const loader = new GLTFLoader();
@@ -63,7 +76,7 @@ export function loadWeaponModel(url) {
 /** Tải trước mọi model vũ khí trong danh mục (Xưởng giáp dùng trước khi đo). */
 export const preloadWeapons = () => Promise.all(Object.values(WEAPON_VISUALS).filter(v => v.url).map(v => loadWeaponModel(v.url)));
 
-/** Hình cho một vũ khí của lõi (shared Weapon). Trả về { w, spin, gripL, ready } ngay lập tức;
+/** Hình cho một vũ khí của lõi (shared Weapon). Trả về { w, spin, off, offSpin, gripL, ready } ngay lập tức (off: vật tay trái: khiên, đao thứ hai);
  *  với GLB, `spin` chứa hình voxel tạm cho tới khi model tải xong (ready). */
 export function buildWeaponFor(weapon) {
   const vis = WEAPON_VISUALS[weapon.id] || { builtin: weapon.class, gripL: [0, -.18, 0] };

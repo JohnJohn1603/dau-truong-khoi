@@ -1,7 +1,7 @@
 {
   "id": "sword-shield",
   "name": "Kiếm khiên",
-  "desc": "Đỡ chắc, đòn ngắn",
+  "desc": "Kiếm ngắn nhanh, khiên đỡ chắc",
   "class": "sword",
   "heavy": false,
   "order": 50,

@@ -30,6 +30,8 @@ export class Brain {
   private skillCheckAt = 0;                 // lần xét dùng skill tấn công kế tiếp
   private holdUntil = -9;                   // chưa ra đòn trước lúc này (đối thủ đang giữ thế)
   private backOffUntil = -9;                // giữ khoảng cách tới lúc này (đối thủ đang Gồng sắt)
+  private comboAt: number | null = null;    // song đao: lúc bấm nhát liên hoàn
+  private comboType: AtkType = 'slash';
 
   constructor(private sim: Sim, public f: Fighter) { this.reset(); }
   private get c() { return BOT_CFG[this.sim.diff]; }
@@ -42,7 +44,7 @@ export class Brain {
     Object.assign(this, {
       nextAttackAt: this.now + r.range(.8, 1.4), threat: null, parryAt: null, counterAt: null, releaseAt: null, feintAt: null, ripAt: null,
       strafe: r.chance(.5) ? 1 : -1, strafeT: this.now + r.range(.8, 2), forceType: null, morphTo: null, countering: false, morphSeen: null,
-      dodgeAt: null, tg: null, aggro: null, aggroT: -9, skillAt: null, skillCheckAt: 0, holdUntil: -9, backOffUntil: -9,
+      dodgeAt: null, tg: null, aggro: null, aggroT: -9, skillAt: null, skillCheckAt: 0, holdUntil: -9, backOffUntil: -9, comboAt: null,
     });
   }
   /** Có người đang vung đòn vào mình. */
@@ -155,6 +157,8 @@ export class Brain {
       if (r.chance(c.morphP)) this.morphTo = { type: this.other(f.atkType!), at: now + this.react() };
     }
     if (this.morphTo && now >= this.morphTo.at) { const m = this.morphTo; this.morphTo = null; if (f.state === 'windup') sim.morph(f, m.type); }
+    // song đao: nhát liên hoàn ngay sau nhát đầu (nhát đầu bị đỡ thì thôi)
+    if (this.comboAt !== null && now >= this.comboAt) { this.comboAt = null; if (f.hand === 0 && (f.state === 'release' || f.state === 'recovery')) sim.startAttack(f, this.comboType); }
     // skill tấn công: xét vài lần mỗi giây khi đủ khí thế
     const sk = characterById(f.character).skill;
     if (sk && c.skillP > 0 && now >= this.skillCheckAt && f.mom >= SKILL[sk].cost) {
@@ -179,9 +183,12 @@ export class Brain {
       if (sim.diff !== 'easy') {
         if (dist > range - .05 && type === 'slash') type = 'stab';
         if (sim.diff === 'hard' && pl.state === 'parry' && now - pl.parryStart > .25 && r.chance(.6)) type = 'over';
+        // dao găm: thấy lưng đối thủ thì đâm
+        if (f.weapon.backstab && Math.abs(relAngleOf(pl, f)) > 2.1) type = 'stab';
       }
       if (sim.startAttack(f, type)) {
         this.countering = false; this.morphTo = null;
+        if (f.weapon.combo && r.chance(sim.diff === 'hard' ? .7 : .4)) { this.comboAt = now + f.dur + f.atk!.rel * .6; this.comboType = pick(c.mix, r.next()); }
         if (r.chance(c.feint)) this.feintAt = now + f.dur * r.range(.45, .7);
         else if (r.chance(c.morphMix)) this.morphTo = { type: this.other(type), at: now + f.dur * r.range(.35, .55) };
         this.nextAttackAt = now + f.dur + f.atk!.rel + f.atk!.rec + r.pair(c.cd);
@@ -194,6 +201,11 @@ export class Brain {
     const s = Math.sin(f.yaw), co = Math.cos(f.yaw);
     return { mx: -s * fwd + co * sx, mz: -co * fwd - s * sx };
   }
+}
+/** Góc (rad) từ hướng nhìn của `from` tới vị trí của `to`. */
+function relAngleOf(from: Fighter, to: Fighter) {
+  const dx = to.pos.x - from.pos.x, dz = to.pos.z - from.pos.z, s = Math.sin(from.yaw), c = Math.cos(from.yaw);
+  return Math.atan2(dx * c - dz * s, -dx * s - dz * c);
 }
 function pick(mix: Partial<Record<AtkType, number>>, roll: number): AtkType {
   let acc = 0; for (const k of Object.keys(mix) as AtkType[]) { acc += mix[k]!; if (roll <= acc) return k; }

@@ -89,13 +89,14 @@ function checkWeaponManifest(rep, id, file, m) {
 }
 
 function checkWeaponStats(rep, id, file, s) {
-  unknownKeys(rep, id, file, s, ['id', 'name', 'desc', 'class', 'heavy', 'order', 'blockCost', 'drainMul', 'guardArc', 'dodgeMul', 'moveMul', 'attacks'], 'stats');
+  unknownKeys(rep, id, file, s, ['id', 'name', 'desc', 'class', 'heavy', 'order', 'blockCost', 'drainMul', 'guardArc', 'dodgeMul', 'moveMul', 'combo', 'backstab', 'attacks'], 'stats');
   if (s.id !== id) rep.error('REF', id, file, `stats.id = "${s.id}" khác tên thư mục "${id}"`);
   for (const k of ['name', 'desc']) if (typeof s[k] !== 'string' || !s[k].trim()) rep.error('STATS', id, file, `thiếu "${k}" (chữ hiện trên nút chọn)`);
   if (!WEAPON_CLASSES.includes(s.class)) rep.error('STATS', id, file, `class "${s.class}" không hợp lệ`, `chọn một trong: ${WEAPON_CLASSES.join(', ')} (quyết định cách cầm và hình voxel)`);
   if (typeof s.heavy !== 'boolean') rep.error('STATS', id, file, '"heavy" phải là true/false (tiếng vung nặng)');
   for (const [k, r] of Object.entries(WEAPON_RANGES)) num(rep, id, file, s, k, r, 'stats');
   for (const [k, r] of Object.entries(WEAPON_OPTIONAL)) num(rep, id, file, s, k, r, 'stats', false);
+  for (const k of ['combo', 'backstab']) if (s[k] !== undefined && typeof s[k] !== 'boolean') rep.error('STATS', id, file, `"${k}" phải là true/false`);
   if (!isObj(s.attacks)) { rep.error('STATS', id, file, 'thiếu "attacks" (slash, stab, over)'); return; }
   unknownKeys(rep, id, file, s.attacks, ATK_SLOTS, 'attacks');
   for (const slot of ATK_SLOTS) {
@@ -147,7 +148,7 @@ async function checkWeaponGlb(rep, id, dir, m) {
 }
 
 function checkCharacterManifest(rep, id, file, m) {
-  unknownKeys(rep, id, file, m, ['id', 'kind', 'version', 'name', 'order', 'builtin', 'skin', 'file', 'rig', 'preset', 'hide', 'scale', 'facing', 'parts', 'eye', 'tint', 'skill', 'passive', 'artifact', 'source'], 'manifest');
+  unknownKeys(rep, id, file, m, ['id', 'kind', 'version', 'name', 'order', 'builtin', 'skin', 'file', 'rig', 'preset', 'hide', 'scale', 'facing', 'parts', 'eye', 'tint', 'skill', 'passive', 'clips', 'motion', 'height', 'fpArm', 'artifact', 'source'], 'manifest');
   if (m.id !== id) rep.error('REF', id, file, `manifest.id = "${m.id}" khác tên thư mục "${id}"`, 'đặt id trùng tên thư mục');
   if (m.kind !== 'character') rep.error('FORMAT', id, file, `kind phải là "character", đang là ${JSON.stringify(m.kind)}`);
   if (!Number.isInteger(m.version) || m.version < 1) rep.error('FORMAT', id, file, 'version phải là số nguyên ≥ 1', 'tăng version mỗi khi đổi nội dung');
@@ -160,6 +161,16 @@ function checkCharacterManifest(rep, id, file, m) {
     if (m.builtin !== 'knight') rep.error('FORMAT', id, file, `builtin "${m.builtin}" không có`, 'nhân vật dựng sẵn: knight');
     if (!BUILTIN_SKINS.includes(m.skin)) rep.error('FORMAT', id, file, `skin "${m.skin}" không có`, `bộ giáp dựng sẵn: ${BUILTIN_SKINS.join(', ')}`);
   } else if (!m.file) rep.error('FORMAT', id, file, 'thiếu "builtin" hoặc "file"');
+  if (m.fpArm !== undefined) { // tay góc nhìn thứ nhất vẽ bằng voxel: { sleeve, cuff, glove } dạng "kiểu:#màu"
+    const ok = v => typeof v === 'string' && /^(plate|cloth|leather|skin|bone):#[0-9a-fA-F]{6}$/.test(v);
+    if (!m.fpArm || typeof m.fpArm !== 'object' || !ok(m.fpArm.sleeve) || Object.entries(m.fpArm).some(([k, v]) => !['sleeve', 'cuff', 'glove'].includes(k) || !ok(v)))
+      rep.error('FORMAT', id, file, '"fpArm" là { "sleeve", "cuff", "glove" }, mỗi ô dạng "kiểu:#rrggbb"', 'kiểu: plate, cloth, leather, skin, bone; cần ít nhất "sleeve"');
+  }
+  if (m.motion !== undefined) {
+    if (!m.file || m.rig !== 'skinned') rep.error('FORMAT', id, file, '"motion" (mượn clip) chỉ dùng cho nhân vật GLB "rig": "skinned"');
+    else if (m.clips !== undefined) rep.error('FORMAT', id, file, 'chỉ khai báo một trong "clips" (clip của chính model) hoặc "motion" (mượn clip của nhân vật khác)');
+    else if (typeof m.motion !== 'string' || m.motion === id) rep.error('REF', id, file, '"motion" là id của nhân vật có "clips"');
+  }
   checkSource(rep, id, file, m.source);
 }
 
@@ -216,6 +227,16 @@ export async function loadContent(contentDir, root = contentDir) {
     let visual = null;
     if (manifest && rep.errors.length === before) visual = manifest.file ? await checkCharacterGlb(rep, id, dir, manifest) : { builtin: manifest.builtin, skin: manifest.skin };
     if (rep.errors.length === before && visual) characters.push({ id, manifest, visual, dir });
+  }
+  // mượn clip: nhân vật nguồn phải có "clips" và cùng khung xương (cùng tên xương, cùng thứ tự) để clip gắn đúng xương
+  for (const c of characters) {
+    const src = c.manifest.motion; if (!src) continue;
+    const s = characters.find(x => x.id === src), file = join(c.dir, 'manifest.json');
+    if (!s?.visual.client?.clips) rep.error('REF', c.id, file, `"motion": nhân vật "${src}" không có hoặc không khai báo "clips"`, 'trỏ tới nhân vật GLB có "clips", ví dụ "kaykit-knight"');
+    else if (s.visual.joints.join() !== c.visual.joints.join()) {
+      const miss = s.visual.joints.filter(j => !c.visual.joints.includes(j));
+      rep.error('BONE_MAP', c.id, file, `"motion": khung xương khác "${src}"${miss.length ? ` (thiếu ${miss.slice(0, 6).join(', ')}${miss.length > 6 ? '…' : ''})` : ' (thứ tự xương khác)'}`, 'chỉ mượn clip của nhân vật cùng bộ (cùng khung xương)');
+    }
   }
   const orders = new Map();
   for (const w of weapons) { const o = w.stats.order; if (orders.has(o)) rep.warn('STATS', w.id, '', `order ${o} trùng với "${orders.get(o)}"`, 'thứ tự hiển thị sẽ theo id'); else orders.set(o, w.id); }

@@ -34,9 +34,9 @@ export function save(){try{localStorage.setItem('dtk-settings',JSON.stringify({S
 /* ---------------- labels ---------------- */
 export const ATK_NAME={slash:'Chém ngang',stab:'Đâm xiên',over:'Đập thẳng'};
 export const KEY_OF={slash:'chuột trái',stab:'cuộn xuống',over:'cuộn lên'};
-export const BOT_NAMES={easy:'Lính Gác Rơm',med:'Hiệp Sĩ Xám',hard:'Kiếm Sư Đỏ'};
+export const BOT_NAMES={easy:'Pháp Sư Xương',med:'Chiến Binh Man',hard:'Sát Thủ'};
 // duel bot's character by difficulty (matches its name)
-export const BOT_CHAR={easy:'knight-straw',med:'knight-grey',hard:'knight-red'};
+export const BOT_CHAR={easy:'kaykit-skeleton-mage',med:'kaykit-barbarian',hard:'kaykit-rogue-hooded'};
 export const TABARD={easy:0x8a7a4a,med:0x4b5a78,hard:0x8e2222};
 // free-for-all opponents: name, short name for the score line, tabard colour
-export const FFA_BOTS=[{name:'Hiệp Sĩ Xám',short:'Xám',tab:0x4b5a78,character:'knight-grey'},{name:'Kiếm Sư Đỏ',short:'Đỏ',tab:0x8e2222,character:'knight-red'},{name:'Lính Gác Rơm',short:'Rơm',tab:0x8a7a4a,character:'knight-straw'}];
+export const FFA_BOTS=[{name:'Chiến Binh Man',short:'Man',tab:0x4b5a78,character:'kaykit-barbarian'},{name:'Đạo Tặc',short:'Đạo',tab:0x8e2222,character:'kaykit-rogue'},{name:'Pháp Sư',short:'Pháp',tab:0x8a7a4a,character:'kaykit-mage'}];

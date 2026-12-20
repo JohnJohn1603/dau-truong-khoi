@@ -10,9 +10,11 @@ import { SkeletonUtils } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { rand } from '../config.js';
 import { BUILTIN_RIG } from './builtin-knight.js';
 import { fitTwoHand } from './fit-pose.js';
+import { setupMotion } from './motion.js';
+import { buildFpArm } from './fp-arms.js';
 
 const loader = new GLTFLoader();
-const pending = new Map(), loaded = new Map(); // url → Promise / mẫu đã tải
+const pending = new Map(), loaded = new Map(), clipsOf = new Map(); // url → Promise / mẫu đã tải / clip chuyển động
 
 /** Vật liệu PBR của GLB → Phong (đồng bộ ánh sáng với giáp hiệp sĩ, nhẹ hơn); texture lọc nearest giữ chất voxel. */
 export function toPhong(m, skinning = false) {
@@ -27,7 +29,7 @@ export function toPhong(m, skinning = false) {
 export function loadCharacterModel(url) {
   if (!pending.has(url)) pending.set(url, new Promise(res => loader.load(url, gl => {
     gl.scene.traverse(o => { if (o.isMesh) { const c = m => toPhong(m, !!o.isSkinnedMesh); o.material = Array.isArray(o.material) ? o.material.map(c) : c(o.material); } });
-    loaded.set(url, gl.scene); res(gl.scene);
+    loaded.set(url, gl.scene); clipsOf.set(url, gl.animations || []); res(gl.scene);
   }, undefined, e => { console.warn('Không tải được model nhân vật', url, e); res(null); })));
   return pending.get(url);
 }
@@ -142,6 +144,27 @@ export function buildGltfCharacter(v, tab) {
     const S = J['upperarm_' + s], E = J['lowerarm_' + s], W = J['hand_' + s];
     targets['upperarm_' + s] = [a.up, segFrame(S, E)]; targets['lowerarm_' + s] = [a.lo, segFrame(E, W)]; targets['hand_' + s] = [a.hand, segFrame(E, W, W)];
   }
+  if (v.clips) { // chạy bằng clip: khung xương giữ nguyên, vũ khí gắn vào xương tay (motion.js)
+    k.clips = v.clips;
+    const attachClip = () => {
+      const tpl = loaded.get(v.url); if (!tpl || (v.clipUrl && !loaded.has(v.clipUrl))) return false;
+      const scene = SkeletonUtils.clone(tpl), root = new THREE.Group(), matCopy = new Map();
+      root.matrixAutoUpdate = false; root.matrix.fromArray(v.matrix); root.add(scene); g.add(root);
+      const mat = m => { if (!matCopy.has(m)) { const c = m.clone(); if (v.tint && m.name === v.tint) c.color.setHex(tab); matCopy.set(m, c); mats.push(c); } return matCopy.get(m); };
+      scene.traverse(o => { if (o.isMesh) { o.material = Array.isArray(o.material) ? o.material.map(mat) : mat(o.material); o.castShadow = true; o.frustumCulled = false; } });
+      // giá vũ khí dưới xương tay: bỏ tỉ lệ chuẩn hoá của model để vũ khí cùng cỡ với mọi nhân vật; lưỡi theo +Y của xương như vũ khí gốc của model
+      const inv = 1 / new THREE.Vector3().setFromMatrixScale(root.matrix).x;
+      const holder = name => { const b = scene.getObjectByName(clean(name)); if (!b) { console.warn('Không thấy xương gắn vũ khí', name); return null; }
+        const h = new THREE.Group(); h.scale.setScalar(inv); h.rotation.y = Math.PI; b.add(h); return h; };
+      k.handR = holder(v.hand); k.handL = holder(v.hand.replace(/r$/, 'l').replace(/R$/, 'L'));
+      if (k.handR) { pivot.position.set(0, 0, 0); pivot.rotation.set(0, 0, 0); k.handR.add(pivot); }
+      if (k.handL && k.offPivot) { k.offPivot.position.set(0, 0, 0); k.offPivot.rotation.set(0, 0, 0); k.handL.add(k.offPivot); }
+      setupMotion(k, scene, clipsOf.get(v.clipUrl || v.url) || [], v); // clipUrl: clip mượn từ nhân vật cùng khung xương
+      return true;
+    };
+    k.ready = attachClip() ? Promise.resolve(k) : Promise.all([loadCharacterModel(v.url), v.clipUrl && loadCharacterModel(v.clipUrl)]).then(() => { attachClip(); return k; });
+    return k;
+  }
   const attach = v.rig === 'skinned' ? () => { const r = attachSkinned(v, tab, targets, mats); if (r) g.add(r); return !!r; } : () => attachParts(v, tab, targets, mats);
   k.ready = attach() ? Promise.resolve(k) : loadCharacterModel(v.url).then(() => { attach(); return k; });
   return k;
@@ -150,17 +173,24 @@ export function buildGltfCharacter(v, tab) {
 /** Tay góc nhìn thứ nhất của nhân vật GLB: rig (số đo) + hàm dựng một tay từ lưới của chính model. */
 export function gltfArms(v, tab) {
   const J = Object.fromEntries(Object.entries(v.joints).map(([k, p]) => [k, V(p)]));
-  const rig = { ...BUILTIN_RIG, dims: v.dims, headBox: v.headBox, torsoBox: v.torsoBox, legBox: v.legBox, twoHand: v.build === 'chibi' ? fitTwoHand(v) : BUILTIN_RIG.twoHand };
+  // chibi (tay ngắn, đầu to, mắt ở xa phía trước vai): góc nhìn thứ nhất dùng số đo người thường của hiệp sĩ dựng sẵn
+  // (tầm mắt, vai, độ dài tay), lưới tay của model được kéo dài theo đoạn; nếu không, vai nằm sau camera và tay không với tới vũ khí
+  const rig = v.build === 'chibi' ? BUILTIN_RIG : { ...BUILTIN_RIG, dims: v.dims, headBox: v.headBox, torsoBox: v.torsoBox, legBox: v.legBox };
+  if (v.fpArm) return { rig, build: (parent, side) => buildFpArm(parent, side, v.fpArm, rig.dims) }; // tay voxel vẽ riêng cho góc nhìn thứ nhất
   const build = (parent, side) => {
     const s = side > 0 ? 'R' : 'L', mats = [];
     const seg = len => { const p = new THREE.Group(); parent.add(p); p.userData.len = len; return p; };
     const a = { up: seg(v.dims.armA), lo: seg(v.dims.armB), hand: new THREE.Group(), pa: 0 }; parent.add(a.hand);
     const S = J['upperarm_' + s], E = J['lowerarm_' + s], W = J['hand_' + s];
-    const targets = { ['upperarm_' + s]: [a.up, segFrame(S, E)], ['lowerarm_' + s]: [a.lo, segFrame(E, W)], ['hand_' + s]: [a.hand, segFrame(E, W, W)] };
-    // skinned: cả lưới da được dựng, nhưng mọi xương không thuộc tay này bị thu về một điểm ở vai (co gần bằng 0),
-    // nên chỉ còn thấy đúng một cánh tay
+    // skinned: bắp tay là một phần của lưới da, không ẩn riêng được như khối của hiệp sĩ dựng sẵn → xương bắp tay thu về khuỷu
+    // (co gần bằng 0), góc nhìn thứ nhất chỉ còn cẳng tay và bàn tay, bắp tay không che tầm nhìn
+    const upAt = v.rig === 'skinned' ? new THREE.Group() : a.up; if (upAt !== a.up) { upAt.scale.setScalar(1e-3); a.lo.add(upAt); }
+    const targets = { ['upperarm_' + s]: [upAt, segFrame(S, E)], ['lowerarm_' + s]: [a.lo, segFrame(E, W)], ['hand_' + s]: [a.hand, segFrame(E, W, W)] };
+    // skinned: cả lưới da được dựng, nhưng mọi xương không thuộc tay này bị thu về một điểm ở khuỷu (co gần bằng 0),
+    // nên chỉ còn thấy đúng một cánh tay. Gắn dưới cẳng tay chứ không dưới bắp tay: góc nhìn thứ nhất ẩn nhóm bắp tay,
+    // gắn ở đó thì cả lưới tay bị ẩn theo
     const attach = v.rig === 'skinned' ? () => { const r = attachSkinned(v, tab, targets, mats); if (!r) return false;
-      const hide = new THREE.Group(); hide.scale.setScalar(1e-4); a.up.add(hide); hide.add(r); return true; } : () => attachParts(v, tab, targets, mats);
+      const hide = new THREE.Group(); hide.scale.setScalar(1e-4); a.lo.add(hide); hide.add(r); return true; } : () => attachParts(v, tab, targets, mats);
     if (!attach()) loadCharacterModel(v.url).then(attach);
     return a;
   };

@@ -18,7 +18,7 @@ export type ClientMsg =
 export interface LobbyPlayer { pid: number; name: string; host: boolean; }
 export interface RosterWire { id: number; name: string; short: string; tab: number; weapon: WeaponId; character: string; human: boolean; }
 /** Trạng thái một người đấu trong ảnh chụp: mảng gọn theo thứ tự FIELDS để gói tin nhỏ. */
-export const FIELDS = ['id', 'x', 'z', 'vx', 'vz', 'yaw', 'hp', 'st', 'state', 't', 'dur', 'atkType', 'riposte', 'morphed', 'flash', 'deadT', 'killType', 'wins', 'dodgeSide', 'walk', 'mom', 'armor', 'skSide'] as const;
+export const FIELDS = ['id', 'x', 'z', 'vx', 'vz', 'yaw', 'hp', 'st', 'state', 't', 'dur', 'atkType', 'riposte', 'morphed', 'flash', 'deadT', 'killType', 'wins', 'dodgeSide', 'walk', 'mom', 'armor', 'skSide', 'hand'] as const;
 
 export type ServerMsg =
   | { t: 'error'; msg: string }

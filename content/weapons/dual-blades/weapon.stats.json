@@ -1,12 +1,13 @@
 {
   "id": "dual-blades",
   "name": "Song đao",
-  "desc": "Nhanh, liên hoàn, đỡ yếu",
+  "desc": "Bấm hai lần: chém liên hoàn",
   "class": "sword",
   "heavy": false,
   "order": 60,
   "blockCost": 1.2,
   "drainMul": 0.85,
+  "combo": true,
   "attacks": {
     "slash": { "wind": 0.4, "rel": 0.18, "rec": 0.26, "dmg": 23, "range": 2.15, "arc": 120, "cost": 10 },
     "stab":  { "wind": 0.42, "rel": 0.12, "rec": 0.3, "dmg": 24, "range": 2.2, "arc": 16, "cost": 9 },

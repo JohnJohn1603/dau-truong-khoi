@@ -32,6 +32,8 @@ export interface Weapon {
   guardArc?: number; // nửa góc (độ) đỡ được tính từ hướng nhìn; mặc định 80. Khiên che rộng hơn
   dodgeMul?: number; // hệ số thể lực mỗi lần lách; mặc định 1
   moveMul?: number;  // hệ số tốc độ chạy; mặc định 1
+  combo?: boolean;   // song đao: bấm đòn lần hai ngay sau đòn đầu thì lưỡi tay kia chém tiếp rất nhanh (liên hoàn)
+  backstab?: boolean; // dao găm: đâm trúng sau lưng là hạ gục ngay
   slash: Attack;
   stab: Attack;
   over: Attack;
@@ -49,7 +51,7 @@ export function weaponById(id: unknown): Weapon {
 }
 
 /** Nhân vật: hình (ở client) và một skill chủ động + một nội tại (ở lõi). Máy chủ kiểm tra id có trong danh mục; id lạ thì về mặc định. */
-export const DEFAULT_CHARACTER = 'knight-grey';
+export const DEFAULT_CHARACTER = 'kaykit-knight';
 export const CHARACTER_LIST = CHARACTER_DATA;
 export type CharacterInfo = (typeof CHARACTER_DATA)[number];
 const CHAR_BY_ID = new Map<string, CharacterInfo>(CHARACTER_DATA.map(c => [c.id, c]));

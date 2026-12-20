@@ -195,6 +195,21 @@ Mục tiêu: hệ thống chạy với **id vũ khí dạng chuỗi bất kỳ**
 - **Thử với**: KayKit Character Animations trên Knight KayKit; Quaternius UAL trên nhân vật cùng rig.
 - **Xong khi**: thời điểm chạm của clip lệch lúc lõi xét trúng ≤ 16 ms; 3 đòn qua `TELEGRAPH`; ms tạo dáng ≤ 0,6 ms/nhân vật; bỏ clip ra thì mọi thứ về tư thế tự tính.
 
+**Đã làm (bản đầu):** clip nằm ngay trong model nhân vật thay vì `content/motions/`. Manifest nhân vật khai báo `"clips"`:
+ô của game → tên clip; với đòn là `["tên clip", giây bắt đầu vung, giây vung xong]`, đo bằng tốc độ mũi vũ khí; `"hand"` là xương gắn vũ khí.
+- Ô: `idle walk run back strafeL strafeR block hit death dodgeL dodgeR kick`, và `two_* / one_* / dual_*` cho `idle slash stab over`
+  (two: kiếm dài, rìu, chùy, giáo; one: kiếm khiên, dao găm; dual: song đao).
+- `npm run assets` chỉ giữ clip được khai báo, bỏ kênh không đổi và kênh của xương điều khiển IK, lưu góc quay 16 bit.
+  Clip có ngân sách riêng (`clipBytes`: khuyên 300 KB, tối đa 500 KB).
+- `client/src/rig/motion.js`: mixer, trộn ~0,1 giây, đòn ánh xạ ba đoạn như trên, đi / chạy / đi lùi / chạy ngang theo vận tốc.
+  Vũ khí và vật tay trái gắn vào xương tay. Góc nhìn thứ nhất vẫn tự tính.
+- Hiệp Sĩ KayKit dùng 22 clip sẵn trong file của nó. Chưa có: IK tay trái bám cán chồng lên clip, chết theo kiểu đòn, `TELEGRAPH`.
+- Năm nhân vật còn lại (Barbarian, Mage, Rogue, Rogue trùm đầu, Skeleton Mage) cùng khung xương, khai báo `"motion": "kaykit-knight"`:
+  file của chúng không mang clip, client tải clip từ file của Hiệp Sĩ. Bộ kiểm tra so tên và thứ tự xương với nguồn.
+  Cả bộ khai báo cùng `"height"` và `"eye"` để cùng tỉ lệ với clip và cùng tầm mắt ở góc nhìn thứ nhất.
+- Đã thử chuyển clip sang hiệp sĩ voxel (tay theo vị trí bàn tay + IK, chân theo hướng xương): đòn đơn giản ổn, đòn phức tạp gãy khớp
+  vì tỉ lệ khác xa. Bỏ hướng đó, thay cả 5 nhân vật cũ bằng nhân vật KayKit.
+
 ### Giai đoạn 7: Skill bậc 1 (1,5 ngày)
 - `content/skills/<id>.json`: bộ số thay cho một ô `slash/stab/over` của một vũ khí (asset-import-plan mục 3.4), kèm `motion` tuỳ chọn.
 - Vũ khí trong `weapon.stats.json` khai báo `skills: { over: "heavy-overhead" }` để thay ô mặc định; bộ sinh gộp lại thành `Weapon` hoàn chỉnh trong `content.gen.ts`. Lõi không cần biết khái niệm "skill".

@@ -13,16 +13,17 @@ import { selftest } from './selftest.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DEFAULT_WEAPON = 'sword'; // khớp DEFAULT_WEAPON trong shared/src/data.ts
-const DEFAULT_CHARACTER = 'knight-grey'; // khớp DEFAULT_CHARACTER trong shared/src/data.ts
+const DEFAULT_CHARACTER = 'kaykit-knight'; // khớp DEFAULT_CHARACTER trong shared/src/data.ts
+const FIXTURE_CHARACTER = 'knight-grey';   // nhân vật mặc định trong các mẫu tools/assets/fixtures/
 const ASSET_DIRS = ['client/public/assets/weapons', 'client/public/assets/characters'];
 
 /** Kiểm tra một thư mục nội dung và (tuỳ chọn) so / ghi file sinh. outRoot = null: chỉ kiểm tra. Trả về Report. */
-export async function run({ contentDir, outRoot = null, mode = 'write' }) {
+export async function run({ contentDir, outRoot = null, mode = 'write', defaultCharacter = FIXTURE_CHARACTER }) {
   const { rep, weapons, characters } = await loadContent(contentDir, ROOT);
   if (!rep.errors.length && !weapons.some(w => w.id === DEFAULT_WEAPON))
     rep.error('REF', DEFAULT_WEAPON, '', `thiếu vũ khí mặc định "${DEFAULT_WEAPON}"`, 'lõi dùng nó khi id vũ khí không hợp lệ');
-  if (!rep.errors.length && !characters.some(c => c.id === DEFAULT_CHARACTER))
-    rep.error('REF', DEFAULT_CHARACTER, '', `thiếu nhân vật mặc định "${DEFAULT_CHARACTER}"`, 'dùng khi id nhân vật không hợp lệ');
+  if (!rep.errors.length && !characters.some(c => c.id === defaultCharacter))
+    rep.error('REF', defaultCharacter, '', `thiếu nhân vật mặc định "${defaultCharacter}"`, 'dùng khi id nhân vật không hợp lệ');
   rep.weaponCount = weapons.length; rep.characterCount = characters.length;
   if (rep.errors.length || !outRoot) return rep;
   const client = await buildClient(weapons, packGlb, BUILTIN_GRIP_L, characters);
@@ -51,7 +52,7 @@ if (args.includes('--selftest')) {
   process.exitCode = (await selftest(run)) ? 0 : 1;
 } else {
   const mode = args.includes('--check') ? 'check' : 'write';
-  const rep = await run({ contentDir: join(ROOT, 'content'), outRoot: ROOT, mode });
+  const rep = await run({ contentDir: join(ROOT, 'content'), outRoot: ROOT, mode, defaultCharacter: DEFAULT_CHARACTER });
   rep.print();
   if (rep.errors.length) {
     console.log(`\n✗ ${rep.errors.length} lỗi, ${rep.warnings.length} cảnh báo.${mode === 'write' ? ' Chưa sinh file.' : ''}`);

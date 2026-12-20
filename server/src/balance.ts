@@ -1,5 +1,5 @@
 // Đo cân bằng: cho 2 bot đấu tay đôi nhiều trận và in tỉ lệ thắng.
-//   npm run balance -w server               → vũ khí đấu vũ khí (hai bên cùng là Hiệp Sĩ Xám), rồi nhân vật đấu nhân vật (cùng kiếm)
+//   npm run balance -w server               → vũ khí đấu vũ khí (hai bên cùng là Hiệp Sĩ), rồi nhân vật đấu nhân vật (cùng kiếm)
 //   npm run balance -w server -- --n 200    → số trận mỗi cặp (mặc định 60)
 //   npm run balance -w server -- --diff med → độ khó bot (mặc định hard)
 // Mục tiêu (docs/skills.md): mỗi cặp trong khoảng 45–55%.
@@ -37,6 +37,6 @@ function table(title: string, ids: string[], names: string[], make: (id: string)
   console.log('Tổng: ' + ids.map((_, i) => `${names[i]} ${Math.round(total[i][0] / Math.max(1, total[i][1]) * 100)}%`).join(' · '));
 }
 const t0 = Date.now();
-if (!process.argv.includes('--chars')) table('Vũ khí', WEAPON_LIST.map(w => w.id), WEAPON_LIST.map(w => w.name), w => ({ w, c: 'knight-grey' }));
+if (!process.argv.includes('--chars')) table('Vũ khí', WEAPON_LIST.map(w => w.id), WEAPON_LIST.map(w => w.name), w => ({ w, c: 'kaykit-knight' }));
 if (!process.argv.includes('--weapons')) table('Nhân vật', CHARACTER_LIST.map(c => c.id), CHARACTER_LIST.map(c => c.name), c => ({ w: 'sword', c }));
 console.log(`\n${((Date.now() - t0) / 1000).toFixed(1)} giây`);

@@ -12,6 +12,10 @@ export type FState = 'idle' | 'windup' | 'release' | 'recovery' | 'parry' | 'rec
   // skill nhân vật (docs/skills.md); Gồng sắt không phải trạng thái mà là f.armor
   | 'kick' | 'stance' | 'lunge' | 'wall' | 'dash';
 export const SKILL_STATES: FState[] = ['kick', 'stance', 'lunge', 'wall', 'dash'];
+/** Song đao: nhát hai vào đòn bằng ×COMBO_WIND thời gian thường; còn bấm được tới COMBO_GRACE giây sau khi nhát đầu hồi xong. */
+export const COMBO_WIND = .5, COMBO_GRACE = .12;
+/** Đâm lưng: góc (rad) tính từ hướng nhìn của người bị đánh tới kẻ tấn công, quá góc này là sau lưng. */
+export const BACKSTAB_ANG = 120 * Math.PI / 180;
 export type Phase = 'attract' | 'countdown' | 'fight' | 'roundEnd' | 'matchEnd';
 export interface Vec { x: number; y: number; z: number; }
 /** Thao tác di chuyển của người chơi thật trong một tick. */
@@ -31,6 +35,8 @@ export interface Fighter {
   windMul: number; flash: number; deadT: number; walk: number; killType: AtkType | null;
   /** khí thế (0–100); giây Gồng sắt còn lại; giây còn được ra đòn nhanh sau Lướt chém; hướng lướt; đòn đạp / lao đã xét chưa */
   mom: number; armor: number; quick: number; skSide: number; skDone: boolean;
+  /** tay đang ra đòn (0 phải, 1 trái: đòn liên hoàn của song đao); hạn bấm đòn liên hoàn */
+  hand: number; comboUntil: number;
   input: MoveInput;
 }
 
@@ -47,6 +53,8 @@ export type SimEvent =
   | { k: 'skillFail'; f: number }
   | { k: 'kick'; att: number; def: number; broke: boolean }
   | { k: 'stanceCounter'; att: number; def: number; type: AtkType }
+  | { k: 'combo'; f: number; type: AtkType }
+  | { k: 'backstab'; att: number; def: number }
   | { k: 'dodgeOut'; att: number; def: number; type: AtkType }
   | { k: 'whiff'; att: number; type: AtkType }
   | { k: 'counter'; att: number; def: number; type: AtkType; early: number }
@@ -82,7 +90,7 @@ export function makeFighter(id: number, isBot: boolean): Fighter {
     parryStart: -9, perfectOK: true, lastParryRelease: -9, riposteUntil: 0,
     lastSpend: -9, buffer: null, lastDodge: -9, dodgeReady: 0, dodgeSide: 0,
     windMul: 1, flash: 0, deadT: 0, walk: 0, killType: null,
-    mom: 0, armor: 0, quick: 0, skSide: 1, skDone: false,
+    mom: 0, armor: 0, quick: 0, skSide: 1, skDone: false, hand: 0, comboUntil: 0,
     input: { fwd: 0, side: 0, sprint: false },
   };
 }
@@ -177,7 +185,7 @@ export class Sim {
   // ---------------------------------------------------------------- hiệp và trận
   startMatch() { this.round = 1; for (const f of this.fighters) { f.wins = 0; f.mom = MOM.start; } this.startRound(); }
   resetFighter(f: Fighter, x: number, z: number, yaw: number) {
-    Object.assign(f, { yaw, hp: 100, st: 100, buffer: null, riposteUntil: 0, lastParryRelease: -9, deadT: 0, flash: 0, killType: null, hitSet: [], dodgeReady: 0, lastDodge: -9, armor: 0, quick: 0 });
+    Object.assign(f, { yaw, hp: 100, st: 100, buffer: null, riposteUntil: 0, lastParryRelease: -9, deadT: 0, flash: 0, killType: null, hitSet: [], dodgeReady: 0, lastDodge: -9, armor: 0, quick: 0, hand: 0, comboUntil: 0 });
     f.pos.x = x; f.pos.z = z; f.vel.x = f.vel.z = 0;
     this.setState(f, 'idle');
   }
@@ -285,7 +293,9 @@ export class Sim {
   /** `back`: số giây lùi thời điểm bấm (bù độ trễ), chỉ ảnh hưởng việc xét phản đòn khớp loại. */
   startAttack(f: Fighter, type: AtkType, back = 0): boolean {
     if (this.phase !== 'fight' || f.state === 'dead') return false;
-    if (f.state === 'windup') { if (type !== f.atkType && !f.morphed) return this.morph(f, type, back); return false; }
+    if (f.state === 'windup') { if (type !== f.atkType && !f.morphed && f.hand === 0) return this.morph(f, type, back); return false; }
+    if (f.weapon.combo && f.hand === 0 && this.now <= f.comboUntil && (f.state === 'recovery' || f.state === 'idle')) return this.combo(f, type, back);
+    if (f.weapon.combo && f.hand === 0 && f.state === 'release') { f.buffer = { type, t: this.now }; return false; } // nhát hai ra ngay khi nhát đầu chém xong
     const fromWall = f.state === 'wall' && f.t >= SKILL.wall.enter; // ra đòn thẳng từ Tường khiên
     if (f.state !== 'idle' && f.state !== 'parry' && !fromWall) {
       if (['recovery', 'recoil', 'feint', 'release', 'stun', 'dodge', ...SKILL_STATES].includes(f.state)) f.buffer = { type, t: this.now };
@@ -296,10 +306,21 @@ export class Sim {
     if (f.state === 'parry') f.lastParryRelease = this.now;
     const rip = this.now < f.riposteUntil; f.riposteUntil = 0;
     this.spend(f, a.cost);
-    Object.assign(f, { atkType: type, atk: a, riposte: rip, hitDone: false, hitSet: [], atkStart: this.now - back, morphed: false });
+    Object.assign(f, { atkType: type, atk: a, riposte: rip, hitDone: false, hitSet: [], atkStart: this.now - back, morphed: false, hand: 0, comboUntil: 0 });
     const quick = f.quick > 0 ? SKILL.dash.quickMul : 1; f.quick = 0; // đòn ngay sau Lướt chém ra nhanh hơn
     this.setState(f, 'windup', a.wind / this.tune.atkSpeed * (rip ? .7 : 1) * quick * f.windMul);
     this.emit({ k: 'swing', f: f.id, type });
+    this.notifyBrains('attack', f, { type, windEnd: this.now + f.dur, rel: a.rel / this.tune.atkSpeed });
+    return true;
+  }
+  /** Song đao: nhát thứ hai bằng lưỡi tay trái, bấm trong lúc nhát đầu đang hồi. Vào đòn nhanh gấp đôi, không đổi đòn được. */
+  combo(f: Fighter, type: AtkType, back = 0): boolean {
+    const a = f.weapon[type];
+    if (f.st < 1) { this.emit({ k: 'noStamina', f: f.id }); return false; }
+    this.spend(f, a.cost); f.buffer = null;
+    Object.assign(f, { atkType: type, atk: a, riposte: false, hitDone: false, hitSet: [], atkStart: this.now - back, morphed: false, hand: 1, comboUntil: 0 });
+    this.setState(f, 'windup', Math.max(.25, a.wind * COMBO_WIND) / this.tune.atkSpeed);
+    this.emit({ k: 'combo', f: f.id, type }); this.emit({ k: 'swing', f: f.id, type });
     this.notifyBrains('attack', f, { type, windEnd: this.now + f.dur, rel: a.rel / this.tune.atkSpeed });
     return true;
   }
@@ -406,12 +427,15 @@ export class Sim {
           if (o === f || o.state === 'dead' || f.hitSet.includes(o.id)) continue;
           this.hitCheck(f, o, p0, p1);
         }
+        if (f.state === 'release' && f.t >= f.dur && f.weapon.combo && f.hand === 0) f.comboUntil = this.now + f.atk!.rec / this.tune.atkSpeed + COMBO_GRACE;
         if (f.state === 'release' && f.t >= f.dur) {
           if (checkHits && !f.hitDone && !f.hitSet.length) {
             const o = this.fighters.find(o => o !== f && o.state !== 'dead' && o.lastDodge >= f.atkStart - .05 && Math.hypot(o.pos.x - f.pos.x, o.pos.z - f.pos.z) < f.atk!.range + 2);
             this.emit(o ? { k: 'dodgeOut', att: f.id, def: o.id, type: f.atkType! } : { k: 'whiff', att: f.id, type: f.atkType! });
           }
           this.setState(f, 'recovery', f.atk!.rec / this.tune.atkSpeed);
+          // đã bấm đòn trong lúc nhát đầu của song đao đang chém: ra nhát hai ngay
+          if (f.buffer && f.weapon.combo && f.hand === 0 && this.now - f.buffer.t < .4) { const b = f.buffer; f.buffer = null; this.combo(f, b.type); }
         }
         break;
       }
@@ -543,6 +567,13 @@ export class Sim {
       def.st = 0; this.setState(def, 'stun', .8);
       this.emit({ k: 'guardBreak', att: att.id, def: def.id, type, dmg: dmg * .5 });
       this.damage(def, dmg * .5, att);
+      return;
+    }
+    // dao găm đâm trúng sau lưng (kẻ tấn công nằm trong 120° phía sau người bị đánh): hạ gục ngay. Chỉ Tường khiên (đỡ mọi hướng) chặn được, đã xét ở trên
+    if (att.weapon.backstab && type === 'stab' && Math.abs(relAngle(def, att.pos).ang) > BACKSTAB_ANG) {
+      this.emit({ k: 'backstab', att: att.id, def: def.id });
+      this.emit({ k: 'hit', att: att.id, def: def.id, type, dmg: def.hp, defState: def.state, defAtkType: def.atkType, early, morphBait: false });
+      att.mom = Math.min(MOM.max, att.mom + MOM.hit); this.damage(def, 1e4, att);
       return;
     }
     const defState = def.state, defAtkType = def.atkType;

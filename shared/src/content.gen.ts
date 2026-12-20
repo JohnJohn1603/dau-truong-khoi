@@ -2,45 +2,45 @@
 import type { PassiveId, SkillId, Weapon } from './data.ts';
 
 /** Phiên bản nội dung gameplay (băm số liệu). Trang game và máy chủ phải trùng giá trị này. */
-export const CONTENT_VERSION = '132176773003';
+export const CONTENT_VERSION = '5fba22103248';
 
 /** Vũ khí theo thứ tự hiển thị. */
 export const WEAPON_DATA: Weapon[] = [
   {
     id: "sword",
-    name: "Kiếm",
-    desc: "Nhanh, đâm tốt",
+    name: "Kiếm dài",
+    desc: "Tầm xa, đòn nặng, chậm hơn",
     class: "sword",
     heavy: false,
     order: 10,
-    blockCost: 1,
+    blockCost: 1.1,
     drainMul: 1,
     slash: {
-      wind: 0.49,
-      rel: 0.22,
-      rec: 0.32,
+      wind: 0.56,
+      rel: 0.23,
+      rec: 0.38,
       dmg: 28,
-      range: 2.35,
+      range: 2.4,
       arc: 110,
-      cost: 12
+      cost: 13
     },
     stab: {
-      wind: 0.5,
-      rel: 0.14,
-      rec: 0.38,
+      wind: 0.57,
+      rel: 0.15,
+      rec: 0.42,
       dmg: 33,
       range: 2.75,
       arc: 14,
-      cost: 10
+      cost: 11
     },
     over: {
-      wind: 0.63,
-      rel: 0.2,
-      rec: 0.45,
+      wind: 0.7,
+      rel: 0.21,
+      rec: 0.5,
       dmg: 40,
-      range: 2.3,
+      range: 2.35,
       arc: 30,
-      cost: 16,
+      cost: 17,
       stun: 0.45
     }
   },
@@ -161,7 +161,7 @@ export const WEAPON_DATA: Weapon[] = [
   {
     id: "sword-shield",
     name: "Kiếm khiên",
-    desc: "Đỡ chắc, đòn ngắn",
+    desc: "Kiếm ngắn nhanh, khiên đỡ chắc",
     class: "sword",
     heavy: false,
     order: 50,
@@ -201,12 +201,13 @@ export const WEAPON_DATA: Weapon[] = [
   {
     id: "dual-blades",
     name: "Song đao",
-    desc: "Nhanh, liên hoàn, đỡ yếu",
+    desc: "Bấm hai lần: chém liên hoàn",
     class: "sword",
     heavy: false,
     order: 60,
     blockCost: 1.2,
     drainMul: 0.85,
+    combo: true,
     slash: {
       wind: 0.4,
       rel: 0.18,
@@ -239,38 +240,39 @@ export const WEAPON_DATA: Weapon[] = [
   {
     id: "dagger",
     name: "Dao găm",
-    desc: "Nhanh nhất, lách khéo",
+    desc: "Đâm sau lưng là hạ gục",
     class: "sword",
     heavy: false,
     order: 70,
-    blockCost: 1.4,
+    blockCost: 1.25,
     drainMul: 0.7,
     dodgeMul: 0.6,
     moveMul: 1.06,
+    backstab: true,
     slash: {
-      wind: 0.36,
+      wind: 0.34,
       rel: 0.14,
       rec: 0.24,
-      dmg: 19,
-      range: 1.85,
+      dmg: 20,
+      range: 1.7,
       arc: 100,
       cost: 8
     },
     stab: {
-      wind: 0.38,
+      wind: 0.36,
       rel: 0.1,
       rec: 0.26,
-      dmg: 28,
-      range: 1.9,
+      dmg: 26,
+      range: 1.75,
       arc: 14,
       cost: 8
     },
     over: {
-      wind: 0.46,
+      wind: 0.44,
       rel: 0.16,
       rec: 0.32,
       dmg: 24,
-      range: 1.8,
+      range: 1.65,
       arc: 26,
       cost: 11,
       stun: 0.3
@@ -281,45 +283,45 @@ export const WEAPON_DATA: Weapon[] = [
 /** Nhân vật theo thứ tự hiển thị: id, tên, skill chủ động và nội tại (hình nằm ở client). */
 export const CHARACTER_DATA: { id: string; name: string; order: number; skill: SkillId | null; passive: PassiveId | null }[] = [
   {
-    id: "knight-grey",
-    name: "Hiệp Sĩ Xám",
+    id: "kaykit-knight",
+    name: "Hiệp Sĩ",
     order: 10,
-    skill: "kick",
-    passive: "steady"
-  },
-  {
-    id: "knight-red",
-    name: "Kiếm Sư Đỏ",
-    order: 20,
-    skill: "riposte",
-    passive: "sly"
-  },
-  {
-    id: "knight-straw",
-    name: "Lính Gác Rơm",
-    order: 30,
-    skill: "lunge",
-    passive: "swift"
-  },
-  {
-    id: "blocky-guard",
-    name: "Lính Khối",
-    order: 40,
-    skill: "armor",
-    passive: "sturdy"
-  },
-  {
-    id: "bone-guard",
-    name: "Vệ Binh",
-    order: 50,
     skill: "wall",
     passive: "enduring"
   },
   {
-    id: "kaykit-knight",
-    name: "Hiệp Sĩ KayKit",
-    order: 60,
+    id: "kaykit-barbarian",
+    name: "Chiến Binh Man",
+    order: 20,
+    skill: "armor",
+    passive: "sturdy"
+  },
+  {
+    id: "kaykit-rogue",
+    name: "Đạo Tặc",
+    order: 30,
     skill: "dash",
     passive: "nimble"
+  },
+  {
+    id: "kaykit-rogue-hooded",
+    name: "Sát Thủ",
+    order: 40,
+    skill: "lunge",
+    passive: "swift"
+  },
+  {
+    id: "kaykit-mage",
+    name: "Pháp Sư",
+    order: 50,
+    skill: "riposte",
+    passive: "sly"
+  },
+  {
+    id: "kaykit-skeleton-mage",
+    name: "Pháp Sư Xương",
+    order: 60,
+    skill: "kick",
+    passive: "steady"
   }
 ];

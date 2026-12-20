@@ -6,8 +6,10 @@ import { scene, vmScene } from './world.js';
 import { BUILTIN_RIG, SKIN, buildArm, buildKnight, knightMats } from './rig/builtin-knight.js';
 import { CHARACTER_VISUALS } from './content.gen.js';
 import { buildGltfCharacter, gltfArms, loadCharacterModel } from './rig/gltf-character.js';
+import { updateMotion } from './rig/motion.js';
 import { DEFAULT_CHARACTER, SKILL } from '@dtk/shared';
 import { buildWeaponFor } from './rig/weapon.js';
+import { holdOf, holdTable, mainRests, offPoseFor } from './rig/holds.js';
 export { BUILTIN_RIG, buildArm, buildKnight, knightMats, buildWeaponFor };
 const charVisual=id=>CHARACTER_VISUALS[id]||CHARACTER_VISUALS[DEFAULT_CHARACTER];
 /** Default surcoat colour of a character (used where no fighter colour applies, e.g. the viewer). */
@@ -40,7 +42,8 @@ export function ikPlace(arm,S,H,pole){
   const ca=clamp((a*a+d*d-b*b)/(2*a*d),-1,1),sa=Math.sqrt(1-ca*ca);
   _N.copy(pole).addScaledVector(_D,-pole.dot(_D));if(_N.lengthSq()<1e-6)_N.set(0,-1,0);_N.normalize();
   _E.copy(S).addScaledVector(_D,a*ca).addScaledVector(_N,a*sa);_W.copy(S).addScaledVector(_D,d);
-  const w=arm.w||1;placeSeg(arm.up,S,_E,A,w);placeSeg(arm.lo,_E,_W,B,w);arm.hand.position.copy(_W);arm.hand.quaternion.copy(arm.lo.quaternion);arm.hand.scale.setScalar(arm.hw||1);
+  const w=arm.w||1;placeSeg(arm.up,S,_E,arm.up.userData.len??A,w);placeSeg(arm.lo,_E,_W,arm.lo.userData.len??B,w);arm.hand.position.copy(_W);arm.hand.quaternion.copy(arm.lo.quaternion);arm.hand.scale.setScalar(arm.hw||1);
+  // userData.len: độ dài thật của lưới tay, có thể khác số đo của rig (tay chibi ở góc nhìn thứ nhất) → đoạn được kéo cho khớp
   return Math.max(0,dist-d);}
 export function placeSeg(p,a,b,len,w=1){_D.copy(b).sub(a);const l=Math.max(.01,_D.length());p.position.copy(a);p.quaternion.setFromUnitVectors(Z,_D.divideScalar(l));p.scale.set(w,w,l/len);}
 // --- body avoidance: arms are kept outside the helmet and the chest/faulds block.
@@ -85,6 +88,7 @@ export function solveArm(arm,side,yaw,h,dt){
 }
 export const _twOrd=[];for(let y=-.6;y<=.9001;y+=.1)_twOrd.push({a:+y.toFixed(2),b:0});
 export function updateKnight(k,f,pz,dt){
+  if(k.mixer){updateMotion(k,f,dt);return;} // nhân vật chạy bằng clip (rig/motion.js)
   useRig(k);const D=k.dims;
   const dead=f.state==='dead',spd=Math.hypot(f.vel.x,f.vel.z),walkA=dead?0:Math.min(1,spd/2);
   // breathing: slow chest rise, deeper when out of stamina, damped while walking
@@ -94,8 +98,11 @@ export function updateKnight(k,f,pz,dt){
   const hk=k.hit*k.hit*(3-2*k.hit); // smooth kick shape
   const pv=k.pivot;pv.rotation.set(pz.bpitch,pz.byaw,pz.roll);k.weapon.spin.rotation.y=pz.spin;
   _hR.set(pz.bx,pz.by+br*.008-hk*.05,pz.bz+hk*.06);pv.position.copy(_hR);
-  // two-handed: weapon hand at the pivot, off hand on the weapon's own grip_L point (scaled like the weapon)
-  _hL.copy(k.weapon.gripL).multiplyScalar(k.wpnScale).applyEuler(_eul.set(pz.bpitch,pz.byaw,pz.roll,'YXZ')).add(_hR);
+  const oz=k.offPivot?offPoseFor(f,dt,rigPose(k),k):null;
+  if(oz){ // left hand has its own item / pose (shield, second sabre, free fist)
+    _hL.set(oz.bx,oz.by+br*.008-hk*.04,oz.bz+hk*.05);k.offPivot.position.copy(_hL);k.offPivot.rotation.set(oz.bpitch,oz.byaw,oz.roll);if(k.weapon.offSpin)k.weapon.offSpin.rotation.y=oz.spin;
+  }else // two-handed: weapon hand at the pivot, off hand on the weapon's own grip_L point (scaled like the weapon)
+    _hL.copy(k.weapon.gripL).multiplyScalar(k.wpnScale).applyEuler(_eul.set(pz.bpitch,pz.byaw,pz.roll,'YXZ')).add(_hR);
   // torso twist: pick the yaw that lets both hands reach their targets clear of the body, with a mild pull back to neutral
   // (collision is part of the cost: twisting the chest out of the way is how short chibi arms sweep across it)
   for(const o of _twOrd){const y=o.a;o.b=overReach(1,y,_hR)**2*30+overReach(-1,y,_hL)**2*20+y*y*.04+Math.abs(y-k.twist)*.01;}
@@ -191,8 +198,9 @@ export function arcHand(cur,a,b,t){
  *  without a rig (the local player's first-person view) the built-in knight's table is used. */
 export function poseFor(f,dt,rig){
   if(rig)useRig(rig);
-  const T=rig?rigPose(rig):POSE,cur=f.pose||(f.pose=Object.assign({},T.idle));let tgt,k;
-  switch(f.state){
+  const T=holdTable(rig?rigPose(rig):POSE,rig,holdOf(f.weapon)),cur=f.pose||(f.pose=Object.assign({},T.idle));let tgt,k;
+  switch(mainRests(f)?'rest':f.state){
+    case'rest':tgt=T.idle;k=14;break; // dual sabres: the left blade is cutting, the right one waits
     case'windup':tgt=T[W_OF[f.atkType]];k=f.riposte?30:26;break; // fast pose change so the attack type reads in the first ~100ms
     case'release':{const p=easeOut(clamp(f.t/f.dur,0,1));const a=T[W_OF[f.atkType]],b=T[E_OF[f.atkType]];for(const key of POSE_KEYS)cur[key]=lerp(a[key],b[key],p);arcHand(cur,a,b,p);return cur;}
     case'recovery':tgt=T.idle;k=9;break;
@@ -212,10 +220,19 @@ export function poseFor(f,dt,rig){
 
 // one knight model per bot; `knight` stays as the first one
 export let knight=null,knights=[];
+/** Give character k its weapon: the main item on the right-hand pivot, and for one-handed holds a left-hand pivot (with the shield / second sabre). */
+export function attachWeapon(k,weapon){
+  if(k.weapon){k.pivot.remove(k.weapon.w);}if(k.offPivot){k.offPivot.parent?.remove(k.offPivot);k.offPivot=null;}
+  const wp=buildWeaponFor(weapon);wp.w.scale.setScalar(k.wpnScale);k.pivot.add(wp.w);k.weapon=wp;
+  if(holdOf(weapon)!=='two'){const op=new THREE.Group();op.rotation.order='YXZ';if(wp.off){wp.off.scale.setScalar(k.wpnScale);op.add(wp.off);}(k.handL||k.g).add(op);k.offPivot=op;}
+  return wp;
+}
+/** Left-hand pose of f (null when both hands share the grip). */
+export const offPose=(f,dt,rig)=>offPoseFor(f,dt,rig?rigPose(rig):POSE,rig||null);
 export function setupKnight(){
-  for(const k of knights)scene.remove(k.g);knights=[];
+  for(const k of knights){scene.remove(k.g);for(const m of Object.values(k.ground||{}))scene.remove(m);}knights=[]; // k.ground: vệt skill dưới đất (skillfx.js)
   for(const b of bots){const k=buildCharacter(b.character,b.tab||TABARD[CFG.diff]);
-    const wp=buildWeaponFor(b.weapon);wp.w.scale.setScalar(k.wpnScale);k.pivot.add(wp.w);k.weapon=wp;scene.add(k.g);knights.push(k);}
+    attachWeapon(k,b.weapon);scene.add(k.g);knights.push(k);}
   knight=knights[0]||null;
 }
 export let vm=null;export const vmRoot=new THREE.Group();vmScene.add(vmRoot);
@@ -231,13 +248,17 @@ export function setupViewmodel(){
   if(vm)for(const o of vm.parts)vmRoot.remove(o);
   const arms=characterArms(player.character,player.tab);vmRig=arms.rig;placeVmShoulders(); // the player's own body and armour
   const pivot=new THREE.Group();pivot.rotation.order='YXZ';const wp=buildWeaponFor(player.weapon);wp.w.scale.setScalar(VM_WPN);pivot.add(wp.w);
+  const hold=holdOf(player.weapon);let offPivot=null;
+  if(hold!=='two'){offPivot=new THREE.Group();offPivot.rotation.order='YXZ';if(wp.off){wp.off.scale.setScalar(VM_WPN);offPivot.add(wp.off);}vmRoot.add(offPivot);}
   const vmArms=[arms.build(vmRoot,1),arms.build(vmRoot,-1)];
   // upper arms sit right at the camera: only forearms and gauntlets are drawn, slimmed so they don't wall off the view
   for(const a of vmArms){a.up.visible=false;a.w=.6;a.hw=.8;}
-  vmRoot.add(pivot);vm={pivot,wp,arms:vmArms,parts:[pivot,...vmArms.flatMap(a=>[a.up,a.lo,a.hand])],reachErr:0};
+  vmRoot.add(pivot);vm={pivot,wp,offPivot,hold,arms:vmArms,parts:[pivot,...(offPivot?[offPivot]:[]),...vmArms.flatMap(a=>[a.up,a.lo,a.hand])],reachErr:0};
 }
 // call after vm.pivot is posed: right hand on the pivot, left hand further down the grip/haft
 export function updateViewArms(){
-  useRig(vmRig);const pv=vm.pivot;_vg.copy(vm.wp.gripL).multiplyScalar(VM_WPN).applyEuler(_ve.set(pv.rotation.x,pv.rotation.y,pv.rotation.z,'YXZ')).add(pv.position);
+  useRig(vmRig);const pv=vm.pivot;
+  if(vm.offPivot)_vg.copy(vm.offPivot.position); // left hand holds its own item (shield, second sabre) or nothing
+  else _vg.copy(vm.wp.gripL).multiplyScalar(VM_WPN).applyEuler(_ve.set(pv.rotation.x,pv.rotation.y,pv.rotation.z,'YXZ')).add(pv.position);
   vm.reachErr=Math.max(ikPlace(vm.arms[0],VM_SH[0],pv.position,VM_POLE[0]),ikPlace(vm.arms[1],VM_SH[1],_vg,VM_POLE[1]));
 }

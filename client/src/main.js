@@ -5,7 +5,7 @@ import { bot, bots, brains, committed, dodge, feint, fighters, inMatch, now, par
 import { handleEvents, updateHUD, updateParts } from './effects.js';
 import { readMove, turnKeys } from './input.js';
 import { setRoster } from './match.js';
-import { knights, poseFor, preloadCharacters, setupKnight, setupViewmodel, updateKnight, updateViewArms, vm, vmRig, vmRoot } from './models.js';
+import { knights, offPose, poseFor, preloadCharacters, setupKnight, setupViewmodel, updateKnight, updateViewArms, vm, vmRig, vmRoot } from './models.js';
 import { setResDocs } from './results.js';
 import { updateSkillFx } from './skillfx.js';
 import { G } from './state.js';
@@ -17,7 +17,7 @@ export let last=performance.now(),fpsAcc=0,fpsN=0,fpsT=0;
 export let acc=0;
 // Simulated ping: you see other fighters as they were (ping/2 + 50 ms interpolation) ago, while your own actions count when you press them,
 // which is how the planned netcode with lag compensation will feel. A history of every bot's state is kept per tick for this.
-export const GHOST_KEYS=['state','t','dur','atkType','riposte','morphed','yaw','st','hp','walk','flash','deadT','killType','dodgeSide','mom','armor','skSide'];
+export const GHOST_KEYS=['state','t','dur','atkType','riposte','morphed','yaw','st','hp','walk','flash','deadT','killType','dodgeSide','mom','armor','skSide','hand'];
 export function recordHistory(){if(S.ping<=0)return;for(const b of bots){const h=b.hist||(b.hist=[]);const s={at:now,x:b.pos.x,z:b.pos.z,vx:b.vel.x,vz:b.vel.z};for(const k of GHOST_KEYS)s[k]=b[k];h.push(s);if(h.length>90)h.shift();}}
 export function viewOf(b){
   const online=G.mode==='net';
@@ -87,7 +87,9 @@ export function step(t){
   const showVm=inMatch()&&player.state!=='dead';vmRoot.visible=showVm;
   if(showVm&&vm){vmRoot.position.copy(camera.position);vmRoot.quaternion.copy(camera.quaternion);
     const pz=poseFor(player,dt);const sp=Math.hypot(player.vel.x,player.vel.z);const bx=Math.sin(player.walk*2.6)*.012*Math.min(1,sp/4),by=Math.abs(Math.cos(player.walk*2.6))*.012*Math.min(1,sp/4);
-    vm.pivot.position.set(pz.x+bx,pz.y+by,pz.z);vm.pivot.rotation.set(pz.pitch,pz.yaw,pz.roll);vm.wp.spin.rotation.y=pz.spin;updateViewArms();}
+    vm.pivot.position.set(pz.x+bx,pz.y+by,pz.z);vm.pivot.rotation.set(pz.pitch,pz.yaw,pz.roll);vm.wp.spin.rotation.y=pz.spin;
+    if(vm.offPivot){const oz=offPose(player,dt);vm.offPivot.position.set(oz.x-bx,oz.y+by,oz.z);vm.offPivot.rotation.set(oz.pitch,oz.yaw,oz.roll);if(vm.wp.offSpin)vm.wp.offSpin.rotation.y=oz.spin;}
+    updateViewArms();}
   if(inMatch())updateHUD(rdt);
   renderer.clear();renderer.render(scene,camera);renderer.clearDepth();if(showVm)renderer.render(vmScene,camera);
 }

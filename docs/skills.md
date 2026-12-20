@@ -52,7 +52,9 @@ Mỗi skill là một trạng thái mới của nhân vật trong `shared/src/si
 
 ## 3. Sáu nhân vật
 
-### Hiệp Sĩ Xám (`knight-grey`): phá thủ
+Cả sáu là nhân vật KayKit (CC0) cùng một khung xương, dùng chung clip chuyển động của Hiệp Sĩ (`"motion": "kaykit-knight"`).
+
+### Pháp Sư Xương (`kaykit-skeleton-mage`): phá thủ
 **Skill: Đạp khiên** (giá 50)
 - Gồng 400 ms, rồi đạp ra trước mặt: tầm 1,8 m, cung 70°.
 - Trúng người **đang đỡ** (hoặc đang trong Thế phản / Tường khiên / Gồng sắt): phá thế, họ mất 30 thể lực và khựng 0,5 s.
@@ -62,7 +64,7 @@ Mỗi skill là một trạng thái mới của nhân vật trong `shared/src/si
 
 **Nội tại: Vững tay.** Đỡ đòn tốn ít thể lực hơn 20%.
 
-### Kiếm Sư Đỏ (`knight-red`): phản đòn
+### Pháp Sư (`kaykit-mage`): phản đòn
 **Skill: Thế phản** (giá 50)
 - Vào thế 150 ms, giữ thế 0,5 s.
 - Bị chém, đâm hoặc đập trong lúc giữ thế: không mất máu, tự phản một nhát nhanh, sát thương bằng 70% đòn thường, hướng theo đòn vừa nhận.
@@ -71,7 +73,7 @@ Mỗi skill là một trạng thái mới của nhân vật trong `shared/src/si
 
 **Nội tại: Lắt léo.** Nhử (Q) tốn ít thể lực hơn 30%.
 
-### Lính Gác Rơm (`knight-straw`): áp sát
+### Sát Thủ (`kaykit-rogue-hooded`): áp sát
 **Skill: Xông tới** (giá 50)
 - Gồng 450 ms (hạ thấp người, giáo/kiếm chĩa thẳng), rồi lao thẳng 4 m trong 0,3 s, cuối đường lao là một nhát đâm.
 - Không đổi hướng được sau khi đã lao.
@@ -80,7 +82,7 @@ Mỗi skill là một trạng thái mới của nhân vật trong `shared/src/si
 
 **Nội tại: Nhanh chân.** Chạy nhanh hơn 8%.
 
-### Lính Khối (`blocky-guard`): chịu đòn
+### Chiến Binh Man (`kaykit-barbarian`): chịu đòn
 **Skill: Gồng sắt** (giá 100)
 - Kích hoạt 200 ms (nhân vật ánh xám), hiệu lực 1,2 s.
 - Trong lúc gồng, đòn của mình **không bị ngắt** khi trúng đòn, nhưng **vẫn mất máu đủ**.
@@ -88,7 +90,7 @@ Mỗi skill là một trạng thái mới của nhân vật trong `shared/src/si
 
 **Nội tại: Dày mình.** +10% máu, đi chậm hơn 5%.
 
-### Vệ Binh (`bone-guard`): thủ toàn hướng
+### Hiệp Sĩ (`kaykit-knight`): thủ toàn hướng
 **Skill: Tường khiên** (giá 50)
 - Vào thế 150 ms, giữ thế 1 s: đỡ được **mọi hướng**, kể cả sau lưng.
 - Mỗi đòn đỡ trong thế tốn gấp đôi thể lực. Không chạy được, chỉ đi chậm.
@@ -97,7 +99,7 @@ Mỗi skill là một trạng thái mới của nhân vật trong `shared/src/si
 
 **Nội tại: Sức bền.** Thể lực tối đa +15 (100 → 115).
 
-### Hiệp Sĩ KayKit (`kaykit-knight`): cơ động
+### Đạo Tặc (`kaykit-rogue`): cơ động
 **Skill: Lướt chém** (giá 100)
 - Gồng 250 ms, rồi lướt vòng cung 2,5 m theo hướng A/D đang bấm (mặc định sang phải), vẫn quay mặt vào đối thủ gần nhất.
 - Trong 0,6 s sau khi lướt, đòn chém tiếp theo ra nhanh hơn 30%.
@@ -192,3 +194,16 @@ Những chỗ đã đổi so với mục 2–3 sau khi cho bot Khó đấu nhau:
 Kết quả đo gần nhất (50 trận mỗi cặp, cùng kiếm): Hiệp Sĩ Xám 47%, Kiếm Sư Đỏ 49%, Lính Gác Rơm 62%, Lính Khối 57%, Vệ Binh 42%, Hiệp Sĩ KayKit 46%, trước hai lần giảm cuối cho Xông tới và Gồng sắt. Bot chơi khác người: số này chỉ để bắt chỗ lệch lớn, cảm giác thật phải chơi thử.
 
 **Chưa làm:** Lướt chém chưa tự xoay mặt người chơi về phía đối thủ (người chơi tự xoay chuột); đối thủ thấy thanh khí thế của nhau (câu hỏi mục 8 đang chọn "có").
+
+---
+
+## 10. Vũ khí: kiểu cầm và cơ chế riêng
+
+| Vũ khí | Cầm | Cơ chế riêng |
+|---|---|---|
+| Kiếm dài | hai tay | tầm xa, đòn nặng hơn kiếm ngắn nhưng vào đòn chậm hơn |
+| Kiếm khiên | kiếm ngắn tay phải, khiên tròn tay trái | khiên giơ lên che giữa khi đỡ, đỡ được góc rộng (110°), tốn ít thể lực |
+| Song đao | mỗi tay một thanh | bấm đòn lần hai ngay khi nhát đầu chém xong (tới 0,12 s sau khi hồi đòn): đao tay trái chém liên hoàn, vào đòn nhanh gấp đôi. Nhát đầu bị đỡ thì mất nhịp |
+| Dao găm | cầm ngược tay phải | đâm trúng sau lưng (kẻ tấn công trong 120° phía sau) là hạ gục ngay; chỉ Tường khiên chặn được |
+
+Hình và tư thế tay trái nằm ở `client/src/rig/holds.js`; luật liên hoàn / đâm lưng ở `shared/src/sim.ts` (`combo`, `BACKSTAB_ANG`).

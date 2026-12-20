@@ -9,7 +9,7 @@ export function toWeapon(stats) {
   return {
     id: stats.id, name: stats.name, desc: stats.desc, class: stats.class, heavy: stats.heavy, order: stats.order,
     blockCost: stats.blockCost, drainMul: stats.drainMul,
-    ...Object.fromEntries(['guardArc', 'dodgeMul', 'moveMul'].filter(k => stats[k] !== undefined).map(k => [k, stats[k]])),
+    ...Object.fromEntries(['guardArc', 'dodgeMul', 'moveMul', 'combo', 'backstab'].filter(k => stats[k] !== undefined).map(k => [k, stats[k]])),
     slash: atk(stats.attacks.slash), stab: atk(stats.attacks.stab), over: atk(stats.attacks.over),
   };
 }
@@ -42,7 +42,7 @@ export async function buildClient(weapons, packGlb, BUILTIN_GRIP_L, characters =
     if (c.visual.builtin) charVisuals[c.id] = { builtin: c.visual.builtin, skin: c.visual.skin };
     else {
       // bỏ animation / camera (chưa dùng); khung xương chỉ giữ cho kiểu skinned
-      const bytes = Buffer.from(await packGlb(c.visual.glb.doc, { keepSkin: c.visual.client.rig === 'skinned' }));
+      const bytes = Buffer.from(await packGlb(c.visual.glb.doc, { keepSkin: c.visual.client.rig === 'skinned', keepClips: !!c.visual.client.clips }));
       const name = `${c.id}-${createHash('sha256').update(bytes).digest('hex').slice(0, 8)}.glb`;
       files.push({ rel: `client/public/assets/characters/${name}`, bytes });
       charVisuals[c.id] = { url: `assets/characters/${name}`, ...c.visual.client };
@@ -50,6 +50,9 @@ export async function buildClient(weapons, packGlb, BUILTIN_GRIP_L, characters =
     const s = c.manifest.source;
     if (s.license !== 'OWN') credits.push({ asset: c.id, kind: 'character', name: c.manifest.name, author: s.author, license: s.license, url: s.url, attribution: s.attribution || '' });
   }
+  // mượn clip ("motion"): dùng bảng clip của nguồn, tải clip từ file của nguồn (không chép clip vào từng model)
+  for (const c of characters) { const src = c.manifest.motion; if (!src) continue;
+    const s = charVisuals[src]; charVisuals[c.id] = { ...charVisuals[c.id], clips: s.clips, hand: s.hand, clipUrl: s.url }; }
   for (const w of [...weapons].sort((a, b) => a.id.localeCompare(b.id))) {
     const m = w.manifest;
     if (m.file) {

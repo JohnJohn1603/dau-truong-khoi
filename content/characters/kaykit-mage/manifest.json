@@ -1,0 +1,25 @@
+{
+  "id": "kaykit-mage",
+  "kind": "character",
+  "version": 1,
+  "name": "Pháp Sư",
+  "order": 50,
+  "file": "model.glb",
+  "rig": "skinned",
+  "preset": "kaykit",
+  "facing": "+Z",
+  "height": 2.4666,
+  "eye": [0, 1.8565, 0.6987],
+  "fpArm": { "sleeve": "cloth:#4f4a8f", "cuff": "plate:#c9a046", "glove": "skin:#e3b48c" },
+  "hide": ["Spellbook", "Spellbook_open", "1H_Wand", "2H_Staff"],
+  "motion": "kaykit-knight",
+  "skill": "riposte",
+  "passive": "sly",
+  "source": {
+    "author": "Kay Lousberg (KayKit)",
+    "license": "CC0-1.0",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0",
+    "attribution": "KayKit Character Pack: Adventurers — Kay Lousberg (www.kaylousberg.com), CC0",
+    "retrieved": "2026-12-20"
+  }
+}
