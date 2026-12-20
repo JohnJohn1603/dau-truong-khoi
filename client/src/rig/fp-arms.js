@@ -26,17 +26,25 @@ export function buildFpArm(parent, side, fp, dims = BUILTIN_RIG.dims) {
   const A = dims.armA, B = dims.armB, M = { sleeve: mat(fp.sleeve), cuff: mat(fp.cuff || fp.sleeve), glove: mat(fp.glove || fp.cuff || fp.sleeve) };
   const seg = (len, spec) => { const p = new THREE.Group(); parent.add(p); if (spec) sculpt(p, spec, M); p.userData.len = len; return p; };
   const up = seg(A, { sleeve: [[.11, .11, A, 0, 0, A / 2]] }); // bắp tay: góc nhìn thứ nhất ẩn đi, vẫn dựng cho đủ bộ
-  // cẳng tay: ống tay áo thon dần về cổ tay, cổ tay áo loe ra, viền mỏng
+  // cẳng tay: ống tay áo thon dần về cổ tay, cổ tay áo kết thúc trước nắm tay (cuối đoạn là tâm nắm tay trên cán)
   const lo = seg(B, {
-    sleeve: [[.12, .12, B * .45, 0, 0, B * .24], [.105, .105, B * .4, 0, 0, B * .62]],
-    cuff: [[.13, .125, .06, 0, 0, B * .87]],
+    sleeve: [[.11, .11, B * .42, 0, 0, B * .22], [.095, .095, B * .36, 0, 0, B * .58]],
+    cuff: [[.115, .11, .05, 0, 0, B * .78]],
   });
-  // găng: lòng bàn tay, bốn đốt ngón cong quanh cán, ngón cái phía trong, mu bàn tay có tấm che
+  // nắm tay dựng trong khung vũ khí (models.js xoay bàn tay theo vũ khí): cán chạy dọc +Y qua tâm.
+  // Cẳng tay đi vào từ phía +Z nên camera thấy mu bàn tay (+Z) và mặt trong (-X với tay phải): mu có tấm che,
+  // bốn đầu ngón cuộn ra mặt trong, đốt ngón ở mặt trước (-Z), ngón cái dọc cán phía trong
   const hand = new THREE.Group(); parent.add(hand);
-  const fingers = [0, 1, 2, 3].map(i => [.024, .034, .04, (-.036 + i * .024) * side, -.035, .07 - Math.abs(i - 1.5) * .006]);
+  const rows = [.036, .012, -.012, -.036], x = -side; // x: mặt trong của bàn tay
   sculpt(hand, {
-    glove: [[.1, .1, .1, 0, 0, .03], ...fingers, [.032, .036, .055, -.062 * side, -.012, .05], [.104, .026, .07, 0, .056, .035]],
+    glove: [
+      [.084, .1, .078, 0, 0, .012],                                                  // lòng + mu bàn tay ôm quanh cán
+      ...rows.map((y, i) => [.07, .021, .024, .004 * side, y, -.036 - (i === 1 || i === 2 ? .003 : 0)]), // đốt ngón mặt trước
+      ...rows.map((y, i) => [.022, .021, .046, x * .047, y, -.014 + (i === 3 ? .006 : 0)]),         // đầu ngón cuộn vào trong
+      [.024, .056, .026, x * .046, .052, .026],                                     // ngón cái dọc cán
+    ],
+    cuff: [[.062, .078, .014, .008 * side, -.002, .054]],                           // tấm che mu bàn tay
   }, M);
-  return { up, lo, hand, pa: 0 };
+  return { up, lo, hand, pa: 0, grip: true }; // grip: models.js xoay bàn tay theo vũ khí thay vì theo cẳng tay
 }
 

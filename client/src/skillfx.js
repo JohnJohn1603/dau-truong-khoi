@@ -58,7 +58,7 @@ const SK = SKILL, LUNGE_LEN = SK.lunge.speed * SK.lunge.dash + SK.lunge.reach, D
 /** Vệt dưới đất cho skill có hướng của người đấu v (vẽ bằng hiệp sĩ k); ẩn khi không gồng skill có hướng. */
 function updateGround(k, v) {
   const s = v.state === 'dead' ? null : STATE_SKILL[v.state], kind = GROUND[s], wind = s && SK[s].wind;
-  const show = kind && v.t < wind;
+  const show = !!kind && v.t < wind; // boolean thật: three.js chỉ ẩn khi visible === false, undefined vẫn vẽ
   if (!k.ground) { k.ground = {}; }
   for (const [key, m] of Object.entries(k.ground)) m.visible = show && key === s;
   if (!show || !k.g.parent) return;

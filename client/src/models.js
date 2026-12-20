@@ -261,4 +261,7 @@ export function updateViewArms(){
   if(vm.offPivot)_vg.copy(vm.offPivot.position); // left hand holds its own item (shield, second sabre) or nothing
   else _vg.copy(vm.wp.gripL).multiplyScalar(VM_WPN).applyEuler(_ve.set(pv.rotation.x,pv.rotation.y,pv.rotation.z,'YXZ')).add(pv.position);
   vm.reachErr=Math.max(ikPlace(vm.arms[0],VM_SH[0],pv.position,VM_POLE[0]),ikPlace(vm.arms[1],VM_SH[1],_vg,VM_POLE[1]));
+  // nắm tay dựng quanh cán (rig/fp-arms.js): xoay theo vũ khí đang cầm để cán chạy qua giữa nắm tay
+  if(vm.arms[0].grip)vm.arms[0].hand.quaternion.copy(pv.quaternion);
+  if(vm.arms[1].grip)vm.arms[1].hand.quaternion.copy(vm.offPivot?vm.offPivot.quaternion:pv.quaternion);
 }

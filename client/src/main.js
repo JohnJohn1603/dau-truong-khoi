@@ -106,6 +106,8 @@ window.__dtk={sim,player,bot,get ai(){return sim.brains[0];},get bots(){return b
   aim(){G.camYaw=Math.atan2(-(bot.pos.x-player.pos.x),-(bot.pos.z-player.pos.z));},
   run(n){for(let i=0;i<n;i++){const t=performance.now();last=t-1000/60-.01;step(t);}}};
 // ping in the corner while playing online: the host plays on its own machine, so it has none
-function showPing(){const el=$('ping');if(G.mode!=='net'){el.hidden=true;return;}el.hidden=false;
-  if(net.route==='host'){el.textContent='Chủ phòng';el.className='ok';return;}const ms=Math.round(net.rtt*1000);
-  el.textContent='Ping '+ms+' ms';el.className=ms<60?'ok':ms<120?'mid':'bad';}
+// ô ping kiểu game FPS: luôn hiện số ms, xanh lá < 60, vàng < 120, đỏ từ 120. Qua mạng là ping thật (chủ phòng: 0, phòng
+// chạy trên máy mình); đánh với bot là độ trễ giả lập trong Cài đặt.
+function showPing(){const el=$('ping');el.hidden=false;
+  const ms=G.mode==='net'?(net.route==='host'?0:Math.round(net.rtt*1000)):Math.round(S.ping||0);
+  el.innerHTML='<b>'+ms+'</b> ms';el.title=G.mode==='net'?(net.route==='host'?'Bạn là chủ phòng':'Ping tới phòng'):'Độ trễ giả lập (Cài đặt)';el.className=ms<60?'ok':ms<120?'mid':'bad';}
