@@ -22,8 +22,10 @@ const C = (x, y, z, yaw, pitch, roll, spin = 0) => ({ x, y, z, yaw, pitch, roll,
 // dagger, reverse grip: the blade runs along −Y from the fist, so pitch > 0 points it forward and down
 const DAGGER = {
   idle: C(.22, -.2, -.46, -.2, .3, -1.05), // blade along the forearm's underside, pointing in and down
-  slashW: C(.32, -.2, -.4, -.9, .9, -.3), slashE: C(-.16, -.26, -.42, .9, .9, .3),        // backhand sweep, right to left like every slash
-  stabW: C(.2, -.04, -.32, 0, -.35, 0), stabE: C(.05, -.2, -.64, 0, 1.35, 0),             // fist cocked at the shoulder, punched forward
+  // chém: nắm tay quét phải → trái, lưỡi chĩa sang trái đi trước nắm tay (chĩa ra xa thì nắm tay che, chĩa phải thì cẳng tay che)
+  slashW: C(.32, -.12, -.42, -.24, .34, -.63), slashE: C(-.18, -.2, -.48, -.19, .77, -1.07),
+  // đâm: nắm tay rút về cạnh vai rồi thúc tới, lưỡi nghiêng xuống-trái để vẫn thấy cả chiều dài lưỡi khi đâm
+  stabW: C(.26, -.16, -.37, -.05, .47, -.28), stabE: C(.08, -.17, -.66, -.02, .89, -.32),
   overW: C(.13, .2, -.3, 0, -.65, 0), overE: C(.05, -.36, -.58, 0, .95, 0),                // raised high, plunged down
   parry: C(.06, -.1, -.42, 0, .2, 1.35), recoil: C(.26, -.14, -.36, -.3, -.3, -.2), stun: C(.22, -.48, -.36, .2, .4, -.3),
 };
