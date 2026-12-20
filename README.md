@@ -53,13 +53,14 @@ Muốn chỉnh cân bằng thì sửa `WEAPONS` (thời gian vung, sát thương
 
 1. Mở hai terminal trong thư mục dự án. Một bên chạy `npm run server`, bên kia chạy `npm run dev`.
 2. Mở http://localhost:5173 ở 2–5 cửa sổ trình duyệt, nhập tên khác nhau.
-3. Cửa sổ thứ nhất: **Chơi qua mạng**, rồi **Tạo phòng qua máy chủ** hoặc **Tạo phòng gần nhau**, nhận mã 4 ký tự. Các cửa sổ khác nhập mã đó rồi bấm **Vào phòng** (cùng một ô cho cả hai loại phòng).
+3. Cửa sổ thứ nhất: **Chơi qua mạng**, rồi **Tạo phòng**. Các cửa sổ khác mở **Chơi qua mạng** là thấy phòng trong danh sách, bấm **Vào**. (Phòng qua máy chủ và vào bằng mã nằm trong mục "Chơi khác mạng, cách khác".)
 4. Chủ phòng chọn để trống hay cho bot lấp chỗ, chọn độ khó bot rồi bấm **Bắt đầu**. Ai rời giữa trận thì bot điều khiển thay người đó.
 
 ### Chơi gần nhau (cùng wifi)
 
-**Tạo phòng gần nhau** chạy phòng chơi ngay trong trình duyệt của người tạo phòng (cùng đoạn code với máy chủ, `shared/src/rooms.ts`). Người vào nối thẳng tới máy đó bằng WebRTC (`client/src/p2p.js`), nên cùng wifi thì ping chỉ vài ms.
-- Máy chủ vẫn cần lúc đầu, nhưng chỉ để cấp mã và giới thiệu hai bên (vài KB). Sau đó dữ liệu trận đi thẳng giữa hai máy. Khác mạng thì trình duyệt thử nối thẳng qua Internet nhờ máy STUN công cộng (Google, Cloudflare).
+**Tạo phòng** chạy phòng chơi ngay trong trình duyệt của người tạo phòng (cùng đoạn code với máy chủ, `shared/src/rooms.ts`). Người vào nối thẳng tới máy đó bằng WebRTC (`client/src/p2p.js`), nên cùng wifi thì ping chỉ vài ms.
+- Người cùng wifi tự thấy phòng, không cần mã (kiểu chơi LAN): máy chủ gom phòng theo địa chỉ Internet đi ra (mọi máy sau cùng cục wifi chung một địa chỉ IPv4, IPv6 thì chung 64 bit đầu) và đẩy danh sách mỗi khi phòng mở, đầy, vào trận hay đóng. Nhà mạng dùng chung địa chỉ cho nhiều nhà (CGNAT) thì có thể thấy cả phòng của người lạ cùng nhà mạng; khi đó sảnh ghi "Nối thẳng · qua Internet" thay vì "cùng mạng".
+- Máy chủ vẫn cần lúc đầu, nhưng chỉ để cấp mã, liệt kê phòng và giới thiệu hai bên (vài KB). Sau đó dữ liệu trận đi thẳng giữa hai máy. Khác mạng thì trình duyệt thử nối thẳng qua Internet nhờ máy STUN công cộng (Google, Cloudflare).
 - Không nối thẳng được trong 8 giây (wifi quán cà phê / trường học hay chặn các máy nói chuyện với nhau, mạng di động) thì gói tin đi vòng qua máy chủ. Sảnh chờ ghi rõ đang đi đường nào.
 - Người tạo phòng phải giữ tab game mở và ở trước: trình duyệt làm chậm tab ẩn, trận của mọi người sẽ đứng theo.
 

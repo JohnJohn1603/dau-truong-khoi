@@ -25,7 +25,7 @@ const CORR_TAU = .25;              // thời gian kéo vị trí của mình v�
 // own-fighter events the client already produced when it predicted the action locally
 const OWN_PREDICTED = new Set(['swing', 'morph', 'dodge', 'feint', 'noStamina', 'dodgeNotReady']);
 
-export const net = { ws: null, link: null, near: null, guest: null, joinMsg: null, route: '', lastNow: null, fill: true, code: null, you: null, pid: null, host: false, rtt: .08, seq: 0, ack: 0, lastSnap: null, offset: null, jit: 0, interp: INTERP, corrX: 0, corrZ: 0, inTick: 0, pingT: null, diff: 'med', players: [], size: 5 };
+export const net = { ws: null, nearRooms: null, link: null, near: null, guest: null, joinMsg: null, route: '', lastNow: null, fill: true, code: null, you: null, pid: null, host: false, rtt: .08, seq: 0, ack: 0, lastSnap: null, offset: null, jit: 0, interp: INTERP, corrX: 0, corrZ: 0, inTick: 0, pingT: null, diff: 'med', players: [], size: 5 };
 
 // local dev → the server on this machine; the published page → the address baked in at build time (VITE_SERVER_URL)
 const defaultUrl = () => CFG.netUrl || ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? `ws://${location.hostname}:8787` : (import.meta.env.VITE_SERVER_URL || ''));
@@ -72,7 +72,7 @@ function openSocket(url, then) {
   net.ws = ws;
   ws.onopen = () => { status('Đã kết nối.', 'ok'); then(); clearInterval(net.pingT); net.pingT = setInterval(() => { const m = { t: 'ping', ct: performance.now() }; if (net.link) sendMsg(m); else wsSend(m); }, 1000); };
   ws.onerror = () => status('Không kết nối được tới máy chủ. Kiểm tra địa chỉ, và máy chủ đã chạy chưa (npm run server).', 'warn');
-  ws.onclose = () => { clearInterval(net.pingT); net.ws = null;
+  ws.onclose = () => { clearInterval(net.pingT); net.ws = null; net.nearRooms = null; renderNearList();
     const k = net.link?.kind;
     // a room in this browser, or a direct link to one, does not need the server any more: play on
     if (k === 'local') { for (const [id, e] of net.near.peers) if (e.relay || !e.conn) dropPeer(id); status('Mất kết nối máy chủ giới thiệu: người mới chưa vào được, người đã vào vẫn chơi tiếp.', 'warn'); return; }
@@ -99,6 +99,7 @@ function teardown() {
 function onSignal(m) {
   switch (m.t) {
     case 'nearCode': hostNear(m.code); return true;
+    case 'nearRooms': net.nearRooms = m.rooms; renderNearList(); return true;
     case 'nearPeer': acceptPeer(m.peer); return true;
     case 'nearOk': joinNear(m.host); return true;
     case 'nearGone':
@@ -178,13 +179,14 @@ function onMsg(m) {
     case 'error': status(m.msg, 'warn'); break;
     case 'pong': net.rtt = net.rtt * .7 + ((performance.now() - m.ct) / 1000) * .3; $('netPing').textContent = Math.round(net.rtt * 1000) + ' ms'; break;
     case 'lobby': net.code = m.code; net.pid = m.you; net.players = m.players; net.diff = m.diff; net.size = m.size || 3; net.fill = m.fill !== false; net.host = m.players.some(p => p.pid === m.you && p.host); renderLobby(); break;
-    case 'start': onStart(m); break;
+    case 'start': onStart(m); reportNear(false); break;
     case 'snap': applySnap(m); break;
     case 'ended': break; // the end screen comes from the matchEnd event; the lobby follows
   }
 }
 function renderLobby() {
-  showLobby(true);
+  showLobby(true); reportNear(true);
+  $('netCodeLbl').textContent = net.route === 'host' ? 'Mã phòng · bạn bè cùng wifi tự thấy phòng, ở xa thì gửi mã này' : 'Mã phòng · gửi cho bạn bè';
   $('netRoomCode').textContent = net.code;
   $('netPlayers').innerHTML = '';
   $('netMax').textContent = net.size;
@@ -201,20 +203,46 @@ function renderLobby() {
   document.querySelectorAll('#netDiff button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === net.diff)));
   document.querySelectorAll('#netFill button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === '1') === net.fill)));
 }
+// host: tell the server what to show in the room list of players on the same network
+function reportNear(open) {
+  if (net.route !== 'host' || !net.host) return;
+  wsSend({ t: 'nearInfo', name: testerName(), players: net.players.length, size: net.size, open });
+}
+// rooms other people on this wifi have opened; the server pushes a new list whenever one opens, fills, starts or closes
+function renderNearList() {
+  const ul = $('netNearList'); ul.innerHTML = '';
+  const rooms = (net.nearRooms || []).filter(r => r.code !== net.code);
+  if (!rooms.length) {
+    const li = document.createElement('li'); li.className = 'empty';
+    li.textContent = net.nearRooms === null ? 'Đang tìm phòng…' : 'Chưa có phòng nào. Khi bạn bè dùng chung wifi bấm Tạo phòng, phòng sẽ hiện ở đây.';
+    ul.appendChild(li); return;
+  }
+  for (const r of rooms) {
+    const li = document.createElement('li'), b = document.createElement('b'), sm = document.createElement('small'), btn = document.createElement('button');
+    b.textContent = 'Phòng của ' + r.name; sm.textContent = r.open ? `${r.players}/${r.size} người` : 'đang đấu';
+    btn.type = 'button'; btn.className = 'cta'; btn.textContent = 'Vào'; btn.disabled = !r.open || r.players >= r.size;
+    btn.onclick = () => joinCode(r.code);
+    li.append(b, sm, btn); ul.appendChild(li);
+  }
+}
 function showLobby(on) { $('netJoinBox').hidden = on; $('netLobby').hidden = !on; }
 export function openNet() {
   $('menu').hidden = true; $('endScr').hidden = true; $('netScr').hidden = false;
   if (!$('netUrl').value) $('netUrl').value = defaultUrl();
   showLobby(!!(net.link && net.code));
   if (net.code) renderLobby();
+  // look for rooms on this wifi right away: nobody should have to type a code or an address
+  renderNearList();
+  if ($('netUrl').value.trim()) connect(() => wsSend({ t: 'nearWatch', on: true }));
+  else $('netMore').open = true;
 }
 $('netBtn').onclick = openNet;
-$('netBack').onclick = () => { $('netScr').hidden = true; $('menu').hidden = false; };
+$('netBack').onclick = () => { wsSend({ t: 'nearWatch', on: false }); $('netScr').hidden = true; $('menu').hidden = false; };
 $('netCreate').onclick = () => connect(() => { teardown(); net.link = wsLink; net.route = 'server'; sendMsg({ t: 'create', ...myEntry() }); });
 $('netCreateNear').onclick = () => connect(() => { if (typeof RTCPeerConnection === 'undefined') { status('Trình duyệt này không hỗ trợ nối thẳng (WebRTC). Dùng "Tạo phòng" thường.', 'warn'); return; } wsSend({ t: 'nearHost' }); });
 // one code box for both kinds of room: the server answers 'nearOk' when the code is a room in someone's browser
-$('netJoin').onclick = () => { const code = $('netCode').value.trim().toUpperCase(); if (code.length !== 4) { status('Mã phòng gồm 4 ký tự.', 'warn'); return; }
-  connect(() => { teardown(); net.joinMsg = { t: 'join', code, ...myEntry() }; net.link = wsLink; net.route = 'server'; sendMsg(net.joinMsg); }); };
+function joinCode(code) { connect(() => { teardown(); net.joinMsg = { t: 'join', code, ...myEntry() }; net.link = wsLink; net.route = 'server'; sendMsg(net.joinMsg); }); }
+$('netJoin').onclick = () => { const code = $('netCode').value.trim().toUpperCase(); if (code.length !== 4) { status('Mã phòng gồm 4 ký tự.', 'warn'); return; } joinCode(code); };
 $('netLeave').onclick = () => { sendMsg({ t: 'leave' }); teardown(); net.code = null; showLobby(false); status('Đã rời phòng.'); };
 $('netStart').onclick = () => sendMsg({ t: 'start', diff: net.diff, fill: net.fill });
 document.querySelectorAll('#netDiff button').forEach(b => b.onclick = () => { net.diff = b.dataset.v; renderLobby(); });

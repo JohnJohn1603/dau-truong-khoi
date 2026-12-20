@@ -134,4 +134,8 @@ table.res td.note{white-space:normal;min-width:220px;color:var(--parch-dim)}
 .roomcode{font-family:var(--display);font-size:44px;letter-spacing:.12em;color:var(--gold)}
 .plist{margin:6px 0 0;padding-left:22px;display:grid;gap:4px;font-size:15px}
 .plist li.empty{color:var(--parch-dim)}
+.rlist{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.rlist li{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;font-size:15px}
+.rlist li b{flex:1}.rlist li small{color:var(--parch-dim)}
+.rlist li.empty{border-style:dashed;color:var(--parch-dim);font-size:14px}
 @media (prefers-reduced-motion:reduce){.pop,.dmg{animation-duration:.01s}.bar>i{transition:none}}

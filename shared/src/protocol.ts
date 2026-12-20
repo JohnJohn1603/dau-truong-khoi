@@ -33,11 +33,16 @@ export type ServerMsg =
  *  Nếu hai máy không nối thẳng được, gói tin trận đi vòng qua máy chủ bằng 'relay'. */
 export type SignalClientMsg =
   | { t: 'nearHost' }                              // xin một mã phòng gần nhau, máy này làm chủ
+  | { t: 'nearInfo'; name: string; players: number; size: number; open: boolean } // (chủ phòng) thông tin hiện trong danh sách phòng
+  | { t: 'nearWatch'; on: boolean }                // bật / tắt nhận danh sách phòng gần nhau trong cùng mạng
                                                    // (người vào gửi 'join' như thường; mã là phòng gần nhau thì máy chủ trả 'nearOk')
   | { t: 'sig'; to: number; d: unknown }           // thông tin WebRTC (offer / answer / ICE) gửi cho bên kia
   | { t: 'relay'; to: number; m: unknown };        // gói tin trận đi vòng qua máy chủ
+/** Một phòng gần nhau trong danh sách: cùng mạng với người xem (cùng địa chỉ Internet, như mọi máy sau một cục wifi). */
+export interface NearRoom { code: string; name: string; players: number; size: number; open: boolean; }
 export type SignalServerMsg =
   | { t: 'nearCode'; code: string }
+  | { t: 'nearRooms'; rooms: NearRoom[] }
   | { t: 'nearPeer'; peer: number }                // (tới chủ phòng) có người muốn vào
   | { t: 'nearOk'; host: number }                  // (tới người vào) chủ phòng là ai
   | { t: 'nearGone'; peer: number }                // bên kia đã ngắt khỏi máy chủ

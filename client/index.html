@@ -142,17 +142,22 @@
 
 <div class="overlay" id="netScr" hidden>
   <div class="panel">
-    <header><p class="eyebrow">Chơi qua mạng · tay đôi hoặc đánh tự do tối đa 5 người</p><h2>Phòng chơi</h2>
-      <p class="lede">Một người tạo phòng và gửi mã 4 ký tự cho bạn bè. Ai còn đứng cuối thắng hiệp, thắng 3 hiệp là thắng trận. Tên và vũ khí lấy từ menu.</p>
-      <p class="lede"><b>Ngồi gần nhau, cùng wifi?</b> Bấm <b>Tạo phòng gần nhau</b>: trận chạy ngay trên máy bạn, bạn bè nối thẳng vào máy bạn nên gần như không trễ. Mặc định không có bot, hợp để đấu tay đôi.</p></header>
-    <div class="opt"><label class="lbl" for="netUrl">Địa chỉ máy chủ</label><input class="txt" id="netUrl" placeholder="ws://localhost:8787" autocomplete="off"></div>
+    <header><p class="eyebrow">Chơi với bạn bè · tay đôi hoặc đánh tự do tối đa 5 người</p><h2>Phòng chơi</h2>
+      <p class="lede">Một người bấm <b>Tạo phòng</b>. Ai dùng chung wifi mở game ra là thấy phòng hiện ở đây, bấm <b>Vào</b> là xong. Trận chạy ngay trên máy người tạo phòng nên gần như không trễ. Tên, nhân vật và vũ khí lấy từ menu.</p></header>
     <div id="netJoinBox" class="opts">
-      <div class="row"><button class="cta" id="netCreateNear" type="button">Tạo phòng gần nhau</button><button class="ghost" id="netCreate" type="button">Tạo phòng qua máy chủ</button></div>
-      <div class="opt"><label class="lbl" for="netCode">Hoặc nhập mã phòng của bạn bè</label>
-        <div class="row"><input class="txt" id="netCode" maxlength="4" placeholder="VD: K7QM" autocomplete="off" style="max-width:140px;text-transform:uppercase"><button class="ghost" id="netJoin" type="button">Vào phòng</button></div></div>
+      <div class="opt"><span class="lbl">Phòng trong cùng wifi</span><ul id="netNearList" class="rlist"></ul></div>
+      <div class="row"><button class="cta" id="netCreateNear" type="button">Tạo phòng</button></div>
+      <details id="netMore"><summary>Chơi khác mạng, cách khác</summary>
+        <div class="opts">
+          <div class="opt"><label class="lbl" for="netCode">Nhập mã phòng bạn bè gửi</label>
+            <div class="row"><input class="txt" id="netCode" maxlength="4" placeholder="VD: K7QM" autocomplete="off" style="max-width:140px;text-transform:uppercase"><button class="ghost" id="netJoin" type="button">Vào phòng</button></div></div>
+          <div class="opt"><span class="lbl">Phòng chạy trên máy chủ (nhiều người ở xa nhau, bot lấp chỗ)</span><div class="row"><button class="ghost" id="netCreate" type="button">Tạo phòng qua máy chủ</button></div></div>
+          <div class="opt"><label class="lbl" for="netUrl">Địa chỉ máy chủ</label><input class="txt" id="netUrl" placeholder="ws://localhost:8787" autocomplete="off"></div>
+        </div>
+      </details>
     </div>
     <div id="netLobby" class="opts" hidden>
-      <div class="opt"><span class="lbl">Mã phòng · gửi cho bạn bè</span><div class="row"><b id="netRoomCode" class="roomcode">----</b><button class="ghost" id="netCopy" type="button">Sao chép mã</button></div></div>
+      <div class="opt"><span class="lbl" id="netCodeLbl">Mã phòng · gửi cho bạn bè</span><div class="row"><b id="netRoomCode" class="roomcode">----</b><button class="ghost" id="netCopy" type="button">Sao chép mã</button></div></div>
       <div class="opt"><span class="lbl">Người trong phòng (tối đa <span id="netMax">5</span>)</span><ol id="netPlayers" class="plist"></ol></div>
       <div class="opt" id="netFillRow"><span class="lbl">Chỗ trống</span>
         <div class="seg" id="netFill"><button type="button" data-v="0">Để trống</button><button type="button" data-v="1">Bot lấp đủ 5 người</button></div></div>
