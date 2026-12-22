@@ -78,6 +78,7 @@ Texture có sẵn:
 | Mục | Ý nghĩa |
 |---|---|
 | `name` | Tên hiện trong menu. |
+| `desc` | Dòng mô tả ngắn dưới tên trong menu (không bắt buộc). |
 | `order` | Thứ tự trong menu (nhỏ đứng trước). |
 | `plane` | `"meadow"`: đồng cỏ vô tận bao quanh map. `null` (mặc định): không có, chỉ thấy bầu trời phía dưới mép map. |
 | `banners` | Cờ treo, ví dụ `{ "at": [x, y, z], "rot": 90, "style": 0 }`. Toạ độ tính bằng mét; `rot` là độ xoay quanh trục đứng; `style` 0 là cờ đỏ, 1 là cờ xanh. |

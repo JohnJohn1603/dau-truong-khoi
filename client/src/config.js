@@ -1,5 +1,6 @@
 // Tiện ích, thông số chỉnh được, bảng vũ khí và cấu hình bot
 import { CHARACTER_LIST, DEFAULT_CHARACTER, DEFAULT_MAP, DEFAULT_TUNING, MAP_LIST, DEFAULT_WEAPON, PASSIVE, SKILL, WEAPONS, WEAPON_LIST } from '@dtk/shared';
+import { MAP_VISUALS } from './content.gen.js';
 export const $=id=>document.getElementById(id);
 export const rand=(a,b)=>a+Math.random()*(b-a);
 export const rr=a=>rand(a[0],a[1]);
@@ -21,7 +22,8 @@ if(!CHARACTER_LIST.some(c=>c.id===CFG.pc))CFG.pc=DEFAULT_CHARACTER;
 if(!MAP_LIST.some(m=>m.id===CFG.map))CFG.map=DEFAULT_MAP;
 /** Fill every [data-maps] selector with one button per map in the catalog. */
 export function fillMapButtons(root=document){root.querySelectorAll('[data-maps]').forEach(seg=>{if(seg.dataset.filled)return;seg.dataset.filled='1';
-  for(const m of MAP_LIST){const b=document.createElement('button');b.type='button';b.dataset.v=m.id;b.textContent=m.name;seg.appendChild(b);}});}
+  for(const m of MAP_LIST){const b=document.createElement('button');b.type='button';b.dataset.v=m.id;b.textContent=m.name;
+    const d=MAP_VISUALS[m.id]?.desc;if(d){const s=document.createElement('small');s.textContent=d;b.appendChild(s);}seg.appendChild(b);}});}
 /** Fill every [data-weapons] selector with one button per weapon in the catalog ("desc" adds the short description). */
 /** Fill every [data-characters] selector with one button per character in the catalog. */
 export function fillCharacterButtons(root=document){root.querySelectorAll('[data-characters]').forEach(seg=>{if(seg.dataset.filled)return;seg.dataset.filled='1';

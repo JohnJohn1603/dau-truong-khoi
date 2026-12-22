@@ -1744,6 +1744,7 @@ export const MAP_VISUALS = {
     "url": "assets/maps/arena-f331b941.bin",
     "voxel": 1,
     "plane": "meadow",
+    "desc": "Sân vuông, 4 cột gạch",
     "torches": [
       [
         -6.5,
@@ -1851,6 +1852,7 @@ export const MAP_VISUALS = {
     "url": "assets/maps/grove-b798af48.bin",
     "voxel": 1,
     "plane": "meadow",
+    "desc": "Sân tròn, tế đàn, đá cổ",
     "torches": [
       [
         -3.5,

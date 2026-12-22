@@ -1,5 +1,6 @@
 {
   "name": "Đấu trường cổ",
+  "desc": "Sân vuông, 4 cột gạch",
   "order": 10,
   "file": "map.vox",
   "voxel": 1,

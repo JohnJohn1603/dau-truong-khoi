@@ -1,5 +1,6 @@
 {
   "name": "Rừng thiêng",
+  "desc": "Sân tròn, tế đàn, đá cổ",
   "order": 20,
   "file": "map.vox",
   "voxel": 1,

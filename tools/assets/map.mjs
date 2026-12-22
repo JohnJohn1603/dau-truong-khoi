@@ -116,7 +116,7 @@ export function inspectMap(rep, id, dir, m) {
   duelAt = [...duelAt].sort((p, q) => q[1] - p[1] || p[0] - q[0]); // người thứ nhất (người chơi) ở phía +z, như đấu trường gốc
   const data = { cell: s, x0, z0, w, h, solid: Buffer.from(packBits(blocked)).toString('base64'), spawns: spawn.map(p => p.at), duel: duelAt };
   const visual = {
-    voxel: s, groups, plane: m.plane ?? null,
+    voxel: s, groups, plane: m.plane ?? null, desc: typeof m.desc === 'string' ? m.desc : '',
     torches: markers.torch.map(c => [round3((c[0] + .5) * s), round3(c[1] * s), round3((c[2] + .5) * s)]).sort((a, b) => a[2] - b[2] || a[0] - b[0]),
     banners: m.banners || [],
     bounds: [round3(x0 * s), round3(z0 * s), round3((x1 + 1) * s), round3((z1 + 1) * s)],
@@ -129,7 +129,7 @@ const round3 = v => Math.round(v * 1000) / 1000;
 
 /** Kiểm tra manifest của map (trước khi đọc .vox). */
 export function checkMapManifest(rep, id, file, m, { unknownKeys, num, checkSource, isObj }) {
-  unknownKeys(rep, id, file, m, ['name', 'order', 'file', 'voxel', 'ground', 'materials', 'markers', 'pass', 'banners', 'plane', 'source', 'note'], 'manifest');
+  unknownKeys(rep, id, file, m, ['name', 'desc', 'order', 'file', 'voxel', 'ground', 'materials', 'markers', 'pass', 'banners', 'plane', 'source', 'note'], 'manifest');
   if (typeof m.name !== 'string' || !m.name.trim()) rep.error('STATS', id, file, 'thiếu "name" (tên hiện trong menu)');
   num(rep, id, file, m, 'order', [0, 10000], 'manifest');
   num(rep, id, file, m, 'voxel', [.1, 2], 'manifest');
