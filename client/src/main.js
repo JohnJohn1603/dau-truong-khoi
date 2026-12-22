@@ -18,7 +18,7 @@ export let acc=0;
 // Simulated ping: you see other fighters as they were (ping/2 + 50 ms interpolation) ago, while your own actions count when you press them,
 // which is how the planned netcode with lag compensation will feel. A history of every bot's state is kept per tick for this.
 export const GHOST_KEYS=['state','t','dur','atkType','riposte','morphed','yaw','st','hp','walk','flash','deadT','killType','dodgeSide','mom','armor','skSide','hand'];
-export function recordHistory(){if(S.ping<=0)return;for(const b of bots){const h=b.hist||(b.hist=[]);const s={at:now,x:b.pos.x,z:b.pos.z,vx:b.vel.x,vz:b.vel.z};for(const k of GHOST_KEYS)s[k]=b[k];h.push(s);if(h.length>90)h.shift();}}
+export function recordHistory(){if(S.ping<=0)return;for(const b of bots){const h=b.hist||(b.hist=[]);const s={at:now,x:b.pos.x,z:b.pos.z,vx:b.vel.x,vz:b.vel.z};for(const k of GHOST_KEYS)s[k]=b[k];s.y=b.pos.y;h.push(s);if(h.length>90)h.shift();}}
 export function viewOf(b){
   const online=G.mode==='net';
   if((!online&&S.ping<=0)||!inMatch()||!b.hist||!b.hist.length)return b;
@@ -27,7 +27,7 @@ export function viewOf(b){
   let i=0;while(i<b.hist.length-1&&b.hist[i+1].at<=tgt)i++;
   const s=b.hist[i],n=b.hist[i+1];
   const g=b.ghost||(b.ghost={pos:{x:0,y:0,z:0},vel:{x:0,y:0,z:0},pose:null,weapon:b.weapon,isBot:true});
-  for(const k of GHOST_KEYS)g[k]=s[k];g.pos.x=s.x;g.pos.z=s.z;g.vel.x=s.vx;g.vel.z=s.vz;g.weapon=b.weapon;
+  for(const k of GHOST_KEYS)g[k]=s[k];g.pos.x=s.x;g.pos.z=s.z;g.pos.y=s.y||0;g.vel.x=s.vx;g.vel.z=s.vz;g.weapon=b.weapon;
   // between two snapshots: blend position and facing, and let the state timer run on
   if(n&&tgt>s.at){const k=clamp((tgt-s.at)/(n.at-s.at),0,1);g.pos.x=lerp(s.x,n.x,k);g.pos.z=lerp(s.z,n.z,k);g.yaw=s.yaw+angWrap(n.yaw-s.yaw)*k;if(n.state===s.state)g.t=s.t+(tgt-s.at);}
   // past the newest snapshot (a packet is late): carry on along its velocity for up to 100 ms instead of freezing, then wait
@@ -65,7 +65,7 @@ export function step(t){
   for(const tc of torches){tc.ph+=rdt*9;const fl=1+Math.sin(tc.ph)*.08+Math.sin(tc.ph*2.3)*.06;tc.l.intensity=1.1*fl;tc.f.scale.setScalar(fl);}
   // knights (other fighters, as this player sees them)
   knights.forEach((k,i)=>{const b=bots[i];if(!b)return;const v=phase==='attract'?b:viewOf(b);const g=k.g;g.position.set(v.pos.x,0,v.pos.z);g.rotation.y=v.yaw;
-    updateKnight(k,v,poseFor(v,dt,k),dt);
+    updateKnight(k,v,poseFor(v,dt,k),dt);g.position.y+=v.pos.y||0; // nhảy
     const fl=v.flash,sg=updateSkillFx(k,v,t/1000);for(const m of k.mats)m.emissive.setRGB(Math.max(fl*.6,sg?sg.r:0),Math.max(fl*.08,sg?sg.g:0),Math.max(fl*.05,sg?sg.b:0));});
   // camera
   if(inMatch()||phase==='matchEnd'){
@@ -79,7 +79,7 @@ export function step(t){
       if(ty==='stab'){pitchAdd=1.1*k;back=.45*k;roll=.15*k;}else if(ty==='slash'){roll=1.25*k;pitchAdd=-.15*k;}else{pitchAdd=-.55*k;roll=.35*k;}}
     if(player.state==='stun')roll=Math.sin(now*14)*.03;
     if(player.state==='dodge'){const k=1-player.t/player.dur;roll-=(player.dodgeSide||0)*.07*k;eye-=.07*k;}
-    camera.position.set(player.pos.x+Math.sin(G.camYaw)*back+rand(-sh,sh),eye+rand(-sh,sh),player.pos.z+Math.cos(G.camYaw)*back+rand(-sh,sh));
+    camera.position.set(player.pos.x+Math.sin(G.camYaw)*back+rand(-sh,sh),eye+(player.pos.y||0)+rand(-sh,sh),player.pos.z+Math.cos(G.camYaw)*back+rand(-sh,sh));
     camera.rotation.set(clamp(G.camPitch+pitchAdd,-1.5,1.5)+rand(-sh,sh)*.4,G.camYaw,roll);
   }else{const a=performance.now()/1000*.12;camera.position.set(Math.sin(a)*9,3.2,Math.cos(a)*9);camera.lookAt(0,1.4,0);}
   sky.position.copy(camera.position);

@@ -104,7 +104,7 @@ export class RoomHub {
   private sendSnap(r: Room) {
     const sim = r.sim!;
     const ev = sim.drain();
-    const f = sim.fighters.map(x => FIELDS.map(k => k === 'x' ? round3(x.pos.x) : k === 'z' ? round3(x.pos.z) : k === 'vx' ? round3(x.vel.x) : k === 'vz' ? round3(x.vel.z)
+    const f = sim.fighters.map(x => FIELDS.map(k => k === 'x' ? round3(x.pos.x) : k === 'z' ? round3(x.pos.z) : k === 'vx' ? round3(x.vel.x) : k === 'vz' ? round3(x.vel.z) : k === 'y' ? round3(x.pos.y)
       : typeof (x as any)[k] === 'number' ? round3((x as any)[k]) : (x as any)[k] ?? null));
     for (const c of r.clients) c.send({ t: 'snap', now: round3(sim.now), phase: sim.phase, phaseT: round3(sim.phaseT), round: sim.round, f, ev, ack: c.ack });
   }
@@ -167,6 +167,7 @@ export class RoomHub {
         else if (m.a === 'feint') sim.feint(f);
         else if (m.a === 'dodge') sim.dodge(f, Math.sign(Number(m.side) || 0), back);
         else if (m.a === 'skill') sim.useSkill(f, Math.sign(Number(m.side) || 0), back);
+        else if (m.a === 'jump') sim.jump(f);
         break;
       }
     }

@@ -23,7 +23,7 @@ const INTERP_MAX = .25;            // tối đa: mạng dao động mạnh hơn 
 const SNAP_DT = .05;               // máy chủ gửi 20 ảnh chụp mỗi giây
 const CORR_TAU = .25;              // thời gian kéo vị trí của mình về theo máy chủ (giây)
 // own-fighter events the client already produced when it predicted the action locally
-const OWN_PREDICTED = new Set(['swing', 'morph', 'dodge', 'feint', 'noStamina', 'dodgeNotReady', 'skill', 'skillFail']);
+const OWN_PREDICTED = new Set(['swing', 'morph', 'dodge', 'jump', 'land', 'feint', 'noStamina', 'dodgeNotReady', 'skill', 'skillFail']);
 
 export const net = { ws: null, nearRooms: null, link: null, near: null, guest: null, joinMsg: null, route: '', lastNow: null, fill: true, code: null, you: null, pid: null, host: false, rtt: .08, seq: 0, ack: 0, lastSnap: null, offset: null, jit: 0, interp: INTERP, corrX: 0, corrZ: 0, inTick: 0, pingT: null, diff: 'med', players: [], size: 5 };
 
@@ -281,7 +281,7 @@ function applySnap(m) {
     const s = unpack(row); const f = sim.byId(s.id); if (!f) continue;
     f.hp = s.hp; f.st = s.st; f.wins = s.wins; f.flash = Math.max(f.flash, s.flash); f.mom = s.mom; f.armor = s.armor;
     if (f === player) reconcile(f, s, restart);
-    else { const h = f.hist || (f.hist = []); h.push({ at: m.now, ...s }); if (h.length > 40) h.shift(); Object.assign(f, { state: s.state, t: s.t, dur: s.dur, atkType: s.atkType, deadT: s.deadT, killType: s.killType, skSide: s.skSide, hand: s.hand }); f.pos.x = s.x; f.pos.z = s.z; f.yaw = s.yaw; }
+    else { const h = f.hist || (f.hist = []); h.push({ at: m.now, ...s }); if (h.length > 40) h.shift(); Object.assign(f, { state: s.state, t: s.t, dur: s.dur, atkType: s.atkType, deadT: s.deadT, killType: s.killType, skSide: s.skSide, hand: s.hand }); f.pos.x = s.x; f.pos.z = s.z; f.pos.y = s.y || 0; f.yaw = s.yaw; }
   }
   sim.phase = m.phase; sim.phaseT = m.phaseT; sim.round = m.round; syncCore();
   handleEvents(m.ev.filter(e => !(OWN_PREDICTED.has(e.k) && e.f === net.you)));

@@ -13,12 +13,12 @@ export type ClientMsg =
   /** Di chuyển và hướng nhìn, gửi ~30 lần/giây. rtt: độ trễ khứ hồi client đo được (giây); interp: client đang hiển thị người khác chậm bao nhiêu (giây). */
   | { t: 'in'; fwd: number; side: number; sprint: boolean; yaw: number; rtt: number; interp?: number }
   /** Thao tác; seq tăng dần để phòng báo lại đã xử lý tới đâu (ack). */
-  | { t: 'act'; seq: number; a: 'attack' | 'parry' | 'parryUp' | 'feint' | 'dodge' | 'skill'; type?: AtkType; side?: number };
+  | { t: 'act'; seq: number; a: 'attack' | 'parry' | 'parryUp' | 'feint' | 'dodge' | 'skill' | 'jump'; type?: AtkType; side?: number };
 
 export interface LobbyPlayer { pid: number; name: string; host: boolean; }
 export interface RosterWire { id: number; name: string; short: string; tab: number; weapon: WeaponId; character: string; human: boolean; }
 /** Trạng thái một người đấu trong ảnh chụp: mảng gọn theo thứ tự FIELDS để gói tin nhỏ. */
-export const FIELDS = ['id', 'x', 'z', 'vx', 'vz', 'yaw', 'hp', 'st', 'state', 't', 'dur', 'atkType', 'riposte', 'morphed', 'flash', 'deadT', 'killType', 'wins', 'dodgeSide', 'walk', 'mom', 'armor', 'skSide', 'hand'] as const;
+export const FIELDS = ['id', 'x', 'z', 'vx', 'vz', 'yaw', 'hp', 'st', 'state', 't', 'dur', 'atkType', 'riposte', 'morphed', 'flash', 'deadT', 'killType', 'wins', 'dodgeSide', 'walk', 'mom', 'armor', 'skSide', 'hand', 'y'] as const;
 
 export type ServerMsg =
   | { t: 'error'; msg: string }

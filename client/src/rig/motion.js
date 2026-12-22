@@ -102,6 +102,7 @@ function pick(k, f) {
       const u = f.t < D.wind ? .12 * f.t / D.wind : .12 + .88 * clamp01((f.t - D.wind) / D.dash);
       return { c, t: u * c.dur }; }
   }
+  if ((f.pos?.y ?? 0) > .08 && C.jump && f.state === 'idle') return { c: C.jump, t: null }; // đang nhảy
   // đứng / di chuyển: theo vận tốc trong khung của người đấu
   const vx = f.vel?.x ?? 0, vz = f.vel?.z ?? 0, sp = Math.hypot(vx, vz), s = Math.sin(f.yaw ?? 0), c = Math.cos(f.yaw ?? 0);
   const fwd = -(vx * s + vz * c), side = vx * c - vz * s;

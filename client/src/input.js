@@ -1,13 +1,13 @@
 // Điều khiển chuột/bàn phím → thao tác gửi vào lõi chiến đấu
 import { S } from './config.js';
-import { dodge, feint, inMatch, parryPress, parryRelease, player, startAttack, useSkill } from './core.js';
+import { dodge, feint, inMatch, jump, parryPress, parryRelease, player, startAttack, useSkill } from './core.js';
 import { master, popup, showHint } from './effects.js';
 import { pause, resume } from './match.js';
 import { G } from './state.js';
 import { canvas } from './world.js';
 /* ---------------- input ---------------- */
 export const K={};export let locked=false,lockEverWorked=false,lockFailed=false,lastWheel=0,rmb=false,fkey=false;
-// Lách: double-tap A or D (a held key's auto-repeat never counts). Sideways only; Space stays free for a future jump.
+// Lách: double-tap A or D (a held key's auto-repeat never counts). Sideways only. Space: nhảy.
 export const TAP_DIR={KeyA:-1,KeyD:1},DBL_TAP_MS=260;export let lastTap={code:null,t:0};
 addEventListener('keydown',e=>{
   if(e.repeat&&!['KeyW','KeyA','KeyS','KeyD'].includes(e.code))return;
@@ -15,6 +15,7 @@ addEventListener('keydown',e=>{
   if(!inMatch()||G.paused){if(e.code==='Escape'&&G.paused&&lockFailed)resume();return;}
   if(e.code==='Escape'&&!locked){pause();return;}
   if(e.code==='KeyQ')feint(player);
+  if(e.code==='Space'&&!e.repeat)jump(player);
   if(e.code==='KeyV'&&!e.repeat)useSkill(player,K.KeyA?-1:K.KeyD?1:0);
   if(!e.repeat&&TAP_DIR[e.code]){const t=performance.now();if(lastTap.code===e.code&&t-lastTap.t<DBL_TAP_MS){dodge(player,TAP_DIR[e.code]);lastTap.code=null;}else lastTap={code:e.code,t};}
   if(e.code==='KeyE')startAttack(player,'stab');

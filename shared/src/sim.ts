@@ -47,6 +47,8 @@ export type SimEvent =
   | { k: 'release'; f: number; heavy: boolean }
   | { k: 'feint'; f: number; baited: boolean }
   | { k: 'dodge'; f: number }
+  | { k: 'jump'; f: number }
+  | { k: 'land'; f: number }
   | { k: 'noStamina'; f: number }
   | { k: 'dodgeNotReady'; f: number }
   | { k: 'skill'; f: number; s: SkillId }
@@ -105,6 +107,8 @@ export const committed = (f: Fighter) => f.state === 'release' || (f.state === '
 export const speedMul = (f: Fighter) => ({ windup: .5, release: .4, parry: .7, stun: .35, recoil: .5, dead: 0, kick: .4, stance: .5, lunge: .3, wall: .35, dash: .5 } as Partial<Record<FState, number>>)[f.state] ?? 1;
 /** Skill chủ động và nội tại của người đấu (theo nhân vật). */
 export const skillOf = (f: Fighter): SkillId | null => characterById(f.character).skill;
+/** Nhảy: vận tốc lên (m/s), trọng lực (m/s²) → cao ~0,5 m, ~0,5 s trên không; thể lực; độ bám khi trên không. */
+export const JUMP = { v: 4.2, g: 17, cost: 8, air: 2.5 };
 export const passiveOf = (f: Fighter): PassiveId | null => characterById(f.character).passive;
 const has = (f: Fighter, p: PassiveId) => passiveOf(f) === p;
 /** Hệ số tốc độ chạy theo nội tại và vũ khí. */
@@ -190,7 +194,7 @@ export class Sim {
   startMatch() { this.round = 1; for (const f of this.fighters) { f.wins = 0; f.mom = MOM.start; } this.startRound(); }
   resetFighter(f: Fighter, x: number, z: number, yaw: number) {
     Object.assign(f, { yaw, hp: 100, st: 100, buffer: null, riposteUntil: 0, lastParryRelease: -9, deadT: 0, flash: 0, killType: null, hitSet: [], dodgeReady: 0, lastDodge: -9, armor: 0, quick: 0, hand: 0, comboUntil: 0 });
-    f.pos.x = x; f.pos.z = z; f.vel.x = f.vel.z = 0;
+    f.pos.x = x; f.pos.z = z; f.pos.y = 0; f.vel.x = f.vel.z = f.vel.y = 0;
     this.setState(f, 'idle');
   }
   startRound() {
@@ -267,8 +271,12 @@ export class Sim {
       const v = SKILL.dash.speed, sd = f.skSide, c = Math.cos(f.yaw), s = Math.sin(f.yaw);
       f.vel.x = (c * sd * .85 - s * .45) * v; f.vel.z = (-s * sd * .85 - c * .45) * v;
     }
-    else { const a = 1 - Math.exp(-12 * dt); f.vel.x = lerp(f.vel.x, wx * speed, a); f.vel.z = lerp(f.vel.z, wz * speed, a); }
+    else { const a = 1 - Math.exp(-(f.pos.y > 0 ? JUMP.air : 12) * dt); f.vel.x = lerp(f.vel.x, wx * speed, a); f.vel.z = lerp(f.vel.z, wz * speed, a); } // trên không: đổi hướng chậm
     f.pos.x += f.vel.x * dt; f.pos.z += f.vel.z * dt;
+    if (f.pos.y > 0 || f.vel.y > 0) { // đang nhảy
+      f.vel.y -= JUMP.g * dt; f.pos.y += f.vel.y * dt;
+      if (f.pos.y <= 0) { f.pos.y = 0; f.vel.y = 0; this.emit({ k: 'land', f: f.id }); }
+    }
     collideArena(f.pos, f.radius, this.map);
     f.walk += Math.hypot(f.vel.x, f.vel.z) * dt;
   }
@@ -354,6 +362,14 @@ export class Sim {
   }
   parryRelease(f: Fighter) { if (f.state === 'parry') { this.setState(f, 'idle'); f.lastParryRelease = this.now; } }
   /** Lách sang trái (side<0) hoặc phải (side>0). Không có lách lùi / tiến. Không bất tử: chỉ thoát khi ra khỏi tầm hoặc cung đòn. */
+  /** Nhảy: chỉ khi đứng trên đất, đang đứng thủ / lấy đà / nhử. Chỉ để di chuyển (vượt khúc gỗ thấp chưa có), không né được đòn. */
+  jump(f: Fighter): boolean {
+    if (this.phase !== 'fight' || f.pos.y > 0 || f.vel.y !== 0) return false;
+    if (f.state !== 'idle' && f.state !== 'windup' && f.state !== 'feint') return false;
+    if (f.st < JUMP.cost) { this.emit({ k: 'noStamina', f: f.id }); return false; }
+    this.spend(f, JUMP.cost); f.vel.y = JUMP.v; this.emit({ k: 'jump', f: f.id });
+    return true;
+  }
   dodge(f: Fighter, side: number, back = 0): boolean {
     if (this.phase !== 'fight' || f.state === 'dead') return false;
     const ok = f.state === 'idle' || f.state === 'parry' || f.state === 'feint' || (f.state === 'recovery' && f.t > f.dur * .6);

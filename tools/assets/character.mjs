@@ -68,7 +68,7 @@ function mul4(a, b) { const o = new Array(16).fill(0); for (let c = 0; c < 4; c+
 
 const dropNode = n => { for (const c of n.listChildren()) dropNode(c); n.dispose(); };
 /** Ô clip của game: vòng lặp (đứng, đi, chạy…) và đòn (vào đòn → ra đòn → hồi), theo kiểu cầm vũ khí (two / one / dual). */
-export const CLIP_LOOPS = ['idle', 'walk', 'run', 'back', 'strafeL', 'strafeR', 'block', 'two_idle', 'one_idle', 'dual_idle'];
+export const CLIP_LOOPS = ['idle', 'walk', 'run', 'back', 'strafeL', 'strafeR', 'block', 'jump', 'two_idle', 'one_idle', 'dual_idle'];
 export const CLIP_ONESHOTS = ['hit', 'blockHit', 'death', 'death2', 'dodgeL', 'dodgeR'];
 export const CLIP_ATTACKS = ['kick', ...['two', 'one', 'dual'].flatMap(h => ['slash', 'stab', 'over'].map(a => `${h}_${a}`))];
 /** "clips": { ô: "tên clip" } cho vòng lặp / một lần, { ô: ["tên clip", giây bắt đầu vung, giây vung xong] } cho đòn; "hand": tên xương gắn vũ khí.

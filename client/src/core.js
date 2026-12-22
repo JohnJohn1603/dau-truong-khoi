@@ -19,6 +19,7 @@ export const inMatch = () => phase === 'countdown' || phase === 'fight' || phase
 // thao tác của người chơi / bot
 // online, the player's own actions go to the server (which decides) and are also applied locally so they show at once
 export const startAttack = (f, t) => { if (online(f)) netAct('attack', { type: t }); return sim.startAttack(f, t); };
+export const jump = f => { if (online(f)) netAct('jump'); return sim.jump(f); };
 export const feint = f => { if (online(f)) netAct('feint'); return sim.feint(f); };
 export const parryPress = f => { if (online(f)) netAct('parry'); return sim.parryPress(f); };
 export const parryRelease = f => { if (online(f) && f.state === 'parry') netAct('parryUp'); return sim.parryRelease(f); };

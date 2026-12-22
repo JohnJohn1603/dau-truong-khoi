@@ -104,6 +104,8 @@ export function handleEvents(evts){
       case'morph':SFX.tell(e.type,f.isBot);if(st){if(f===player)st.morphs++;else st.botMorphs++;}break;
       case'release':SFX.whoosh(e.heavy,f.isBot);break;
       case'feint':SFX.feint();if(f===player&&e.baited){if(st)st.feintBaits++;popup('Nhử trúng','good');}break;
+      case'jump':nz(.12,'bandpass',500,1100,1.2,f.isBot?.08:.14);break;
+      case'land':{const v=f.isBot?.5:1;tone(110,.12,'sine',.22*v,60);nz(.06,'lowpass',700,150,1,.22*v);if(f===player)G.shake=Math.max(G.shake,.06);break;}
       case'dodge':SFX.dodge(f.isBot);if(st){if(f===player)st.dodges++;else st.botDodges++;}break;
       case'noStamina':if(f===player)popup('Hết thể lực','warn');break;
       case'dodgeNotReady':if(f===player)popup('Chưa lách được','warn');break;

@@ -263,6 +263,10 @@ export const CHARACTER_VISUALS = {
         "clip": "Blocking",
         "dur": 1.067
       },
+      "jump": {
+        "clip": "Jump_Idle",
+        "dur": 1.067
+      },
       "blockHit": {
         "clip": "Block_Hit",
         "dur": 1.067
@@ -361,10 +365,10 @@ export const CHARACTER_VISUALS = {
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-27650c6d.glb"
+    "clipUrl": "assets/characters/kaykit-knight-80cb2790.glb"
   },
   "kaykit-knight": {
-    "url": "assets/characters/kaykit-knight-27650c6d.glb",
+    "url": "assets/characters/kaykit-knight-80cb2790.glb",
     "rig": "skinned",
     "build": "chibi",
     "matrix": [
@@ -531,6 +535,10 @@ export const CHARACTER_VISUALS = {
       },
       "block": {
         "clip": "Blocking",
+        "dur": 1.067
+      },
+      "jump": {
+        "clip": "Jump_Idle",
         "dur": 1.067
       },
       "blockHit": {
@@ -802,6 +810,10 @@ export const CHARACTER_VISUALS = {
         "clip": "Blocking",
         "dur": 1.067
       },
+      "jump": {
+        "clip": "Jump_Idle",
+        "dur": 1.067
+      },
       "blockHit": {
         "clip": "Block_Hit",
         "dur": 1.067
@@ -900,7 +912,7 @@ export const CHARACTER_VISUALS = {
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-27650c6d.glb"
+    "clipUrl": "assets/characters/kaykit-knight-80cb2790.glb"
   },
   "kaykit-rogue": {
     "url": "assets/characters/kaykit-rogue-23936edc.glb",
@@ -1072,6 +1084,10 @@ export const CHARACTER_VISUALS = {
         "clip": "Blocking",
         "dur": 1.067
       },
+      "jump": {
+        "clip": "Jump_Idle",
+        "dur": 1.067
+      },
       "blockHit": {
         "clip": "Block_Hit",
         "dur": 1.067
@@ -1170,7 +1186,7 @@ export const CHARACTER_VISUALS = {
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-27650c6d.glb"
+    "clipUrl": "assets/characters/kaykit-knight-80cb2790.glb"
   },
   "kaykit-rogue-hooded": {
     "url": "assets/characters/kaykit-rogue-hooded-799a4a0b.glb",
@@ -1342,6 +1358,10 @@ export const CHARACTER_VISUALS = {
         "clip": "Blocking",
         "dur": 1.067
       },
+      "jump": {
+        "clip": "Jump_Idle",
+        "dur": 1.067
+      },
       "blockHit": {
         "clip": "Block_Hit",
         "dur": 1.067
@@ -1440,7 +1460,7 @@ export const CHARACTER_VISUALS = {
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-27650c6d.glb"
+    "clipUrl": "assets/characters/kaykit-knight-80cb2790.glb"
   },
   "kaykit-skeleton-mage": {
     "url": "assets/characters/kaykit-skeleton-mage-afe5d36c.glb",
@@ -1612,6 +1632,10 @@ export const CHARACTER_VISUALS = {
         "clip": "Blocking",
         "dur": 1.067
       },
+      "jump": {
+        "clip": "Jump_Idle",
+        "dur": 1.067
+      },
       "blockHit": {
         "clip": "Block_Hit",
         "dur": 1.067
@@ -1710,7 +1734,7 @@ export const CHARACTER_VISUALS = {
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-27650c6d.glb"
+    "clipUrl": "assets/characters/kaykit-knight-80cb2790.glb"
   }
 };
 
