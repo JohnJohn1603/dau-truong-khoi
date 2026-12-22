@@ -1,0 +1,17 @@
+{
+  "name": "Đấu trường cổ",
+  "order": 10,
+  "file": "map.vox",
+  "voxel": 1,
+  "materials": { "#5b8a3a": "grass", "#cbb27c": "sand", "#7a5535": "dirt", "#8b8e92": "cobble", "#9a968c": "brick", "#85878a": "stone", "#654a2c": "log", "#3f6b2a": "leaves" },
+  "markers": { "spawn": "#ff00ff", "duel": "#00ffff", "torch": "#ffb050" },
+  "plane": "meadow",
+  "banners": [
+    { "at": [-4, 2.3, -14.98], "rot": 0, "style": 0 }, { "at": [4, 2.3, -14.98], "rot": 0, "style": 1 },
+    { "at": [-4, 2.3, 14.98], "rot": 180, "style": 1 }, { "at": [4, 2.3, 14.98], "rot": 180, "style": 0 },
+    { "at": [-14.98, 2.3, -4], "rot": 90, "style": 0 }, { "at": [-14.98, 2.3, 4], "rot": 90, "style": 1 },
+    { "at": [14.98, 2.3, -4], "rot": -90, "style": 1 }, { "at": [14.98, 2.3, 4], "rot": -90, "style": 0 }
+  ],
+  "source": { "license": "OWN", "author": "Đấu Trường Khối" },
+  "note": "Đấu trường đầu tiên, chuyển từ bản dựng bằng code sang MagicaVoxel. Tường đá cuội 30×30, 4 cột gạch có đuốc, cây bên ngoài."
+}

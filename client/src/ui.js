@@ -1,15 +1,16 @@
 // Menu và bảng chỉnh thông số
-import { $, CFG, DEF, S, fillCharacterButtons, fillWeaponButtons, save } from './config.js';
-import { bot, phase } from './core.js';
+import { $, CFG, DEF, S, fillCharacterButtons, fillMapButtons, fillWeaponButtons, save } from './config.js';
+import { setMap } from './world.js';
+import { bot, phase, sim } from './core.js';
 import { master } from './effects.js';
 import { setRoster } from './match.js';
 import { setupKnight } from './models.js';
 import { G } from './state.js';
 import { weaponById } from '@dtk/shared';
 /* ---------------- menu UI ---------------- */
-fillWeaponButtons();fillCharacterButtons();
+fillWeaponButtons();fillCharacterButtons();fillMapButtons();
 document.querySelectorAll('.seg[data-key]').forEach(seg=>{const key=seg.dataset.key;const sync=()=>seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===CFG[key])));
-  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CFG[key]=b.dataset.v;sync();save();if(key==='diff'||key==='bw'){if(phase==='attract'){setRoster(1);bot.weapon=weaponById(CFG.bw);setupKnight();}}});sync();});
+  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CFG[key]=b.dataset.v;sync();save();if(key==='map'){sim.setMap(CFG.map);setMap(CFG.map);}if(key==='diff'||key==='bw'){if(phase==='attract'){setRoster(1);bot.weapon=weaponById(CFG.bw);setupKnight();}}});sync();});
 $('optInd').checked=CFG.indicator;$('optInd').onchange=e=>{CFG.indicator=e.target.checked;save();};
 if(matchMedia('(pointer: coarse)').matches&&!matchMedia('(any-pointer: fine)').matches)$('touchWarn').hidden=false;
 export const TUNE=[

@@ -1,7 +1,8 @@
 // Renderer, bầu trời, ánh sáng, texture voxel và đấu trường
 import * as THREE from 'three';
 import { $, clamp } from './config.js';
-import { HALF, PILLARS } from '@dtk/shared';
+import { DEFAULT_MAP } from '@dtk/shared';
+import { MAP_VISUALS } from './content.gen.js';
 /* ---------------- renderer / scene ---------------- */
 export const canvas=$('c');
 export const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -60,34 +61,77 @@ export const MATS={
   leaves:new THREE.MeshLambertMaterial({map:T.leaves,color:0xdddddd})
 };
 
-/* ---------------- arena ---------------- */
-export const blocks={};export const add=(t,x,y,z)=>(blocks[t]=blocks[t]||[]).push([x,y,z]);
-for(let x=-HALF-1;x<HALF+1;x++)for(let z=-HALF-1;z<HALF+1;z++){
-  const cx=x+.5,cz=z+.5,r=Math.hypot(cx,cz);
-  const wall=x===-HALF-1||x===HALF||z===-HALF-1||z===HALF;
-  if(wall){add('stone',x,-1,z);for(let y=0;y<4;y++)add('cobble',x,y,z);if((x+z)%2===0)add('stone',x,4,z);continue;}
-  const n=Math.sin(x*1.7)*Math.cos(z*1.3)*.8;
-  add(r<8.6+n?'sand':(srand()<.06?'dirt':'grass'),x,-1,z);
-}
-for(const[x,z]of PILLARS)for(let y=0;y<3;y++)add('brick',x,y,z);
-// trees outside
-export const treeSpots=[];
-for(let i=0;i<22;i++){const a=srand()*Math.PI*2,d=21+srand()*24;treeSpots.push([Math.round(Math.cos(a)*d),Math.round(Math.sin(a)*d)]);}
-for(const[x,z]of treeSpots){const h=4+Math.floor(srand()*3);for(let y=0;y<h;y++)add('log',x,y,z);
-  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=h-2;dy<=h;dy++){if(Math.abs(dx)===2&&Math.abs(dz)===2)continue;if(dy===h&&(Math.abs(dx)>1||Math.abs(dz)>1))continue;if(dx===0&&dz===0&&dy<h)continue;add('leaves',x+dx,dy,z+dz);}
-  add('leaves',x,h+1,z);}
-{const box=new THREE.BoxGeometry(1,1,1);const m=new THREE.Matrix4();
- for(const t in blocks){const L=blocks[t];const mesh=new THREE.InstancedMesh(box,MATS[t],L.length);L.forEach((p,i)=>{m.makeTranslation(p[0]+.5,p[1]+.5,p[2]+.5);mesh.setMatrixAt(i,m);});mesh.castShadow=t!=='sand'&&t!=='grass';mesh.receiveShadow=true;scene.add(mesh);}}
-{const g=new THREE.Mesh(new THREE.PlaneGeometry(480,480),lam(T.ground));g.rotation.x=-Math.PI/2;g.position.y=-.02;g.receiveShadow=true;scene.add(g);}
-// torches on pillars
+/* ---------------- map (MagicaVoxel, content/maps → npm run assets) ---------------- */
+// Khối của map nằm trong file .bin (tools/assets/gen.mjs: packMap); đuốc, cờ, nền nằm trong MAP_VISUALS. Mỗi mặt khối lộ ra là một ô
+// vuông, gom theo vật liệu: texture voxel có sẵn (MATS) hoặc màu phẳng lấy từ bảng màu MagicaVoxel.
+export const mapRoot=new THREE.Group();scene.add(mapRoot);
 export const torches=[];
-{const wood=new THREE.MeshLambertMaterial({color:0x5a3d22});const flameM=new THREE.MeshBasicMaterial({color:0xffb050});
- for(const[x,z]of PILLARS){const s=new THREE.Mesh(new THREE.BoxGeometry(.14,.5,.14),wood);s.position.set(x+.5,3.25,z+.5);scene.add(s);
-  const f=new THREE.Mesh(new THREE.BoxGeometry(.2,.22,.2),flameM);f.position.set(x+.5,3.6,z+.5);scene.add(f);
-  const l=new THREE.PointLight(0xff9a48,1.1,13,1.6);l.position.set(x+.5,3.9,z+.5);scene.add(l);torches.push({l,f,ph:srand()*10});}}
+// màu phẳng: texture xám nhiễu nhẹ nhân với màu đỉnh, để khối cùng màu vẫn có chút vân
+const flatMat=new THREE.MeshLambertMaterial({map:mkTex(fill(0xffffff,.07)),vertexColors:true});
+const BOX_FACES=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]; // thứ tự mặt của BoxGeometry, khớp mảng 6 vật liệu (MATS.grass)
+// 4 góc của từng mặt (đơn vị khối, gốc ở góc nhỏ nhất), theo chiều ngược kim đồng hồ khi nhìn từ ngoài; uv kèm theo (v = 1 ở trên)
+const FACE_QUADS=[
+  [[1,0,1],[1,0,0],[1,1,0],[1,1,1]],[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],
+  [[0,1,1],[1,1,1],[1,1,0],[0,1,0]],[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],
+  [[0,0,1],[1,0,1],[1,1,1],[0,1,1]],[[1,0,0],[0,0,0],[0,1,0],[1,1,0]]];
+const FACE_UV=[[0,0],[1,0],[1,1],[0,1]];
+let mapId=null,mapLoad=null;const mapCache=new Map();
+async function loadMapFile(url){
+  if(!mapCache.has(url))mapCache.set(url,fetch(url).then(r=>{if(!r.ok)throw new Error('không tải được map '+url);return r.arrayBuffer();}).then(buf=>{
+    const dv=new DataView(buf),hl=dv.getUint32(4,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl)).replace(/\0+$/,''));
+    const data=new Int16Array(buf,8+hl),groups=[];let o=0;
+    for(const[key,n]of head.groups){groups.push([key,data.subarray(o,o+n*3)]);o+=n*3;}
+    return groups;}));
+  return mapCache.get(url);
+}
+function buildMapMeshes(groups,s){
+  const occ=new Set();for(const[,c]of groups)for(let i=0;i<c.length;i+=3)occ.add(c[i]+','+c[i+1]+','+c[i+2]);
+  const out=[];
+  for(const[key,c]of groups){
+    const multi=Array.isArray(MATS[key]),mat=MATS[key]||flatMat,col=MATS[key]?null:new THREE.Color(key);
+    const pos=[],nor=[],uv=[],clr=[],idx=[],byFace=[[],[],[],[],[],[]];
+    for(let i=0;i<c.length;i+=3){const x=c[i],y=c[i+1],z=c[i+2];
+      BOX_FACES.forEach((n,f)=>{if(!occ.has((x+n[0])+','+(y+n[1])+','+(z+n[2])))byFace[f].push(x,y,z);});}
+    const geo=new THREE.BufferGeometry();let vtx=0;
+    byFace.forEach((L,f)=>{const start=idx.length,n=BOX_FACES[f];
+      for(let i=0;i<L.length;i+=3){
+        for(let k=0;k<4;k++){const q=FACE_QUADS[f][k];pos.push((L[i]+q[0])*s,(L[i+1]+q[1])*s,(L[i+2]+q[2])*s);nor.push(...n);uv.push(...FACE_UV[k]);if(col)clr.push(col.r,col.g,col.b);}
+        idx.push(vtx,vtx+1,vtx+2,vtx,vtx+2,vtx+3);vtx+=4;}
+      if(multi&&idx.length>start)geo.addGroup(start,idx.length-start,f);});
+    if(!vtx)continue;
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));if(col)geo.setAttribute('color',new THREE.Float32BufferAttribute(clr,3));
+    geo.setIndex(idx);geo.computeBoundingSphere();
+    const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=key!=='sand'&&key!=='grass';mesh.receiveShadow=true;out.push(mesh);
+  }
+  return out;
+}
+const bannerTexs=[];
+/** Dựng map theo id (MAP_VISUALS): khối, đuốc, cờ, nền. Trả về Promise khi xong; gọi lại với map đang có thì không làm gì. */
+export function setMap(id){
+  const v=MAP_VISUALS[id]||MAP_VISUALS[DEFAULT_MAP];id=MAP_VISUALS[id]?id:DEFAULT_MAP;
+  if(id===mapId&&mapLoad)return mapLoad;
+  mapId=id;
+  return mapLoad=loadMapFile(v.url).then(groups=>{
+    if(mapId!==id)return; // người chơi đã chọn map khác trong lúc tải
+    for(const o of [...mapRoot.children]){mapRoot.remove(o);o.traverse(x=>{if(x.geometry)x.geometry.dispose();});}
+    torches.length=0;
+    for(const m of buildMapMeshes(groups,v.voxel))mapRoot.add(m);
+    if(v.plane==='meadow'){const g=new THREE.Mesh(new THREE.PlaneGeometry(480,480),lam(T.ground));g.rotation.x=-Math.PI/2;g.position.y=-.02;g.receiveShadow=true;mapRoot.add(g);}
+    // đuốc: que gỗ, ngọn lửa, đèn (main.js làm lửa lập loè)
+    const wood=new THREE.MeshLambertMaterial({color:0x5a3d22}),flameM=new THREE.MeshBasicMaterial({color:0xffb050});
+    for(const[x,y,z]of v.torches){const st=new THREE.Mesh(new THREE.BoxGeometry(.14,.5,.14),wood);st.position.set(x,y+.25,z);mapRoot.add(st);
+      const f=new THREE.Mesh(new THREE.BoxGeometry(.2,.22,.2),flameM);f.position.set(x,y+.6,z);mapRoot.add(f);
+      const l=new THREE.PointLight(0xff9a48,1.1,13,1.6);l.position.set(x,y+.9,z);mapRoot.add(l);torches.push({l,f,ph:srand()*10});}
+    // cờ: huy hiệu gốc (chữ V vàng trên hai sọc), style 0 đỏ, 1 xanh
+    if(!bannerTexs.length)bannerTexs.push(bannerTex('#7d1f1a','#3b0d0b'),bannerTex('#27355a','#10182c'));
+    for(const b of v.banners){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.2,3),new THREE.MeshLambertMaterial({map:bannerTexs[b.style||0],side:THREE.DoubleSide,transparent:true,alphaTest:.5}));
+      m.position.set(b.at[0],b.at[1],b.at[2]);m.rotation.y=(b.rot||0)*Math.PI/180;mapRoot.add(m);}
+    // vùng bóng đổ của mặt trời phủ vùng đánh nhau (tối đa 60 m mỗi phía để bóng không quá nhoè)
+    const half=Math.min(60,Math.max(26,...v.bounds.map(Math.abs)));Object.assign(sunL.shadow.camera,{left:-half,right:half,top:half,bottom:-half});sunL.shadow.camera.updateProjectionMatrix();
+  });
+}
+/** Map đang hiện. */
+export const currentMap=()=>mapId;
 // banners: original crest (gold chevron over two stripes)
 export function bannerTex(c1,c2){const c=document.createElement('canvas');c.width=16;c.height=40;const g=c.getContext('2d');g.fillStyle=c1;g.fillRect(0,0,16,40);g.fillStyle=c2;g.fillRect(0,30,16,3);g.fillRect(0,35,16,2);g.fillStyle='#d6ae48';for(let i=0;i<8;i++){g.fillRect(i,12+i,2,2);g.fillRect(14-i,12+i,2,2);}g.fillRect(7,6,2,4);for(let x=0;x<16;x+=4){g.clearRect(x,38,2,2);}const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;return t;}
-{const bt=[bannerTex('#7d1f1a','#3b0d0b'),bannerTex('#27355a','#10182c')];
- const places=[[0,-HALF+.02,0],[0,HALF-.02,Math.PI],[-HALF+.02,0,Math.PI/2],[HALF-.02,0,-Math.PI/2]];
- places.forEach((p,i)=>{for(const off of[-4,4]){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.2,3),new THREE.MeshLambertMaterial({map:bt[(i+(off>0?1:0))%2],side:THREE.DoubleSide,transparent:true,alphaTest:.5}));
-   if(i<2){m.position.set(off,2.3,p[1]);}else{m.position.set(p[0],2.3,off);}m.rotation.y=p[2];scene.add(m);}});}

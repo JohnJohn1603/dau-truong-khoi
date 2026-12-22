@@ -13,7 +13,7 @@ import { handleEvents, popup, initAudio } from './effects.js';
 import { setupKnight, setupViewmodel } from './models.js';
 import { resetStats, toMenu } from './match.js';
 import { requestLock, readMove } from './input.js';
-import { canvas } from './world.js';
+import { canvas, setMap } from './world.js';
 import { testerName } from './results.js';
 import { weaponById, BOT_CFG, FIELDS, RoomHub } from '@dtk/shared';
 import { makePeer, CONNECT_TIMEOUT } from './p2p.js';
@@ -178,7 +178,7 @@ function onMsg(m) {
   switch (m.t) {
     case 'error': status(m.msg, 'warn'); break;
     case 'pong': net.rtt = net.rtt * .7 + ((performance.now() - m.ct) / 1000) * .3; $('netPing').textContent = Math.round(net.rtt * 1000) + ' ms'; break;
-    case 'lobby': net.code = m.code; net.pid = m.you; net.players = m.players; net.diff = m.diff; net.size = m.size || 3; net.fill = m.fill !== false; net.host = m.players.some(p => p.pid === m.you && p.host); renderLobby(); break;
+    case 'lobby': net.code = m.code; net.pid = m.you; net.players = m.players; net.diff = m.diff; net.size = m.size || 3; net.fill = m.fill !== false; net.host = m.players.some(p => p.pid === m.you && p.host); net.map = net.host ? (net.map || CFG.map) : m.map; renderLobby(); break;
     case 'start': onStart(m); reportNear(false); break;
     case 'snap': applySnap(m); break;
     case 'ended': break; // the end screen comes from the matchEnd event; the lobby follows
@@ -201,6 +201,7 @@ function renderLobby() {
   $('netNearNote').hidden = net.route !== 'host';
   $('netRoute').textContent = { host: 'Phòng chạy trên máy bạn', lan: 'Nối thẳng · cùng mạng', internet: 'Nối thẳng · qua Internet', relay: 'Đi vòng qua máy chủ', server: 'Qua máy chủ' }[net.route] || '';
   document.querySelectorAll('#netDiff button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === net.diff)));
+  document.querySelectorAll('#netMap button').forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.v === net.map)); b.disabled = !net.host; });
   document.querySelectorAll('#netFill button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.v === '1') === net.fill)));
 }
 // host: tell the server what to show in the room list of players on the same network
@@ -244,7 +245,8 @@ $('netCreateNear').onclick = () => connect(() => { if (typeof RTCPeerConnection 
 function joinCode(code) { connect(() => { teardown(); net.joinMsg = { t: 'join', code, ...myEntry() }; net.link = wsLink; net.route = 'server'; sendMsg(net.joinMsg); }); }
 $('netJoin').onclick = () => { const code = $('netCode').value.trim().toUpperCase(); if (code.length !== 4) { status('Mã phòng gồm 4 ký tự.', 'warn'); return; } joinCode(code); };
 $('netLeave').onclick = () => { sendMsg({ t: 'leave' }); teardown(); net.code = null; showLobby(false); status('Đã rời phòng.'); };
-$('netStart').onclick = () => sendMsg({ t: 'start', diff: net.diff, fill: net.fill });
+$('netStart').onclick = () => sendMsg({ t: 'start', diff: net.diff, fill: net.fill, map: net.map });
+document.querySelectorAll('#netMap').forEach(seg => seg.onclick = e => { const b = e.target.closest('button'); if (b) { net.map = b.dataset.v; renderLobby(); } });
 document.querySelectorAll('#netDiff button').forEach(b => b.onclick = () => { net.diff = b.dataset.v; renderLobby(); });
 document.querySelectorAll('#netFill button').forEach(b => b.onclick = () => { net.fill = b.dataset.v === '1'; renderLobby(); });
 $('netCopy').onclick = () => { try { navigator.clipboard.writeText(net.code).then(() => status('Đã sao chép mã phòng.', 'ok'), () => {}); } catch (e) { } };
@@ -253,7 +255,7 @@ $('netCopy').onclick = () => { try { navigator.clipboard.writeText(net.code).the
 function onStart(m) {
   initAudio(); resetStats(); G.score = { p: 0, b: 0 }; G.mode = 'net';
   net.you = m.you; net.seq = 0; net.ack = 0; net.lastSnap = null; net.lastNow = null; net.inTick = 0; net.offset = null; net.jit = 0; net.interp = INTERP; net.corrX = net.corrZ = 0;
-  sim.diff = net.diff; sim.noDamage = false;
+  sim.diff = net.diff; sim.noDamage = false; sim.setMap(m.map); setMap(sim.map.id);
   sim.setupView(m.roster.map(r => ({ id: r.id, name: r.name, short: r.short, tab: r.tab, weapon: weaponById(r.weapon), character: r.character })), m.you);
   syncCore();
   for (const b of bots) { b.hist = []; b.ghost = null; b.pose = null; }

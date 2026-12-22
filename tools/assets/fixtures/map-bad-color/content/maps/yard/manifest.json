@@ -1,0 +1,13 @@
+{
+  "name": "Sân thử",
+  "order": 10,
+  "file": "map.vox",
+  "voxel": 1,
+  "markers": {
+    "spawn": "magenta"
+  },
+  "source": {
+    "license": "OWN",
+    "author": "test"
+  }
+}

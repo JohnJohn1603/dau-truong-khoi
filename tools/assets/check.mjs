@@ -5,6 +5,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BUILTIN_LENGTH, WEAPON_BUDGET, inspectGlb, v3, weaponMatrix } from './glb.mjs';
 import { inspectCharacter } from './character.mjs';
+import { inspectMap, checkMapManifest } from './map.mjs';
 
 export const LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'OWN']; // OWN: tài sản do chính dự án làm (hiệp sĩ, vũ khí voxel)
 export const WEAPON_CLASSES = ['sword', 'axe'];          // nhóm tư thế cầm / hình voxel dựng sẵn ở client
@@ -195,7 +196,7 @@ export async function loadContent(contentDir, root = contentDir) {
   const rep = new Report(root);
   const weapons = [];
   const wDir = join(contentDir, 'weapons');
-  if (!existsSync(wDir)) { rep.error('FORMAT', 'content', wDir, 'thiếu thư mục content/weapons'); return { rep, weapons, characters: [] }; }
+  if (!existsSync(wDir)) { rep.error('FORMAT', 'content', wDir, 'thiếu thư mục content/weapons'); return { rep, weapons, characters: [], maps: [] }; }
   for (const id of readdirSync(wDir).sort()) {
     const dir = join(wDir, id);
     if (!statSync(dir).isDirectory() || id.startsWith('_')) continue; // _templates, v.v.
@@ -240,5 +241,18 @@ export async function loadContent(contentDir, root = contentDir) {
   }
   const orders = new Map();
   for (const w of weapons) { const o = w.stats.order; if (orders.has(o)) rep.warn('STATS', w.id, '', `order ${o} trùng với "${orders.get(o)}"`, 'thứ tự hiển thị sẽ theo id'); else orders.set(o, w.id); }
-  return { rep, weapons, characters };
+  // map (MagicaVoxel): content/maps/<id>/manifest.json + file .vox
+  const maps = [];
+  const mDir = join(contentDir, 'maps');
+  if (existsSync(mDir)) for (const id of readdirSync(mDir).sort()) {
+    const dir = join(mDir, id);
+    if (!statSync(dir).isDirectory() || id.startsWith('_')) continue;
+    if (!NAME_RE.test(id)) { rep.error('NAME', id, dir, 'tên thư mục chỉ dùng chữ thường, số và dấu gạch ngang', 'ví dụ: forest-ring'); continue; }
+    const before = rep.errors.length, mFile = join(dir, 'manifest.json'), manifest = readJson(rep, id, mFile);
+    if (manifest) checkMapManifest(rep, id, mFile, manifest, { unknownKeys, num, checkSource, isObj });
+    if (!manifest || rep.errors.length !== before) continue;
+    const res = inspectMap(rep, id, dir, manifest);
+    if (res && rep.errors.length === before) maps.push({ id, manifest, ...res, dir });
+  }
+  return { rep, weapons, characters, maps };
 }

@@ -4,7 +4,7 @@ import { CFG, TABARD, clamp, easeOut, lerp, rand } from './config.js';
 import { bots, player } from './core.js';
 import { scene, vmScene } from './world.js';
 import { BUILTIN_RIG, SKIN, buildArm, buildKnight, knightMats } from './rig/builtin-knight.js';
-import { CHARACTER_VISUALS } from './content.gen.js';
+import { CHARACTER_VISUALS, WEAPON_VISUALS } from './content.gen.js';
 import { buildGltfCharacter, gltfArms, loadCharacterModel } from './rig/gltf-character.js';
 import { updateMotion } from './rig/motion.js';
 import { DEFAULT_CHARACTER, SKILL } from '@dtk/shared';
@@ -253,13 +253,24 @@ export function setupViewmodel(){
   const vmArms=[arms.build(vmRoot,1),arms.build(vmRoot,-1)];
   // upper arms sit right at the camera: only forearms and gauntlets are drawn, slimmed so they don't wall off the view
   for(const a of vmArms){a.up.visible=false;a.w=.6;a.hw=.8;}
-  vmRoot.add(pivot);vm={pivot,wp,offPivot,hold,arms:vmArms,parts:[pivot,...(offPivot?[offPivot]:[]),...vmArms.flatMap(a=>[a.up,a.lo,a.hand])],reachErr:0};
+  vmRoot.add(pivot);vm={pivot,wp,offPivot,hold,arms:vmArms,parts:[pivot,...(offPivot?[offPivot]:[]),...vmArms.flatMap(a=>[a.up,a.lo,a.hand])],reachErr:0,idleTilt:idleTiltFor(player.weapon,hold),tiltW:1};
+}
+// đứng thủ: nghiêng vũ khí ra trước vừa đủ để mũi / đầu vũ khí (rìu, chùy, giáo) nằm trong khung hình thay vì lọt khỏi mép trên
+const _tip=new THREE.Vector3(),_te=new THREE.Euler(0,0,0,'YXZ');
+function idleTiltFor(w,hold){
+  const T=holdTable(POSE,null,hold).idle,L=(WEAPON_VISUALS[w.id]?.length||1)*VM_WPN,lim=Math.tan(75/2*Math.PI/180)*.72; // 72% nửa trên khung hình (fov 75°)
+  for(let d=0;d<=1.2;d+=.05){_tip.set(0,L,0).applyEuler(_te.set(T.pitch-d,T.yaw,T.roll,'YXZ'));_tip.x+=T.x;_tip.y+=T.y;_tip.z+=T.z;if(_tip.z<-.05&&_tip.y/-_tip.z<lim)return d;}
+  return 1.2;
 }
 // call after vm.pivot is posed: right hand on the pivot, left hand further down the grip/haft
-export function updateViewArms(){
+const _vFree=new THREE.Vector3(-.3,-.62,-.32); // tay trái buông cán: hạ xuống dưới mép khung hình
+export function updateViewArms(dt=1/60){
   useRig(vmRig);const pv=vm.pivot;
   if(vm.offPivot)_vg.copy(vm.offPivot.position); // left hand holds its own item (shield, second sabre) or nothing
-  else _vg.copy(vm.wp.gripL).multiplyScalar(VM_WPN).applyEuler(_ve.set(pv.rotation.x,pv.rotation.y,pv.rotation.z,'YXZ')).add(pv.position);
+  else{_vg.copy(vm.wp.gripL).multiplyScalar(VM_WPN).applyEuler(_ve.set(pv.rotation.x,pv.rotation.y,pv.rotation.z,'YXZ')).add(pv.position);
+    // lấy đà bổ: vũ khí hai tay giơ một tay, tay trái buông xuống để cẳng tay không chắn ngang màn hình; bổ xuống thì nắm lại
+    const free=player.state==='windup'&&player.atkType==='over'?1:0;vm.lFree=(vm.lFree||0)+(free-(vm.lFree||0))*(1-Math.exp(-(free?9:16)*dt));
+    if(vm.lFree>.001)_vg.lerp(_vFree,vm.lFree);}
   vm.reachErr=Math.max(ikPlace(vm.arms[0],VM_SH[0],pv.position,VM_POLE[0]),ikPlace(vm.arms[1],VM_SH[1],_vg,VM_POLE[1]));
   // nắm tay dựng quanh cán (rig/fp-arms.js): xoay theo vũ khí đang cầm để cán chạy qua giữa nắm tay
   if(vm.arms[0].grip)vm.arms[0].hand.quaternion.copy(pv.quaternion);

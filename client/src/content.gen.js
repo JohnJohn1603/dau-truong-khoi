@@ -1666,6 +1666,117 @@ export const CHARACTER_VISUALS = {
   }
 };
 
+/** Hình map theo id: url = file khối (client/src/world.js đọc), voxel = cạnh khối (m), đuốc / cờ / nền, bounds = [x0, z0, x1, z1] (m). */
+export const MAP_VISUALS = {
+  "arena": {
+    "url": "assets/maps/arena-f331b941.bin",
+    "voxel": 1,
+    "plane": "meadow",
+    "torches": [
+      [
+        -6.5,
+        3,
+        -6.5
+      ],
+      [
+        6.5,
+        3,
+        -6.5
+      ],
+      [
+        -6.5,
+        3,
+        6.5
+      ],
+      [
+        6.5,
+        3,
+        6.5
+      ]
+    ],
+    "banners": [
+      {
+        "at": [
+          -4,
+          2.3,
+          -14.98
+        ],
+        "rot": 0,
+        "style": 0
+      },
+      {
+        "at": [
+          4,
+          2.3,
+          -14.98
+        ],
+        "rot": 0,
+        "style": 1
+      },
+      {
+        "at": [
+          -4,
+          2.3,
+          14.98
+        ],
+        "rot": 180,
+        "style": 1
+      },
+      {
+        "at": [
+          4,
+          2.3,
+          14.98
+        ],
+        "rot": 180,
+        "style": 0
+      },
+      {
+        "at": [
+          -14.98,
+          2.3,
+          -4
+        ],
+        "rot": 90,
+        "style": 0
+      },
+      {
+        "at": [
+          -14.98,
+          2.3,
+          4
+        ],
+        "rot": 90,
+        "style": 1
+      },
+      {
+        "at": [
+          14.98,
+          2.3,
+          -4
+        ],
+        "rot": -90,
+        "style": 1
+      },
+      {
+        "at": [
+          14.98,
+          2.3,
+          4
+        ],
+        "rot": -90,
+        "style": 0
+      }
+    ],
+    "bounds": [
+      -33,
+      -36,
+      40,
+      42
+    ]
+  }
+};
+
 /** Ghi công tài sản không phải của dự án (hiện trong mục Giới thiệu). */
 export const CREDITS = [
   {

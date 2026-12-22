@@ -9,7 +9,7 @@ import { knights, offPose, poseFor, preloadCharacters, setupKnight, setupViewmod
 import { setResDocs } from './results.js';
 import { updateSkillFx } from './skillfx.js';
 import { G } from './state.js';
-import { camera, renderer, scene, sky, torches, vmScene } from './world.js';
+import { camera, renderer, scene, setMap, sky, torches, vmScene } from './world.js';
 import { TICK, TURN_CAP, weaponById } from '@dtk/shared';
 /* ---------------- render loop ---------------- */
 export let last=performance.now(),fpsAcc=0,fpsN=0,fpsT=0;
@@ -44,7 +44,7 @@ export function simTick(){
 }
 export function frame(t){requestAnimationFrame(frame);step(t);}
 export function step(t){
-  const rdt=Math.min(.05,(t-last)/1000);last=t;
+  const rdt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;
   fpsAcc+=rdt;fpsN++;fpsT+=rdt;if(fpsT>.5){$('fps').textContent=Math.round(fpsN/fpsAcc)+' fps';showPing();fpsAcc=0;fpsN=0;fpsT=0;}
   // online the server never stops, so neither does our own prediction: pause and hit stop only freeze what is drawn
   const online=G.mode==='net';
@@ -87,16 +87,17 @@ export function step(t){
   const showVm=inMatch()&&player.state!=='dead';vmRoot.visible=showVm;
   if(showVm&&vm){vmRoot.position.copy(camera.position);vmRoot.quaternion.copy(camera.quaternion);
     const pz=poseFor(player,dt);const sp=Math.hypot(player.vel.x,player.vel.z);const bx=Math.sin(player.walk*2.6)*.012*Math.min(1,sp/4),by=Math.abs(Math.cos(player.walk*2.6))*.012*Math.min(1,sp/4);
-    vm.pivot.position.set(pz.x+bx,pz.y+by,pz.z);vm.pivot.rotation.set(pz.pitch,pz.yaw,pz.roll);vm.wp.spin.rotation.y=pz.spin;
+    vm.tiltW+=((player.state==='idle'||player.state==='feint'?1:0)-vm.tiltW)*(1-Math.exp(-10*rdt)); // nghiêng khi đứng thủ, dựng lại khi ra đòn / đỡ
+    vm.pivot.position.set(pz.x+bx,pz.y+by,pz.z);vm.pivot.rotation.set(pz.pitch-vm.idleTilt*vm.tiltW,pz.yaw,pz.roll);vm.wp.spin.rotation.y=pz.spin;
     if(vm.offPivot){const oz=offPose(player,dt);vm.offPivot.position.set(oz.x-bx,oz.y+by,oz.z);vm.offPivot.rotation.set(oz.pitch,oz.yaw,oz.roll);if(vm.wp.offSpin)vm.wp.offSpin.rotation.y=oz.spin;}
-    updateViewArms();}
+    updateViewArms(rdt);}
   if(inMatch())updateHUD(rdt);
   renderer.clear();renderer.render(scene,camera);renderer.clearDepth();if(showVm)renderer.render(vmScene,camera);
 }
 
 // start on the menu with one knight turning slowly in the middle of the arena
 preloadCharacters(); // imported character models are small: fetch them while the player is still in the menu
-setRoster(1);bot.weapon=weaponById(CFG.bw);sim.resetFighter(bot,0,0,Math.PI);setupKnight();setupViewmodel();
+sim.setMap(CFG.map);setMap(CFG.map);setRoster(1);bot.weapon=weaponById(CFG.bw);sim.resetFighter(bot,0,0,Math.PI);setupKnight();setupViewmodel();
 requestAnimationFrame(frame);
 
 // debug hook for automated checks: advance the simulation by n fixed steps

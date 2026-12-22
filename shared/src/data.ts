@@ -1,6 +1,6 @@
 // Bảng vũ khí, cấu hình bot và các thông số chỉnh được của luật chiến đấu.
 // Không phụ thuộc trình duyệt hay Three.js: dùng chung cho client và máy chủ.
-import { WEAPON_DATA, CHARACTER_DATA } from './content.gen.ts';
+import { WEAPON_DATA, CHARACTER_DATA, MAP_DATA } from './content.gen.ts';
 export { CONTENT_VERSION } from './content.gen.ts';
 
 export type AtkType = 'slash' | 'stab' | 'over';
@@ -57,6 +57,17 @@ export type CharacterInfo = (typeof CHARACTER_DATA)[number];
 const CHAR_BY_ID = new Map<string, CharacterInfo>(CHARACTER_DATA.map(c => [c.id, c]));
 export function characterById(id: unknown): CharacterInfo {
   return (typeof id === 'string' && CHAR_BY_ID.get(id)) || CHAR_BY_ID.get(DEFAULT_CHARACTER)!;
+}
+
+/** Map dựng bằng MagicaVoxel (content/maps, quy ước: docs/maps.md). Lõi chỉ cần lưới va chạm và chỗ xuất phát; hình nằm ở client.
+ *  Ô (i, j) của lưới là hình vuông [(x0 + i)·cell, (x0 + i + 1)·cell] × [(z0 + j)·cell, …] mét; solid: bit (j·w + i), base64. Ngoài lưới coi như tường. */
+export interface MapData { id: string; name: string; order: number; cell: number; x0: number; z0: number; w: number; h: number; solid: string; spawns: [number, number][]; duel: [number, number][]; }
+export const DEFAULT_MAP = 'arena';
+export const MAP_LIST: MapData[] = MAP_DATA;
+const MAP_BY_ID = new Map<string, MapData>(MAP_DATA.map(m => [m.id, m]));
+/** Map theo id; id lạ (gói tin mạng, bản lưu cũ) thì về map mặc định. */
+export function mapById(id: unknown): MapData {
+  return (typeof id === 'string' && MAP_BY_ID.get(id)) || MAP_BY_ID.get(DEFAULT_MAP)!;
 }
 
 /* ---------------- skill nhân vật (thiết kế: docs/skills.md) ---------------- */

@@ -14,14 +14,15 @@ export function toWeapon(stats) {
   };
 }
 
-export function buildShared(weapons, characters = []) {
+export function buildShared(weapons, characters = [], maps = []) {
   const list = weapons.map(w => toWeapon(w.stats)).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
   // phiên bản nội dung: đổi bất kỳ số liệu gameplay nào thì đổi; trang game và máy chủ phải cùng giá trị này (giai đoạn 8)
   const chars = characters.map(c => ({ id: c.id, name: c.manifest.name, order: c.manifest.order, skill: c.manifest.skill ?? null, passive: c.manifest.passive ?? null })).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
-  const version = createHash('sha256').update(JSON.stringify({ weapons: list, characters: chars })).digest('hex').slice(0, 12);
+  const mapList = maps.map(m => ({ id: m.id, name: m.manifest.name, order: m.manifest.order, ...m.data })).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+  const version = createHash('sha256').update(JSON.stringify({ weapons: list, characters: chars, ...(mapList.length ? { maps: mapList } : {}) })).digest('hex').slice(0, 12);
   const body = JSON.stringify(list, null, 2).replace(/"([a-zA-Z_][a-zA-Z0-9_]*)":/g, '$1:');
   return `// TỰ SINH bởi \`npm run assets\` từ content/ (số liệu vũ khí, danh sách nhân vật). KHÔNG sửa tay: sửa content/ rồi chạy lại lệnh.
-import type { PassiveId, SkillId, Weapon } from './data.ts';
+import type { MapData, PassiveId, SkillId, Weapon } from './data.ts';
 
 /** Phiên bản nội dung gameplay (băm số liệu). Trang game và máy chủ phải trùng giá trị này. */
 export const CONTENT_VERSION = '${version}';
@@ -31,13 +32,25 @@ export const WEAPON_DATA: Weapon[] = ${body};
 
 /** Nhân vật theo thứ tự hiển thị: id, tên, skill chủ động và nội tại (hình nằm ở client). */
 export const CHARACTER_DATA: { id: string; name: string; order: number; skill: SkillId | null; passive: PassiveId | null }[] = ${JSON.stringify(chars, null, 2).replace(/"([a-zA-Z_][a-zA-Z0-9_]*)":/g, '$1:')};
+
+/** Map theo thứ tự hiển thị: lưới va chạm (bit, base64) và chỗ xuất phát, tính bằng mét (hình nằm ở client). */
+export const MAP_DATA: MapData[] = ${JSON.stringify(mapList, null, 2).replace(/"([a-zA-Z_][a-zA-Z0-9_]*)":/g, '$1:')};
 `;
 }
 
 /** Hình vũ khí cho client: vũ khí dựng sẵn (voxel trong code) hoặc GLB đã đóng gói; kèm danh sách ghi công.
  *  Trả về { js, files: [{ rel, bytes }] } — rel là đường dẫn trong repo của file GLB phát hành. */
-export async function buildClient(weapons, packGlb, BUILTIN_GRIP_L, characters = []) {
-  const visuals = {}, files = [], credits = [], charVisuals = {};
+export async function buildClient(weapons, packGlb, BUILTIN_GRIP_L, characters = [], maps = []) {
+  const visuals = {}, files = [], credits = [], charVisuals = {}, mapVisuals = {};
+  for (const m of [...maps].sort((a, b) => a.id.localeCompare(b.id))) {
+    const bytes = packMap(m.visual.groups);
+    const name = `${m.id}-${createHash('sha256').update(bytes).digest('hex').slice(0, 8)}.bin`;
+    files.push({ rel: `client/public/assets/maps/${name}`, bytes });
+    const { groups, ...rest } = m.visual;
+    mapVisuals[m.id] = { url: `assets/maps/${name}`, ...rest };
+    const s = m.manifest.source;
+    if (s.license !== 'OWN') credits.push({ asset: m.id, kind: 'map', name: m.manifest.name, author: s.author, license: s.license, url: s.url, attribution: s.attribution || '' });
+  }
   for (const c of [...characters].sort((a, b) => a.id.localeCompare(b.id))) {
     if (c.visual.builtin) charVisuals[c.id] = { builtin: c.visual.builtin, skin: c.visual.skin };
     else {
@@ -75,8 +88,22 @@ export const WEAPON_VISUALS = ${JSON.stringify(visuals, null, 2)};
 /** Hình nhân vật theo id: hiệp sĩ voxel dựng sẵn (builtin + skin) hoặc model GLB đã chuẩn hoá. */
 export const CHARACTER_VISUALS = ${JSON.stringify(charVisuals, null, 2)};
 
+/** Hình map theo id: url = file khối (client/src/world.js đọc), voxel = cạnh khối (m), đuốc / cờ / nền, bounds = [x0, z0, x1, z1] (m). */
+export const MAP_VISUALS = ${JSON.stringify(mapVisuals, null, 2)};
+
 /** Ghi công tài sản không phải của dự án (hiện trong mục Giới thiệu). */
 export const CREDITS = ${JSON.stringify(credits, null, 2)};
 `;
   return { js, files };
+}
+
+/** File khối của map: "DTKM", uint32 độ dài đầu, đầu JSON { groups: [[vật liệu | '#rrggbb', số khối]] } (đệm tới bội 2),
+ *  rồi Int16 (cx, cy, cz) của từng khối theo thứ tự nhóm. */
+export function packMap(groups) {
+  const keys = Object.keys(groups).sort(), head = Buffer.from(JSON.stringify({ groups: keys.map(k => [k, groups[k].length / 3]) }));
+  const hl = head.length + (head.length & 1), n = keys.reduce((a, k) => a + groups[k].length, 0);
+  const out = Buffer.alloc(8 + hl + n * 2, 0);
+  out.write('DTKM', 0, 'latin1'); out.writeUInt32LE(hl, 4); head.copy(out, 8);
+  let o = 8 + hl; for (const k of keys) for (const v of groups[k]) { out.writeInt16LE(v, o); o += 2; }
+  return out;
 }

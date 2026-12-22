@@ -1,5 +1,5 @@
 // Tiện ích, thông số chỉnh được, bảng vũ khí và cấu hình bot
-import { CHARACTER_LIST, DEFAULT_CHARACTER, DEFAULT_TUNING, DEFAULT_WEAPON, PASSIVE, SKILL, WEAPONS, WEAPON_LIST } from '@dtk/shared';
+import { CHARACTER_LIST, DEFAULT_CHARACTER, DEFAULT_MAP, DEFAULT_TUNING, MAP_LIST, DEFAULT_WEAPON, PASSIVE, SKILL, WEAPONS, WEAPON_LIST } from '@dtk/shared';
 export const $=id=>document.getElementById(id);
 export const rand=(a,b)=>a+Math.random()*(b-a);
 export const rr=a=>rand(a[0],a[1]);
@@ -12,12 +12,16 @@ export const easeOut=t=>1-(1-t)*(1-t);
 // gameplay tuning from the shared core, plus client-only settings (simulated ping, hit stop, mouse, volume)
 export const DEF={...DEFAULT_TUNING,ping:0,hitstop:70,sens:1,volume:.6};
 export const S=Object.assign({},DEF);
-export const CFG={gm:'duel',diff:'med',pc:DEFAULT_CHARACTER,pw:'sword',bw:'rand',indicator:true,tType:'rand',tSpeed:'slow',name:''};
+export const CFG={gm:'duel',diff:'med',pc:DEFAULT_CHARACTER,pw:'sword',bw:'rand',map:DEFAULT_MAP,indicator:true,tType:'rand',tSpeed:'slow',name:''};
 try{const s=JSON.parse(localStorage.getItem('dtk-settings')||'{}');Object.assign(S,s.S||{});Object.assign(CFG,s.CFG||{});}catch(e){}
 // a saved weapon may have been removed from the catalog since: fall back instead of breaking the menu
 if(!Object.prototype.hasOwnProperty.call(WEAPONS,CFG.pw))CFG.pw=DEFAULT_WEAPON;
 if(CFG.bw!=='rand'&&!Object.prototype.hasOwnProperty.call(WEAPONS,CFG.bw))CFG.bw='rand';
 if(!CHARACTER_LIST.some(c=>c.id===CFG.pc))CFG.pc=DEFAULT_CHARACTER;
+if(!MAP_LIST.some(m=>m.id===CFG.map))CFG.map=DEFAULT_MAP;
+/** Fill every [data-maps] selector with one button per map in the catalog. */
+export function fillMapButtons(root=document){root.querySelectorAll('[data-maps]').forEach(seg=>{if(seg.dataset.filled)return;seg.dataset.filled='1';
+  for(const m of MAP_LIST){const b=document.createElement('button');b.type='button';b.dataset.v=m.id;b.textContent=m.name;seg.appendChild(b);}});}
 /** Fill every [data-weapons] selector with one button per weapon in the catalog ("desc" adds the short description). */
 /** Fill every [data-characters] selector with one button per character in the catalog. */
 export function fillCharacterButtons(root=document){root.querySelectorAll('[data-characters]').forEach(seg=>{if(seg.dataset.filled)return;seg.dataset.filled='1';

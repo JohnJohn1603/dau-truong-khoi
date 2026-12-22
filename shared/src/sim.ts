@@ -2,9 +2,9 @@
 // và luồng hiệp. Chạy theo bước cố định, không biết gì về hiển thị: mọi thứ cần vẽ hay phát âm thanh
 // được báo ra ngoài bằng sự kiện (sim.events). Client và máy chủ chạy cùng đoạn code này.
 import {
-  AtkType, Attack, BOT_CFG, characterById, COUNTDOWN_S, MOM, PassiveId, SKILL, SkillId, DEFAULT_CHARACTER, DEFAULT_TUNING, DEFAULT_WEAPON, Diff, DODGE_T, ROUND_END_S, Tuning, TURN_CAP, Weapon, weaponById, WINS_TO_WIN,
+  AtkType, Attack, BOT_CFG, characterById, COUNTDOWN_S, MOM, PassiveId, SKILL, SkillId, DEFAULT_CHARACTER, DEFAULT_MAP, DEFAULT_TUNING, MapData, mapById, DEFAULT_WEAPON, Diff, DODGE_T, ROUND_END_S, Tuning, TURN_CAP, Weapon, weaponById, WINS_TO_WIN,
 } from './data.ts';
-import { collideArena } from './arena.ts';
+import { collideArena, spawnPoints } from './arena.ts';
 import { Brain, makeBrain } from './ai.ts';
 import { makeRng, Rng } from './rng.ts';
 
@@ -132,6 +132,10 @@ export class Sim {
   private pending: { att: Fighter; def: Fighter; at: number; due: number; type: AtkType; atk: Attack }[] = [];
   private lastCd = -1;
 
+  /** Map đang đấu: va chạm và chỗ xuất phát. Đổi bằng setMap trước khi bắt đầu trận. */
+  map: MapData = mapById(DEFAULT_MAP);
+  setMap(id: unknown) { this.map = mapById(id); }
+
   constructor(tune: Tuning = { ...DEFAULT_TUNING }, seed = 1) {
     this.tune = tune;
     this.rng = makeRng(seed);
@@ -192,11 +196,8 @@ export class Sim {
   startRound() {
     const fs = this.fighters;
     if (this.round > 1) for (const f of fs) f.mom = Math.floor(f.mom * MOM.keep); // sang hiệp mới giữ một nửa khí thế
-    if (fs.length === 2) { this.resetFighter(fs[0], 0, 4.5, 0); this.resetFighter(fs[1], 0, -4.5, Math.PI); } // tay đôi, hoặc phòng mạng chỉ có 2 người thật
-    else fs.forEach((f, i) => { // xếp vòng tròn, cùng nhìn vào giữa
-      const a = Math.PI / 2 + i * 2 * Math.PI / fs.length, r = 5;
-      this.resetFighter(f, Math.cos(a) * r, Math.sin(a) * r, Math.atan2(Math.cos(a), Math.sin(a)));
-    });
+    // chỗ xuất phát theo map: tay đôi hai chỗ "duel", đông hơn thì các chỗ trải đều, cùng nhìn vào giữa
+    spawnPoints(this.map, fs.length).forEach((p, i) => this.resetFighter(fs[i], p.x, p.z, p.yaw));
     for (const b of this.brains) b.reset();
     this.phase = 'countdown'; this.phaseT = 0; this.lastCd = -1;
     this.emit({ k: 'roundStart', round: this.round });
@@ -268,7 +269,7 @@ export class Sim {
     }
     else { const a = 1 - Math.exp(-12 * dt); f.vel.x = lerp(f.vel.x, wx * speed, a); f.vel.z = lerp(f.vel.z, wz * speed, a); }
     f.pos.x += f.vel.x * dt; f.pos.z += f.vel.z * dt;
-    collideArena(f.pos, f.radius);
+    collideArena(f.pos, f.radius, this.map);
     f.walk += Math.hypot(f.vel.x, f.vel.z) * dt;
   }
   private separate() {

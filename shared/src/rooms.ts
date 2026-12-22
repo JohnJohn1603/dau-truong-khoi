@@ -4,7 +4,7 @@
 // Mỗi phòng chạy một Sim 60 lần/giây theo đồng hồ thật (tick bị lỡ thì chạy bù) và gửi ảnh chụp trạng thái 20 lần/giây.
 // Phòng quyết định mọi thứ; người chơi chỉ gửi thao tác. Thao tác phòng thủ được lùi thời điểm theo độ trễ (tối đa 150 ms),
 // và đòn trúng người chơi thật được xét muộn đúng chừng ấy để những thao tác đó kịp tính.
-import { CHARACTER_LIST, DEFAULT_CHARACTER, DEFAULT_TUNING, DEFAULT_WEAPON, TICK, WEAPON_LIST, characterById, weaponById, type Diff, type WeaponId } from './data.ts';
+import { CHARACTER_LIST, DEFAULT_CHARACTER, DEFAULT_MAP, DEFAULT_TUNING, DEFAULT_WEAPON, TICK, WEAPON_LIST, characterById, mapById, weaponById, type Diff, type WeaponId } from './data.ts';
 import { makeRng } from './rng.ts';
 import { Sim, type Fighter } from './sim.ts';
 import { FIELDS, type ClientMsg, type RosterWire, type ServerMsg } from './protocol.ts';
@@ -26,7 +26,7 @@ declare const performance: { now(): number };
 declare function setTimeout(fn: () => void, ms: number): Timer;
 declare function clearTimeout(t: Timer): void;
 interface Client { send: (m: ServerMsg) => void; pid: number; name: string; weapon: WeaponId; character: string; room: Room | null; rtt: number; interp: number; fid: number | null; ack: number; }
-interface Room { code: string; clients: Client[]; host: Client; diff: Diff; fill: boolean; sim: Sim | null; loop: Timer | null; tick: number; t0: number; }
+interface Room { code: string; clients: Client[]; host: Client; diff: Diff; map: string; fill: boolean; sim: Sim | null; loop: Timer | null; tick: number; t0: number; }
 /** Một người nối vào phòng: đưa thông điệp của họ vào bằng onMsg, gọi close khi họ ngắt. */
 export interface Conn { onMsg(m: ClientMsg): void; close(): void; }
 
@@ -56,7 +56,7 @@ export class RoomHub {
 
   private lobby(r: Room) {
     const players = r.clients.map(c => ({ pid: c.pid, name: c.name, host: c === r.host }));
-    for (const c of r.clients) c.send({ t: 'lobby', code: r.code, you: c.pid, players, diff: r.diff, size: ROOM_SIZE, fill: r.fill });
+    for (const c of r.clients) c.send({ t: 'lobby', code: r.code, you: c.pid, players, diff: r.diff, size: ROOM_SIZE, fill: r.fill, map: r.map });
   }
 
   private startRoom(r: Room) {
@@ -71,14 +71,14 @@ export class RoomHub {
     const size = r.fill ? ROOM_SIZE : Math.max(2, entries.length);
     for (let i = 0; entries.length < size; i++) entries.push({ ...FFA_BOTS[i], character: FFA_BOTS[i].character || pickC(), weapon: pickW(), human: false });
     const sim = new Sim({ ...DEFAULT_TUNING }, seed);
-    sim.diff = r.diff;
+    sim.diff = r.diff; sim.setMap(r.map);
     sim.setupRoom(entries);
     r.clients.forEach((c, i) => { c.fid = i; c.ack = 0; });
     sim.graceFor = (f: Fighter) => { const c = r.clients.find(c => c.fid === f.id); return c ? this.comp(c) : 0; };
     sim.startMatch();
     r.sim = sim; r.tick = 0; r.t0 = performance.now();
     const roster: RosterWire[] = sim.fighters.map(f => ({ id: f.id, name: f.name, short: f.short, tab: f.tab, weapon: f.weapon.id, character: f.character, human: !f.isBot }));
-    for (const c of r.clients) c.send({ t: 'start', roster, you: c.fid!, tune: sim.tune });
+    for (const c of r.clients) c.send({ t: 'start', roster, you: c.fid!, tune: sim.tune, map: sim.map.id });
     this.pump(r);
   }
 
@@ -134,7 +134,7 @@ export class RoomHub {
         this.leave(c); c.name = cleanName(m.name); c.weapon = weaponById(m.weapon).id; c.character = characterById(m.character).id;
         const code = this.opt.code ?? newRoomCode(s => this.rooms.has(s) || !!this.opt.taken?.(s));
         if (this.rooms.has(code)) { c.send({ t: 'error', msg: 'Phòng đã được tạo.' }); break; }
-        const room: Room = { code, clients: [c], host: c, diff: 'med', fill: this.opt.fill ?? true, sim: null, loop: null, tick: 0, t0: 0 };
+        const room: Room = { code, clients: [c], host: c, diff: 'med', map: DEFAULT_MAP, fill: this.opt.fill ?? true, sim: null, loop: null, tick: 0, t0: 0 };
         this.rooms.set(room.code, room); c.room = room; this.lobby(room); this.log(`phòng ${room.code} mở bởi ${c.name}`); break;
       }
       case 'join': {
@@ -145,7 +145,7 @@ export class RoomHub {
         this.leave(c); c.name = cleanName(m.name); c.weapon = weaponById(m.weapon).id; c.character = characterById(m.character).id; room.clients.push(c); c.room = room; this.lobby(room); break;
       }
       case 'start':
-        if (r && r.host === c && !r.sim) { if (['easy', 'med', 'hard'].includes(m.diff)) r.diff = m.diff; if (typeof m.fill === 'boolean') r.fill = m.fill; this.startRoom(r); }
+        if (r && r.host === c && !r.sim) { if (['easy', 'med', 'hard'].includes(m.diff)) r.diff = m.diff; if (typeof m.fill === 'boolean') r.fill = m.fill; if (m.map !== undefined) r.map = mapById(m.map).id; this.startRoom(r); }
         break;
       case 'leave': this.leave(c); break;
       case 'in': {

@@ -9,7 +9,7 @@ import { G } from './state.js';
 import { openNet, netLeaveMatch, net } from './net.js';
 import { endTraining, startTraining } from './training.js';
 import { mountTune } from './ui.js';
-import { canvas } from './world.js';
+import { canvas, setMap } from './world.js';
 import { BOT_CFG, WEAPON_LIST, characterById, weaponById } from '@dtk/shared';
 // Đếm ngược, hiệp và thắng thua do lõi chiến đấu quyết định; ở đây chỉ phản ứng với sự kiện của nó.
 /* ---------------- match flow ---------------- */
@@ -32,7 +32,7 @@ export function enterArena(){
 }
 export function startMatch(){
   initAudio();resetStats();G.score={p:0,b:0};G.mode='match';
-  sim.diff=CFG.diff;sim.noDamage=false;setRoster(CFG.gm==='ffa3'?2:1);
+  sim.diff=CFG.diff;sim.noDamage=false;sim.setMap(CFG.map);setMap(CFG.map);setRoster(CFG.gm==='ffa3'?2:1);
   player.weapon=weaponById(CFG.pw);player.character=characterById(CFG.pc).id;
   setupKnight();setupViewmodel();
   $('botName').textContent=bots.length>1?'Đánh tự do · 3 người':BOT_NAMES[CFG.diff]+' · '+bot.weapon.name;$('botDiff').textContent=BOT_CFG[CFG.diff].name;$('wpnName').textContent=player.weapon.name;

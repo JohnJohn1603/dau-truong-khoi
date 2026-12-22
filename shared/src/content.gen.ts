@@ -1,8 +1,8 @@
 // TỰ SINH bởi `npm run assets` từ content/ (số liệu vũ khí, danh sách nhân vật). KHÔNG sửa tay: sửa content/ rồi chạy lại lệnh.
-import type { PassiveId, SkillId, Weapon } from './data.ts';
+import type { MapData, PassiveId, SkillId, Weapon } from './data.ts';
 
 /** Phiên bản nội dung gameplay (băm số liệu). Trang game và máy chủ phải trùng giá trị này. */
-export const CONTENT_VERSION = '5fba22103248';
+export const CONTENT_VERSION = 'd6ac3b4912c5';
 
 /** Vũ khí theo thứ tự hiển thị. */
 export const WEAPON_DATA: Weapon[] = [
@@ -323,5 +323,52 @@ export const CHARACTER_DATA: { id: string; name: string; order: number; skill: S
     order: 60,
     skill: "kick",
     passive: "steady"
+  }
+];
+
+/** Map theo thứ tự hiển thị: lưới va chạm (bit, base64) và chỗ xuất phát, tính bằng mét (hình nằm ở client). */
+export const MAP_DATA: MapData[] = [
+  {
+    id: "arena",
+    name: "Đấu trường cổ",
+    order: 10,
+    cell: 1,
+    x0: -33,
+    z0: -36,
+    w: 73,
+    h: 78,
+    solid: "AAAAAAAAAAAAAAAAAAAAAAAAACABAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAQAQAQAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOD///8fAgAAAEAAAAAgAAAAAIAAAABAAAAAAgABAACAAAAAAAACAAAAAQAAAAAEAAAAAgAAAAAIAAAABAEAAAAQAAAACAAAAAAgAAAAEAAAAABAgAAQIAAAAACAAAAAQAAAAAAAAQAAgAAAAAQAAgAAAAEAAAAABAAAAAIAAAAACAAAAAQAAAAAEAAAAAgAAAAAIAAAABAAAAAgQAAAACAAAAAAgAAAAEAAAAAAAgEAAIAAAAAAAAIAAAABAAAAAAQAAAACAIAAAAgQAAIEAAAAABAAAAAIAAAAACAAAAAQAAAAAEAAAAAgAAAAAIAAAABAAAAAAAABAACAAAAAAAACAAAAAQAAAAAEAAAAAgAAAAAIAAAABAAAAADw////DwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+    spawns: [
+      [
+        -2.5,
+        -4.5
+      ],
+      [
+        2.5,
+        -4.5
+      ],
+      [
+        -4.5,
+        1.5
+      ],
+      [
+        4.5,
+        1.5
+      ],
+      [
+        0.5,
+        5.5
+      ]
+    ],
+    duel: [
+      [
+        0,
+        4.5
+      ],
+      [
+        0,
+        -4.5
+      ]
+    ]
   }
 ];

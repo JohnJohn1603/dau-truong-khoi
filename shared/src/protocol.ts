@@ -7,7 +7,7 @@ export type ClientMsg =
   | { t: 'create'; name: string; weapon?: WeaponId; character?: string }
   | { t: 'join'; code: string; name: string; weapon?: WeaponId; character?: string }
   /** fill: lấp chỗ trống bằng bot (mặc định có); không lấp thì phòng vẫn cần ít nhất 2 người đấu. */
-  | { t: 'start'; diff: Diff; fill?: boolean }
+  | { t: 'start'; diff: Diff; fill?: boolean; map?: string }
   | { t: 'leave' }
   | { t: 'ping'; ct: number }
   /** Di chuyển và hướng nhìn, gửi ~30 lần/giây. rtt: độ trễ khứ hồi client đo được (giây); interp: client đang hiển thị người khác chậm bao nhiêu (giây). */
@@ -22,9 +22,9 @@ export const FIELDS = ['id', 'x', 'z', 'vx', 'vz', 'yaw', 'hp', 'st', 'state', '
 
 export type ServerMsg =
   | { t: 'error'; msg: string }
-  | { t: 'lobby'; code: string; you: number; players: LobbyPlayer[]; diff: Diff; size: number; fill: boolean }
+  | { t: 'lobby'; code: string; you: number; players: LobbyPlayer[]; diff: Diff; size: number; fill: boolean; map: string }
   | { t: 'pong'; ct: number }
-  | { t: 'start'; roster: RosterWire[]; you: number; tune: unknown }
+  | { t: 'start'; roster: RosterWire[]; you: number; tune: unknown; map: string }
   /** Ảnh chụp ~20 lần/giây: thời gian phòng, pha, hiệp, mọi người đấu (theo FIELDS), sự kiện kể từ ảnh trước, ack thao tác của người nhận. */
   | { t: 'snap'; now: number; phase: Phase; phaseT: number; round: number; f: (number | string | boolean | null)[][]; ev: SimEvent[]; ack: number }
   | { t: 'ended' };
