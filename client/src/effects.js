@@ -43,10 +43,13 @@ export const SFX={
 
 /* ---------------- particles ---------------- */
 export const parts=[];export const pGeo=new THREE.BoxGeometry(.06,.06,.06);
-export const pMat={blood:new THREE.MeshLambertMaterial({color:0x9c1a12}),spark:new THREE.MeshBasicMaterial({color:0xffd27a})};
+export const pMat={blood:new THREE.MeshLambertMaterial({color:0x9c1a12}),spark:new THREE.MeshBasicMaterial({color:0xffd27a}),dust:new THREE.MeshLambertMaterial({color:0xa89a82})};
 for(let i=0;i<90;i++){const m=new THREE.Mesh(pGeo,pMat.blood);m.visible=false;scene.add(m);parts.push({m,v:new THREE.Vector3(),life:0});}
-export function emit(pos,n,kind){let c=0;for(const p of parts){if(p.life>0)continue;p.m.material=pMat[kind];p.m.position.copy(pos);p.v.set(rand(-1,1),rand(.3,1.5),rand(-1,1)).multiplyScalar(kind==='spark'?4:2.4);p.life=kind==='spark'?rand(.2,.45):rand(.4,.8);p.m.visible=true;p.m.scale.setScalar(kind==='spark'?.7:rand(.8,1.6));if(++c>=n)break;}}
+export function emit(pos,n,kind){let c=0;for(const p of parts){if(p.life>0)continue;p.m.material=pMat[kind];p.m.position.copy(pos);if(kind==='dust'){p.v.set(rand(-1,1),rand(.6,1.6),rand(-1,1)).multiplyScalar(1.5);p.life=rand(.3,.55);p.m.scale.setScalar(rand(1.4,2.4));}
+  else{p.v.set(rand(-1,1),rand(.3,1.5),rand(-1,1)).multiplyScalar(kind==='spark'?4:2.4);p.life=kind==='spark'?rand(.2,.45):rand(.4,.8);p.m.scale.setScalar(kind==='spark'?.7:rand(.8,1.6));}p.m.visible=true;if(++c>=n)break;}}
 export const blood=(p,n)=>emit(p,n,'blood'),sparks=(p,n)=>emit(p,n,'spark');
+/** bụi dưới chân người đấu f (tiếp đất, lách, lướt) */
+export const dust=(f,n)=>emit(new THREE.Vector3(f.pos.x,.08,f.pos.z),n,'dust');
 export function updateParts(dt){for(const p of parts){if(p.life<=0)continue;p.life-=dt;p.v.y-=9.8*dt;p.m.position.addScaledVector(p.v,dt);if(p.m.position.y<.03){p.m.position.y=.03;p.v.set(0,0,0);}if(p.life<=0)p.m.visible=false;}}
 
 /* ---------------- HUD helpers ---------------- */
@@ -105,11 +108,11 @@ export function handleEvents(evts){
       case'release':SFX.whoosh(e.heavy,f.isBot);break;
       case'feint':SFX.feint();if(f===player&&e.baited){if(st)st.feintBaits++;popup('Nhử trúng','good');}break;
       case'jump':nz(.12,'bandpass',500,1100,1.2,f.isBot?.08:.14);break;
-      case'land':{const v=f.isBot?.5:1;tone(110,.12,'sine',.22*v,60);nz(.06,'lowpass',700,150,1,.22*v);if(f===player)G.shake=Math.max(G.shake,.06);break;}
-      case'dodge':SFX.dodge(f.isBot);if(st){if(f===player)st.dodges++;else st.botDodges++;}break;
+      case'land':{dust(f,7);const v=f.isBot?.5:1;tone(110,.12,'sine',.22*v,60);nz(.06,'lowpass',700,150,1,.22*v);if(f===player)G.shake=Math.max(G.shake,.06);break;}
+      case'dodge':SFX.dodge(f.isBot);dust(f,6);if(st){if(f===player)st.dodges++;else st.botDodges++;}break;
       case'noStamina':if(f===player)popup('Hết thể lực','warn');break;
       case'dodgeNotReady':if(f===player)popup('Chưa lách được','warn');break;
-      case'skill':SFX.skill(e.s,f!==player);if(f===player)popup(SKILL[e.s].name,'info');break;
+      case'skill':SFX.skill(e.s,f!==player);if(e.s==='dash'||e.s==='lunge'||e.s==='spin')setTimeout(()=>dust(f,8),(SKILL[e.s].wind||0)*1000);if(f===player)popup(SKILL[e.s].name,'info');break;
       case'combo':nz(.1,'bandpass',1400,3200,2,.18*(f.isBot?.6:1));break;
       case'backstab':SFX.breakG();G.hitstop=S.hitstop*2/1000;G.shake=Math.max(G.shake,.3);
         if(def===player)popup('Bị đâm sau lưng','bad');else if(att===player)popup('Đâm lưng!','good');else popup(`${att.name} đâm lưng ${def.name}`,'info');break;

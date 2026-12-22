@@ -19,9 +19,10 @@ const WALK_MAX = 1.3; // dưới tốc độ này (m/s) đi bộ; trên thì ch�
 const RUN_DIRS = [['run', -180, true], ['strafeR', -120, true], ['strafeL', -60, false], ['run', 0, false], ['strafeR', 60, false], ['strafeL', 120, true], ['run', 180, true]];
 const TURN_RATE = 10; // tốc độ xoay người theo hướng đi (1/giây)
 const FLINCH_T = .35; // thời gian giật người khi trúng đòn nhẹ (giây)
+const LAND_T = .28; // thời gian khuỵu gối khi tiếp đất (giây), chỉ khi đứng yên
 const JOLT_T = .4; // thời gian dội khiên khi đỡ trúng (giây)
 // trạng thái chỉ dùng tay / thân: vừa đi vừa làm được nên tách lớp (đá, lao, lướt, lách, ngã dùng cả người)
-const LAYER_STATES = new Set(['windup', 'release', 'recovery', 'parry', 'stance', 'wall', 'stun', 'recoil', 'feint']);
+const LAYER_STATES = new Set(['windup', 'release', 'recovery', 'parry', 'stance', 'wall', 'stun', 'recoil', 'feint', 'lunge']);
 const strideCache = new Map();
 /** Tốc độ bước chân (m/s) của clip khi chạy tốc độ 1: vận tốc ngang của bàn chân lúc chạm đất, đo trên chính model. */
 function measureStride(k, scene, a, key) {
@@ -104,6 +105,7 @@ function pick(k, f) {
       return { c, t: u * c.dur }; }
   }
   if ((f.pos?.y ?? 0) > .08 && C.jump && f.state === 'idle') return { c: C.jump, t: null }; // đang nhảy
+  if ((k.landT ?? 9) < LAND_T && C.land && f.state === 'idle' && Math.hypot(f.vel?.x ?? 0, f.vel?.z ?? 0) < 1.2) return { c: C.land, t: k.landT / LAND_T * C.land.dur * .7 }; // khuỵu gối khi chạm đất
   // đứng / di chuyển: theo vận tốc trong khung của người đấu
   const vx = f.vel?.x ?? 0, vz = f.vel?.z ?? 0, sp = Math.hypot(vx, vz), s = Math.sin(f.yaw ?? 0), c = Math.cos(f.yaw ?? 0);
   const fwd = -(vx * s + vz * c), side = vx * c - vz * s;
@@ -132,6 +134,7 @@ function locoMix(k, { fwd, side, sp }) {
 export function updateMotion(k, f, dt) {
   if (!k.mixer) return;
   dt = Math.max(0, Math.min(.1, dt || 0));
+  const air = (f.pos?.y ?? 0) > .02; if (k.wasAir && !air) k.landT = 0; k.wasAir = air; k.landT = (k.landT ?? 9) + dt; // vừa tiếp đất
   driveMixer(k, f, dt);
   // thân hình không nghiêng / hạ theo kiểu tự tính (clip ngã tự lo)
   k.g.rotation.x = 0; k.g.rotation.z = 0; k.g.position.y = 0; k.g.rotation.y -= k.yawOff || 0;

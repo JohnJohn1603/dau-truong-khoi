@@ -22,6 +22,7 @@
     "strafeR": "Running_Strafe_Right",
     "block": "Blocking",
     "jump": "Jump_Idle",
+    "land": "Jump_Land",
     "blockHit": "Block_Hit",
     "hit": "Hit_A",
     "death": "Death_A",
