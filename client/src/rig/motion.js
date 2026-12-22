@@ -19,6 +19,7 @@ const WALK_MAX = 1.3; // dưới tốc độ này (m/s) đi bộ; trên thì ch�
 const RUN_DIRS = [['run', -180, true], ['strafeR', -120, true], ['strafeL', -60, false], ['run', 0, false], ['strafeR', 60, false], ['strafeL', 120, true], ['run', 180, true]];
 const TURN_RATE = 10; // tốc độ xoay người theo hướng đi (1/giây)
 const FLINCH_T = .35; // thời gian giật người khi trúng đòn nhẹ (giây)
+const JOLT_T = .4; // thời gian dội khiên khi đỡ trúng (giây)
 // trạng thái chỉ dùng tay / thân: vừa đi vừa làm được nên tách lớp (đá, lao, lướt, lách, ngã dùng cả người)
 const LAYER_STATES = new Set(['windup', 'release', 'recovery', 'parry', 'stance', 'wall', 'stun', 'recoil', 'feint']);
 const strideCache = new Map();
@@ -60,13 +61,16 @@ export function setupMotion(k, scene, clips, v) {
     const LOCO = new Set(['walk', 'back', 'run', 'strafeL', 'strafeR'].map(n => v.clips[n]?.clip).filter(Boolean));
     for (const [name, a] of k.actions) { if (LOCO.has(name)) k.low.set(name, sub(a, false)); else k.up.set(name, sub(a, true)); }
     // giật người khi trúng đòn mà không bị choáng: clip bị đánh (nửa trên) cộng thêm lên tư thế đang có
-    const hit = v.clips.hit && k.actions.get(v.clips.hit.clip);
-    if (hit) {
-      const c = hit.getClip(), add = new THREE.AnimationClip(c.name + '#add', c.duration, c.tracks.filter(t => upper.has(THREE.PropertyBinding.parseTrackName(t.name).nodeName)).map(t => t.clone()));
+    // (và giật khiên khi đỡ trúng: clip đỡ bị đánh, nếu nhân vật có)
+    const additive = slot => {
+      const a = v.clips[slot] && k.actions.get(v.clips[slot].clip); if (!a) return null;
+      const c = a.getClip(), add = new THREE.AnimationClip(c.name + '#add', c.duration, c.tracks.filter(t => upper.has(THREE.PropertyBinding.parseTrackName(t.name).nodeName)).map(t => t.clone()));
       THREE.AnimationUtils.makeClipAdditive(add);
-      k.flinch = k.mixer.clipAction(add); k.flinch.blendMode = THREE.AdditiveAnimationBlendMode; k.flinch.play(); k.flinch.paused = true; k.flinch.setEffectiveWeight(0); k.flinch.enabled = false;
-      k.flinchT = 9;
-    }
+      const x = k.mixer.clipAction(add); x.blendMode = THREE.AdditiveAnimationBlendMode; x.play(); x.paused = true; x.setEffectiveWeight(0); x.enabled = false;
+      return x;
+    };
+    k.flinch = additive('hit'); k.flinchT = 9;
+    k.jolt = additive('blockHit'); k.joltT = 9;
   }
   // tốc độ bước chân của các clip di chuyển, để chơi clip đúng nhịp với tốc độ thật (không trượt chân)
   k.stride = new Map(); k.ph = 0;
@@ -132,6 +136,10 @@ export function updateMotion(k, f, dt) {
     const u = k.flinchT / FLINCH_T, w = u < 1 ? Math.sin(Math.PI * Math.min(1, u * 1.6)) ** 2 * (1 - u * .5) * .85 : 0;
     k.flinch.enabled = w > .002; k.flinch.setEffectiveWeight(w); k.flinch.time = Math.min(u, 1) * k.flinch.getClip().duration * .6;
   }
+  if (k.jolt) { // đỡ trúng (joltT đặt về 0 từ sự kiện đỡ, xem blockJolt): khiên / vũ khí bị dội lại rồi về thế
+    k.joltT += dt; const u = k.joltT / JOLT_T, w = u < 1 ? Math.sin(Math.PI * Math.min(1, u * 2.2)) ** 2 * (1 - u * .4) : 0;
+    k.jolt.enabled = w > .002; k.jolt.setEffectiveWeight(w); k.jolt.time = Math.min(u, 1) * k.jolt.getClip().duration * .7;
+  }
   k.mixer.update(dt);
   // vặn thân trên quanh trục đứng của thế giới (sau khi clip đã đặt tư thế)
   if (k.spine && Math.abs(k.twist || 0) > 1e-3) {
@@ -179,3 +187,6 @@ export function driveMixer(k, f, dt) {
     k.w.set(a, nw); a.enabled = nw > .002; a.setEffectiveWeight(nw);
   }
 }
+
+/** Đỡ trúng đòn: cho nhân vật k dội khiên / vũ khí (nhân vật chạy bằng clip có clip "blockHit"). */
+export function blockJolt(k) { if (k && k.jolt) k.joltT = 0; }

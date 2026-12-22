@@ -81,23 +81,23 @@ export const MOM = { max: 100, start: 30, keep: .5, parry: 25, stanceCounter: 0,
 /** Số liệu từng skill (giây, mét, độ). Mọi skill tấn công gồng ≥ 0,4 s để người ping cao vẫn kịp thấy. */
 export const SKILL = {
   /** Đạp khiên: phá thế đỡ (kể cả Thế phản, Tường khiên, Gồng sắt); người không đỡ chỉ bị đẩy lùi. */
-  kick: { name: 'Đạp khiên', desc: 'Đạp vỡ thế đỡ', cost: 50, wind: .4, act: .12, rec: .35, range: 1.8, arc: 70, stam: 30, stun: .5, push: 5 },
+  kick: { name: 'Đạp khiên', desc: 'Đạp vỡ thế đỡ', cost: 50, wind: .4, act: .12, rec: .35, range: 1.8, arc: 70, stam: 30, stun: .6, push: 5 },
   /** Thế phản: bị đánh trong thế thì không mất máu và tự phản một nhát nhanh; không ai đánh thì kẹt lúc thu thế. */
-  riposte: { name: 'Thế phản', desc: 'Đỡ rồi tự phản đòn', cost: 50, enter: .15, hold: .4, rec: .45, dmgMul: .6, windMul: .5, recoil: .3 },
+  riposte: { name: 'Thế phản', desc: 'Đỡ rồi tự phản đòn', cost: 50, enter: .15, hold: .4, rec: .45, dmgMul: .7, windMul: .5, recoil: .3 },
   /** Xông tới: gồng rồi lao thẳng 4 m, cuối đường là một nhát đâm. */
-  lunge: { name: 'Xông tới', desc: 'Lao 4 m và đâm', cost: 50, wind: .45, dash: .3, speed: 13.3, rec: .4, reach: 1.35, arc: 30, push: 4, dmgMul: .85 },
+  lunge: { name: 'Xông tới', desc: 'Lao 4 m và đâm', cost: 50, wind: .45, dash: .3, speed: 13.3, rec: .4, reach: 1.35, arc: 30, push: 4, dmgMul: .75 },
   /** Gồng sắt: trong lúc gồng, đòn của mình không bị ngắt (vẫn mất máu đủ). */
   armor: { name: 'Gồng sắt', desc: 'Đòn không bị ngắt', cost: 100, dur: 1 },
-  /** Tường khiên: đỡ mọi hướng, đòn bị đỡ bật kẻ tấn công ra; tốn thể lực như đỡ thường, đi chậm. Ra đòn được ngay từ thế. */
-  wall: { name: 'Tường khiên', desc: 'Đỡ mọi hướng, đẩy bật đòn', cost: 50, enter: .15, hold: 1.2, costMul: 1, recoil: .6 },
+  /** Tường khiên: đỡ mọi hướng, đòn bị đỡ bật kẻ tấn công ra (đủ lâu để phản), tốn ít thể lực hơn đỡ thường. Ra đòn được ngay từ thế. */
+  wall: { name: 'Tường khiên', desc: 'Đỡ mọi hướng, đẩy bật đòn', cost: 50, enter: .15, hold: 1.2, costMul: .85, recoil: .7 },
   /** Lướt chém: lướt vòng sang bên, đòn kế tiếp ra nhanh hơn. Không né được đòn. */
-  dash: { name: 'Lướt chém', desc: 'Lướt sang bên, đòn sau nhanh hơn', cost: 100, wind: .25, dash: .25, speed: 10, quick: .6, quickMul: .7 },
+  dash: { name: 'Lướt chém', desc: 'Lướt sang bên, đòn sau nhanh hơn', cost: 100, wind: .25, dash: .25, speed: 10, quick: .8, quickMul: .55 },
 } as const;
 export const PASSIVE: Record<PassiveId, { name: string; desc: string }> = {
   steady: { name: 'Vững tay', desc: 'Đỡ đòn tốn ít thể lực hơn 20%' },
   sly: { name: 'Lắt léo', desc: 'Nhử tốn ít thể lực hơn 30%' },
   swift: { name: 'Nhanh chân', desc: 'Chạy nhanh hơn 8%' },
-  sturdy: { name: 'Dày mình', desc: 'Nhận ít sát thương hơn 9%, đi chậm hơn 5%' },
+  sturdy: { name: 'Dày mình', desc: 'Nhận ít sát thương hơn 6%, đi chậm hơn 5%' },
   enduring: { name: 'Sức bền', desc: 'Hồi thể lực nhanh hơn 20%' },
   nimble: { name: 'Nhẹ người', desc: 'Lách tốn ít thể lực hơn 30%' },
 };

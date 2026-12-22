@@ -21,6 +21,7 @@
     "strafeL": "Running_Strafe_Left",
     "strafeR": "Running_Strafe_Right",
     "block": "Blocking",
+    "blockHit": "Block_Hit",
     "hit": "Hit_A",
     "death": "Death_A",
     "dodgeL": "Dodge_Left",

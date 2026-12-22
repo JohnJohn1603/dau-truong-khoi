@@ -2,6 +2,7 @@
 // nên dùng được cho cả tay đôi lẫn đánh tự do nhiều người. Mọi số ngẫu nhiên lấy từ sim.rng để chạy giống nhau ở mọi máy.
 import { AtkType, ATK_TYPES, BOT_CFG, characterById, IMPACT_P, SKILL, SkillId } from './data.ts';
 import type { Fighter, Sim } from './sim.ts';
+import { blockedAt } from './arena.ts';
 
 interface Threat { att: Fighter; perceiveAt: number; impact: number; type: AtkType; decided: boolean; }
 export interface EnemyInfo { att: Fighter; type: AtkType; windEnd: number; rel: number; }
@@ -199,7 +200,24 @@ export class Brain {
     if (now > this.strafeT) { this.strafe *= -1; this.strafeT = now + r.range(.8, 2); }
     const fwd = Math.max(-1, Math.min(1, (dist - desired) * 1.6)), sx = dist < 3.5 ? this.strafe * c.strafe * .7 : 0;
     const s = Math.sin(f.yaw), co = Math.cos(f.yaw);
-    return { mx: -s * fwd + co * sx, mz: -co * fwd - s * sx };
+    return this.steer(-s * fwd + co * sx, -co * fwd - s * sx);
+  }
+  private steerSide = 1;
+  /** Lách vật cản: thử hướng muốn đi, bị cột / tường chắn thì xoay dần sang bên (giữ bên đã chọn để không lắc qua lại). */
+  private steer(mx: number, mz: number): { mx: number; mz: number } {
+    const m = this.sim.map, f = this.f, L = Math.hypot(mx, mz);
+    if (L < .05) return { mx, mz };
+    const ux = mx / L, uz = mz / L;
+    const free = (dx: number, dz: number) => {
+      for (const d of [.45, .9]) for (const o of [-.32, 0, .32]) if (blockedAt(m, f.pos.x + dx * d - dz * o, f.pos.z + dz * d + dx * o)) return false;
+      return true;
+    };
+    if (free(ux, uz)) return { mx, mz };
+    for (const a of [.45, .9, 1.35, 1.8]) for (const sg of [this.steerSide, -this.steerSide]) {
+      const c = Math.cos(a * sg), sn = Math.sin(a * sg), dx = ux * c - uz * sn, dz = ux * sn + uz * c;
+      if (free(dx, dz)) { this.steerSide = sg; return { mx: dx * L, mz: dz * L }; }
+    }
+    return { mx, mz };
   }
 }
 /** Góc (rad) từ hướng nhìn của `from` tới vị trí của `to`. */

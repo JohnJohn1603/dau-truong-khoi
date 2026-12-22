@@ -5,7 +5,7 @@
   "class": "sword",
   "heavy": false,
   "order": 50,
-  "blockCost": 0.6,
+  "blockCost": 0.7,
   "drainMul": 0.9,
   "guardArc": 110,
   "moveMul": 0.95,

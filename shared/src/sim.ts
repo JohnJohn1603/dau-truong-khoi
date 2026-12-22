@@ -594,7 +594,7 @@ export class Sim {
     def.flash = 1;
     const br = this.brainOf(def); if (br) { br.aggro = att; br.aggroT = this.now; }
     if (this.noDamage) return;
-    if (has(def, 'sturdy')) dmg *= .91;
+    if (has(def, 'sturdy')) dmg *= .94;
     def.hp = Math.max(0, def.hp - dmg);
     const d = this.dirFrom(att, def); def.vel.x += d.x * 3; def.vel.z += d.z * 3;
     if (def.hp <= 0) { def.killType = att.atkType; this.kill(def, att); }

@@ -8,6 +8,9 @@ import { G } from './state.js';
 import { trainResult } from './training.js';
 import { camera, scene } from './world.js';
 import { SKILL, characterById } from '@dtk/shared';
+import { knights } from './models.js';
+import { blockJolt } from './rig/motion.js';
+const jolt=f=>blockJolt(knights[bots.indexOf(f)]); // người đỡ dội khiên (người chơi ở góc nhìn thứ nhất thì không có trong danh sách)
 /* ---------------- audio ---------------- */
 export let AC=null,master=null,noiseBuf=null;
 export function initAudio(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=G.muted?0:S.volume;master.connect(AC.destination);
@@ -112,22 +115,22 @@ export function handleEvents(evts){
       case'kick':
         if(e.broke){SFX.breakG();sparks(midpoint(att,def),10);G.shake=Math.max(G.shake,def===player?.35:.15);if(def===player)popup('Bị đạp vỡ thế','bad');else if(att===player)popup('Đạp vỡ thế','good');}
         else{SFX.thud();if(def===player){popup('Bị đạp lùi','info');G.shake=Math.max(G.shake,.15);}}break;
-      case'stanceCounter':
+      case'stanceCounter':jolt(def);
         SFX.clang(true);sparks(midpoint(att,def),18);G.hitstop=S.hitstop*1.2/1000;G.shake=Math.max(G.shake,.25);
         if(def===player)popup('Thế phản','good');else if(att===player)popup('Đánh vào Thế phản','bad');break;
       case'dodgeOut':
         if(def===player){if(st)st.dodgeAvoids++;if(!tr)popup('Lách thoát','good');}else if(att===player){if(st)st.botDodgeAvoids++;popup('Bot lách thoát','info');}
         if(tr&&att===bot)trainResult(null,'Lách thoát','Lách tránh được đòn. Bài này tập phản đòn nên không tính.','info',e.type,null);break;
       case'whiff':if(tr&&att===bot)trainResult(null,'Đòn hụt','Đứng gần bot hơn (khoảng 2 bước).','info',e.type,null);break;
-      case'counter':
+      case'counter':jolt(def);
         SFX.clang(true);sparks(midpoint(att,def),22);G.hitstop=S.hitstop*1.4/1000;G.shake=Math.max(G.shake,.3);
         if(def===player){if(st)st.counters++;popup('Phản đòn','good');}else if(att===player){if(st)st.botCounters++;popup('Bot phản đòn','bad');}
         if(tr&&att===bot)trainResult(true,'Phản đòn đúng',`Bấm trước khi chạm ${e.early} ms`,'good',e.type,e.early);break;
-      case'perfect':
+      case'perfect':jolt(def);
         SFX.clang(false);sparks(midpoint(att,def),12);G.hitstop=S.hitstop/1000;G.shake=Math.max(G.shake,.15);
         if(def===player){if(st)st.perfect++;popup('Đỡ chuẩn','good');}else if(att===player){if(st)st.botPerfect++;popup('Bot đỡ chuẩn','info');}
         if(tr&&att===bot)trainResult(false,'Đỡ chuẩn bằng chuột phải',`Trước khi chạm ${e.early} ms. Thử bấm nút ${KEY_OF[e.type]} để phản đòn.`,'info',e.type,null);break;
-      case'block':
+      case'block':jolt(def);
         SFX.block();sparks(midpoint(att,def),6);
         if(tr&&att===bot)trainResult(false,'Đỡ thường',`Bấm đỡ sớm ${e.early} ms, quá khoảng chuẩn. Bài này tập bấm nút ${KEY_OF[e.type]}.`,'info',e.type,null);
         if(def===player){if(st)st.blocks++;if(!tr)popup(e.type==='over'?'Đỡ được · mất nhiều sức':'Đã đỡ','info');G.shake=Math.max(G.shake,.12);}break;
