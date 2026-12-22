@@ -13,27 +13,35 @@ import { blockJolt } from './rig/motion.js';
 const jolt=f=>blockJolt(knights[bots.indexOf(f)]); // người đỡ dội khiên (người chơi ở góc nhìn thứ nhất thì không có trong danh sách)
 /* ---------------- audio ---------------- */
 export let AC=null,master=null,noiseBuf=null;
-export function initAudio(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=G.muted?0:S.volume;master.connect(AC.destination);
+export function initAudio(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=G.muted?0:S.volume;master.connect(AC.destination);loadSamples();
   noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}catch(e){AC=null;}}
 export function nz(dur,type,f0,f1,q,gain,pan=0){if(!AC)return;const t=AC.currentTime;const s=AC.createBufferSource();s.buffer=noiseBuf;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);fl.Q.value=q;
   const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);let node=s.connect(fl).connect(g);
   if(AC.createStereoPanner&&pan){const p=AC.createStereoPanner();p.pan.value=pan;node=node.connect(p);}node.connect(master);s.start(t);s.stop(t+dur+.05);}
 export function tone(freq,dur,type,gain,f1){if(!AC)return;const t=AC.currentTime;const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(freq,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
   const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.05);}
+/* ---- tiếng thật (CC0, assets/sfx, xem docs/credits.md): nạp sau khi có AudioContext; chưa nạp xong thì dùng tiếng tự tạo ---- */
+const SAMPLE_NAMES=['swing1','swing2','swing3','swingH1','swingH2','clash1','clash2','clash3','clash4','block1','block2','block3','hit1','hit2','thud1','thud2','break1','cloth1','cloth2','step0','step1','step2','step3','step4'];
+const smpBuf=new Map();
+function loadSamples(){for(const n of SAMPLE_NAMES)fetch('assets/sfx/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>AC.decodeAudioData(b)).then(a=>smpBuf.set(n,a)).catch(()=>{});}
+/** Phát một trong các tiếng names (chọn ngẫu nhiên), lệch cao độ nhẹ cho đỡ lặp. Trả về false nếu chưa có tiếng nào. */
+function smp(names,gain,rate=1){if(!AC)return false;const ok=names.filter(n=>smpBuf.has(n));if(!ok.length)return false;
+  const s=AC.createBufferSource();s.buffer=smpBuf.get(ok[Math.floor(Math.random()*ok.length)]);s.playbackRate.value=rate*rand(.93,1.07);
+  const g=AC.createGain();g.gain.value=gain;s.connect(g).connect(master);s.start();return true;}
 export const SFX={
-  whoosh(h,far){nz(h?.3:.2,'bandpass',h?280:480,h?1300:2300,1.3,far?.22:.32);},
-  clang(p){[1180,1790,2630].concat(p?[3520]:[]).forEach(f=>tone(f*rand(.98,1.02),p?.65:.35,'sine',p?.16:.09));nz(.06,'highpass',3000,6500,.7,.35);if(p)tone(880,.55,'triangle',.08);},
-  block(){tone(420,.12,'square',.05);nz(.12,'bandpass',900,500,2,.45);},
-  hit(){tone(150,.18,'sine',.45,45);nz(.15,'lowpass',1800,250,1,.55);},
-  breakG(){nz(.4,'lowpass',2600,180,1,.6);tone(95,.3,'sawtooth',.12,40);},
+  whoosh(h,far){if(smp(h?['swingH1','swingH2']:['swing1','swing2','swing3'],far?.35:.6,h?.88:1))return;nz(h?.3:.2,'bandpass',h?280:480,h?1300:2300,1.3,far?.22:.32);},
+  clang(p){if(smp(['clash1','clash2','clash3','clash4'],p?.95:.75)){if(p)tone(1760,.5,'sine',.05);return;}[1180,1790,2630].concat(p?[3520]:[]).forEach(f=>tone(f*rand(.98,1.02),p?.65:.35,'sine',p?.16:.09));nz(.06,'highpass',3000,6500,.7,.35);if(p)tone(880,.55,'triangle',.08);},
+  block(){if(smp(['block1','block2','block3'],.7,.85)){smp(['thud1','thud2'],.35,1.3);return;}tone(420,.12,'square',.05);nz(.12,'bandpass',900,500,2,.45);},
+  hit(){if(smp(['hit1','hit2'],.8)){smp(['thud1','thud2'],.45,.8);return;}tone(150,.18,'sine',.45,45);nz(.15,'lowpass',1800,250,1,.55);},
+  breakG(){if(smp(['break1'],.75,.9)){tone(95,.3,'sawtooth',.08,40);return;}nz(.4,'lowpass',2600,180,1,.6);tone(95,.3,'sawtooth',.12,40);},
   boom(){nz(1.5,'lowpass',700,50,1,.9);tone(58,1.1,'sine',.55,28);},
   bell(){tone(660,1.3,'sine',.14);tone(990,.8,'sine',.05);},
   tick(){tone(520,.08,'square',.04);},
   // skill cue: a rising two-note horn, lower and louder for heavy skills, so an enemy's skill is heard before it lands
   skill(s,far){const v=far?.7:1,b={kick:140,riposte:330,lunge:220,armor:110,wall:180,dash:400,spin:260}[s]||200;tone(b,.22,'sawtooth',.09*v,b*1.5);tone(b*2,.18,'triangle',.06*v);nz(.12,'bandpass',600,1400,2,.12*v);},
-  thud(){tone(90,.2,'sine',.4,50);nz(.1,'lowpass',900,150,1,.45);},
+  thud(){if(smp(['thud1','thud2'],.9,.85))return;tone(90,.2,'sine',.4,50);nz(.1,'lowpass',900,150,1,.45);},
   feint(){nz(.08,'bandpass',800,400,2,.15);},
-  dodge(far){const v=far?.6:1;nz(.16,'bandpass',600,1500,1.4,.2*v);nz(.07,'lowpass',400,120,1,.25*v);},
+  dodge(far){const v=far?.6:1;if(smp(['cloth1','cloth2'],.7*v))return;nz(.16,'bandpass',600,1500,1.4,.2*v);nz(.07,'lowpass',400,120,1,.25*v);},
   // distinct wind-up cue per attack type so it can be read by ear early
   tell(type,loud){const v=loud?1:.45;
     if(type==='slash'){nz(.16,'bandpass',900,2600,3,.22*v);}
@@ -50,7 +58,12 @@ export function emit(pos,n,kind){let c=0;for(const p of parts){if(p.life>0)conti
 export const blood=(p,n)=>emit(p,n,'blood'),sparks=(p,n)=>emit(p,n,'spark');
 /** bụi dưới chân người đấu f (tiếp đất, lách, lướt) */
 export const dust=(f,n)=>emit(new THREE.Vector3(f.pos.x,.08,f.pos.z),n,'dust');
-export function updateParts(dt){for(const p of parts){if(p.life<=0)continue;p.life-=dt;p.v.y-=9.8*dt;p.m.position.addScaledVector(p.v,dt);if(p.m.position.y<.03){p.m.position.y=.03;p.v.set(0,0,0);}if(p.life<=0)p.m.visible=false;}}
+// bước chân: mỗi ~1,1 m quãng đường (f.walk) trên mặt đất, nhỏ dần theo khoảng cách tới người chơi
+const stepAt=new WeakMap();
+function footsteps(){if(!AC||!smpBuf.size)return;for(const f of fighters){if(f.state==='dead'||(f.pos.y||0)>0){stepAt.set(f,f.walk);continue;}
+  const last=stepAt.get(f);if(last===undefined||f.walk<last){stepAt.set(f,f.walk);continue;}
+  if(f.walk-last>=1.1){stepAt.set(f,f.walk);const d=f===player?0:Math.hypot(f.pos.x-player.pos.x,f.pos.z-player.pos.z);if(d<18)smp(['step0','step1','step2','step3','step4'],(f===player?.22:.3)/(1+d/4));}}}
+export function updateParts(dt){footsteps();for(const p of parts){if(p.life<=0)continue;p.life-=dt;p.v.y-=9.8*dt;p.m.position.addScaledVector(p.v,dt);if(p.m.position.y<.03){p.m.position.y=.03;p.v.set(0,0,0);}if(p.life<=0)p.m.visible=false;}}
 
 /* ---------------- HUD helpers ---------------- */
 export const popEl=$('popups');export let hintT=0;
@@ -108,7 +121,7 @@ export function handleEvents(evts){
       case'release':SFX.whoosh(e.heavy,f.isBot);break;
       case'feint':SFX.feint();if(f===player&&e.baited){if(st)st.feintBaits++;popup('Nhử trúng','good');}break;
       case'jump':nz(.12,'bandpass',500,1100,1.2,f.isBot?.08:.14);break;
-      case'land':{dust(f,7);const v=f.isBot?.5:1;tone(110,.12,'sine',.22*v,60);nz(.06,'lowpass',700,150,1,.22*v);if(f===player)G.shake=Math.max(G.shake,.06);break;}
+      case'land':{dust(f,7);const v=f.isBot?.5:1;if(!smp(['step1','step3'],.5*v,.8)){tone(110,.12,'sine',.22*v,60);nz(.06,'lowpass',700,150,1,.22*v);}if(f===player)G.shake=Math.max(G.shake,.06);break;}
       case'dodge':SFX.dodge(f.isBot);dust(f,6);if(st){if(f===player)st.dodges++;else st.botDodges++;}break;
       case'noStamina':if(f===player)popup('Hết thể lực','warn');break;
       case'dodgeNotReady':if(f===player)popup('Chưa lách được','warn');break;
