@@ -7,7 +7,7 @@ Mỗi map là một thư mục trong `content/maps/<id>/` gồm file `.vox` (lư
 
 Sửa map xong chỉ cần lưu file `.vox` rồi chạy lại lệnh, va chạm tự đúng theo hình.
 
-Map mẫu: `content/maps/arena` (Đấu trường cổ). Mở `map.vox` trong MagicaVoxel để xem cách đặt.
+Map mẫu: `content/maps/arena` (Đấu trường cổ, sân vuông có cột) và `content/maps/grove` (Rừng thiêng, sân tròn có vật cản đối xứng). Mở `map.vox` trong MagicaVoxel để xem cách đặt.
 
 ## Tạo map mới
 

@@ -1,0 +1,12 @@
+{
+  "name": "Rừng thiêng",
+  "order": 20,
+  "file": "map.vox",
+  "voxel": 1,
+  "materials": { "#5b8a3a": "grass", "#7a5535": "dirt", "#8b8e92": "cobble", "#85878a": "stone", "#654a2c": "log", "#3f6b2a": "leaves", "#4f7a33": "leaves" },
+  "markers": { "spawn": "#ff00ff", "duel": "#00ffff", "torch": "#ffb050" },
+  "plane": "meadow",
+  "banners": [],
+  "source": { "license": "OWN", "author": "Đấu Trường Khối" },
+  "note": "Bãi cỏ tròn giữa rừng, tường đá rêu. Tế đàn 2×2 giữa sân chắn đường thẳng giữa hai người lúc vào trận; 4 trụ đá có đuốc, 2 cụm đá tảng, 2 thân cây đổ, 2 cây: đặt đối xứng tâm để hai bên công bằng."
+}

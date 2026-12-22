@@ -2,7 +2,7 @@
 import type { MapData, PassiveId, SkillId, Weapon } from './data.ts';
 
 /** Phiên bản nội dung gameplay (băm số liệu). Trang game và máy chủ phải trùng giá trị này. */
-export const CONTENT_VERSION = '59a5e915df86';
+export const CONTENT_VERSION = '7c74c79ce269';
 
 /** Vũ khí theo thứ tự hiển thị. */
 export const WEAPON_DATA: Weapon[] = [
@@ -368,6 +368,61 @@ export const MAP_DATA: MapData[] = [
       [
         0,
         -4.5
+      ]
+    ]
+  },
+  {
+    id: "grove",
+    name: "Rừng thiêng",
+    order: 20,
+    cell: 1,
+    x0: -20,
+    z0: -20,
+    w: 40,
+    h: 41,
+    solid: "AAAAAAAAAAAAAAAAAgAAAAAAAgAAAQAAAACA/wECAOD/BwAAeAAeAAAcADgAAA4AcAAAAwDAAIADAMABoAEAnAHAAAAMI8AIAAADYAAAAAZgAIEABmAAAAAGYAAAAAZkABjgB+AHGAAGYAAAACZgAAAABmAAgQAGYAAAAAbAAAAQA8AwAAADgDkAgAGEAwDAAQADAMAgAA4AcAAAHAA4AAB4AB4AAOL/BwAAgP8BAAAAAIAAAAAAAAAAAIAAAACAAAAAAAAAAAAAAAAAAA==",
+    spawns: [
+      [
+        -4.5,
+        -10.5
+      ],
+      [
+        4.5,
+        -10.5
+      ],
+      [
+        -10.5,
+        -4.5
+      ],
+      [
+        10.5,
+        -4.5
+      ],
+      [
+        -10.5,
+        4.5
+      ],
+      [
+        10.5,
+        4.5
+      ],
+      [
+        -4.5,
+        10.5
+      ],
+      [
+        4.5,
+        10.5
+      ]
+    ],
+    duel: [
+      [
+        0.5,
+        7.5
+      ],
+      [
+        -0.5,
+        -7.5
       ]
     ]
   }

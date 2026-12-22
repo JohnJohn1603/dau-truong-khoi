@@ -1798,6 +1798,40 @@ export const MAP_VISUALS = {
       40,
       42
     ]
+  },
+  "grove": {
+    "url": "assets/maps/grove-b798af48.bin",
+    "voxel": 1,
+    "plane": "meadow",
+    "torches": [
+      [
+        -3.5,
+        3,
+        -3.5
+      ],
+      [
+        3.5,
+        3,
+        -3.5
+      ],
+      [
+        -3.5,
+        3,
+        3.5
+      ],
+      [
+        3.5,
+        3,
+        3.5
+      ]
+    ],
+    "banners": [],
+    "bounds": [
+      -20,
+      -20,
+      20,
+      21
+    ]
   }
 };
 
