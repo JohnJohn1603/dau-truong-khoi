@@ -92,7 +92,10 @@ function pick(k, f) {
     case 'kick': { const K = SKILL.kick; return f.t < K.wind ? attack('kick', 0, f.t / K.wind) : f.t < K.wind + K.act ? attack('kick', 1, (f.t - K.wind) / K.act) : attack('kick', 2, (f.t - K.wind - K.act) / K.rec); }
     case 'parry': case 'stance': case 'wall': if (C.block) return { c: C.block, t: null }; break;
     case 'stun': case 'recoil': if (C.hit) return { c: C.hit, t: p * C.hit.dur }; break;
-    case 'dead': if (C.death) return { c: C.death, t: Math.min(f.deadT ?? 0, C.death.dur - .001) }; break;
+    case 'dead': { // hai kiểu ngã (nếu nhân vật có clip "death2"), chọn ngẫu nhiên mỗi lần chết
+      if ((f.deadT ?? 0) < (k.deadSeen ?? 9)) k.death2 = !!C.death2 && Math.random() < .5;
+      k.deadSeen = f.deadT ?? 0; const c = k.death2 ? C.death2 : C.death;
+      if (c) return { c, t: Math.min(f.deadT ?? 0, c.dur - .001) }; break; }
     case 'dodge': { const c = (f.dodgeSide ?? 1) < 0 ? C.dodgeL : C.dodgeR; if (c) return { c, t: p * c.dur }; break; }
     case 'dash': { // gồng: nhún chờ (đầu clip lách); lướt: phần còn lại của clip, khớp lúc người thật sự lao đi
       const c = (f.skSide ?? 1) < 0 ? C.dodgeL : C.dodgeR, D = SKILL.dash; if (!c) break;

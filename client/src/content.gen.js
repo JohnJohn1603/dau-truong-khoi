@@ -275,6 +275,10 @@ export const CHARACTER_VISUALS = {
         "clip": "Death_A",
         "dur": 0.8
       },
+      "death2": {
+        "clip": "Death_B",
+        "dur": 2.633
+      },
       "dodgeL": {
         "clip": "Dodge_Left",
         "dur": 0.4
@@ -357,10 +361,10 @@ export const CHARACTER_VISUALS = {
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-6f1a3500.glb"
+    "clipUrl": "assets/characters/kaykit-knight-27650c6d.glb"
   },
   "kaykit-knight": {
-    "url": "assets/characters/kaykit-knight-6f1a3500.glb",
+    "url": "assets/characters/kaykit-knight-27650c6d.glb",
     "rig": "skinned",
     "build": "chibi",
     "matrix": [
@@ -540,6 +544,10 @@ export const CHARACTER_VISUALS = {
       "death": {
         "clip": "Death_A",
         "dur": 0.8
+      },
+      "death2": {
+        "clip": "Death_B",
+        "dur": 2.633
       },
       "dodgeL": {
         "clip": "Dodge_Left",
@@ -806,6 +814,10 @@ export const CHARACTER_VISUALS = {
         "clip": "Death_A",
         "dur": 0.8
       },
+      "death2": {
+        "clip": "Death_B",
+        "dur": 2.633
+      },
       "dodgeL": {
         "clip": "Dodge_Left",
         "dur": 0.4
@@ -888,7 +900,7 @@ export const CHARACTER_VISUALS = {
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-6f1a3500.glb"
+    "clipUrl": "assets/characters/kaykit-knight-27650c6d.glb"
   },
   "kaykit-rogue": {
     "url": "assets/characters/kaykit-rogue-23936edc.glb",
@@ -1072,6 +1084,10 @@ export const CHARACTER_VISUALS = {
         "clip": "Death_A",
         "dur": 0.8
       },
+      "death2": {
+        "clip": "Death_B",
+        "dur": 2.633
+      },
       "dodgeL": {
         "clip": "Dodge_Left",
         "dur": 0.4
@@ -1154,7 +1170,7 @@ export const CHARACTER_VISUALS = {
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-6f1a3500.glb"
+    "clipUrl": "assets/characters/kaykit-knight-27650c6d.glb"
   },
   "kaykit-rogue-hooded": {
     "url": "assets/characters/kaykit-rogue-hooded-799a4a0b.glb",
@@ -1338,6 +1354,10 @@ export const CHARACTER_VISUALS = {
         "clip": "Death_A",
         "dur": 0.8
       },
+      "death2": {
+        "clip": "Death_B",
+        "dur": 2.633
+      },
       "dodgeL": {
         "clip": "Dodge_Left",
         "dur": 0.4
@@ -1420,7 +1440,7 @@ export const CHARACTER_VISUALS = {
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-6f1a3500.glb"
+    "clipUrl": "assets/characters/kaykit-knight-27650c6d.glb"
   },
   "kaykit-skeleton-mage": {
     "url": "assets/characters/kaykit-skeleton-mage-afe5d36c.glb",
@@ -1604,6 +1624,10 @@ export const CHARACTER_VISUALS = {
         "clip": "Death_A",
         "dur": 0.8
       },
+      "death2": {
+        "clip": "Death_B",
+        "dur": 2.633
+      },
       "dodgeL": {
         "clip": "Dodge_Left",
         "dur": 0.4
@@ -1686,7 +1710,7 @@ export const CHARACTER_VISUALS = {
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-6f1a3500.glb"
+    "clipUrl": "assets/characters/kaykit-knight-27650c6d.glb"
   }
 };
 
