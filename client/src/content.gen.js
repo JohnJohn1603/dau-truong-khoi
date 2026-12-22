@@ -1797,7 +1797,7 @@ export const CHARACTER_VISUALS = {
     "clipUrl": "assets/characters/kaykit-knight-75d11cf8.glb"
   },
   "kaykit-skeleton-whirl": {
-    "url": "assets/characters/kaykit-skeleton-whirl-c8cbd2ca.glb",
+    "url": "assets/characters/kaykit-skeleton-whirl-3b237fe8.glb",
     "rig": "skinned",
     "build": "chibi",
     "matrix": [
@@ -1915,26 +1915,26 @@ export const CHARACTER_VISUALS = {
       "eyeZ": -0.5467
     },
     "headBox": {
-      "hx": 0.3407,
+      "hx": 0.5972,
       "y0": 0.0146,
-      "y1": 0.7235,
-      "hz": 0.3587
+      "y1": 1.0555,
+      "hz": 0.5933
     },
     "torsoBox": {
       "hx": 0.1059,
-      "y0": -0.0386,
-      "y1": 0.6425,
-      "hz": 0.3013
+      "y0": -0.1389,
+      "y1": 0.5588,
+      "hz": 0.3025
     },
     "legBox": {
-      "hx": 0.0943,
-      "hz": 0.1958
+      "hx": 0.1049,
+      "hz": 0.2437
     },
     "tint": null,
     "tab": 4938360,
     "fpArm": {
-      "sleeve": "cloth:#4a3f5c",
-      "cuff": "plate:#8a8f98",
+      "sleeve": "bone:#e6dfc8",
+      "cuff": "plate:#7a7f88",
       "glove": "bone:#e6dfc8"
     },
     "clips": {

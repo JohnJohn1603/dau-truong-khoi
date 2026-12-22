@@ -13,7 +13,7 @@ export const PART_ROLES = {
   upperarm_L: 'bắp tay trái', lowerarm_L: 'cẳng tay trái', hand_L: 'bàn tay trái',
   upperleg_R: 'đùi phải', lowerleg_R: 'ống chân phải', upperleg_L: 'đùi trái', lowerleg_L: 'ống chân trái',
 };
-export const CHARACTER_BUDGET = { tris: [3000, 5000], draws: [14, 24], materials: [4, 6], tex: [256, 1024], bytes: [300e3, 600e3], bones: [70, 120], clipBytes: [300e3, 500e3] };
+export const CHARACTER_BUDGET = { tris: [3000, 6000], draws: [14, 24], materials: [4, 6], tex: [256, 1024], bytes: [300e3, 600e3], bones: [70, 120], clipBytes: [300e3, 500e3] };
 
 /** Đỉnh của lưới skinned ở tư thế gốc (toạ độ thế giới của file): khung bao toàn bộ và khung bao theo từng xương
  *  (mỗi đỉnh tính cho xương có trọng số lớn nhất). */

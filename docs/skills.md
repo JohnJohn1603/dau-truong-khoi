@@ -109,7 +109,7 @@ Cả sáu là nhân vật KayKit (CC0) cùng một khung xương, dùng chung cl
 **Nội tại: Nhẹ người.** Lách (nhấn đúp A/D) tốn ít thể lực hơn 30%.
 
 ### Hồn Xương (`kaykit-skeleton-whirl`): đánh vòng
-Dùng chung model với Pháp Sư Xương, bỏ mũ.
+Model Skeleton Warrior của bộ KayKit Skeletons (CC0).
 
 **Skill: Chém lốc** (giá 50)
 - Lấy đà 450 ms (vòng tròn bán kính 2,3 m đầy dần dưới chân), rồi xoay một vòng trong 0,35 s, chém **mọi người** trong vòng, mỗi người một lần; thu thế 0,5 s.

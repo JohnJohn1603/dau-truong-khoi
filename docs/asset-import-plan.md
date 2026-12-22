@@ -172,7 +172,7 @@ Con số dựa trên hiện trạng đã đo: mỗi hiệp sĩ khoảng 1.000 ta
 
 | Mục | Mỗi nhân vật | Cả phòng 5 người |
 |---|---|---|
-| Tam giác | ≤ 5.000 (lỗi), ≤ 3.000 (khuyên) | ≤ 25.000 |
+| Tam giác | ≤ 6.000 (lỗi), ≤ 3.000 (khuyên) | ≤ 25.000 |
 | Lượt vẽ (draw call) | ≤ 12 | ≤ 60 |
 | Xương | ≤ 40 | |
 | Vật liệu | ≤ 4 | |
