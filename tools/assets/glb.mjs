@@ -120,8 +120,34 @@ export function pruneOrphans(doc) {
   for (const t of root.listTextures()) if (orphan(t)) t.dispose();
 }
 
+/** Làm gọn lưới có xương: trọng số xương lưu bằng số nguyên 8 bit chuẩn hoá, toạ độ texture (nếu nằm trong 0..1) bằng 16 bit.
+ *  Cả hai đều là dạng chuẩn của glTF 2.0 (không cần extension); nhìn không khác, lưới nhẹ đi ~30%. */
+export function slimMesh(doc) {
+  const done = new Map();
+  for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
+    const w = p.getAttribute('WEIGHTS_0');
+    if (w && w.getComponentType() === 5126) {
+      let q = done.get(w);
+      if (!q) {
+        const n = w.getCount(), out = new Uint8Array(n * 4), v = [];
+        for (let i = 0; i < n; i++) { w.getElement(i, v); const s = v.reduce((a, b) => a + b, 0) || 1; const b = v.map(x => Math.round(x / s * 255)); let k = b.indexOf(Math.max(...b)); b[k] += 255 - b.reduce((a, c) => a + c, 0); out.set(b, i * 4); }
+        q = doc.createAccessor().setType('VEC4').setArray(out).setNormalized(true).setBuffer(w.getBuffer()); done.set(w, q);
+      }
+      p.setAttribute('WEIGHTS_0', q);
+    }
+    const t = p.getAttribute('TEXCOORD_0');
+    if (t && t.getComponentType() === 5126) {
+      const arr = t.getArray(); if (arr.some(x => x < 0 || x > 1)) continue;
+      let q = done.get(t);
+      if (!q) { q = doc.createAccessor().setType('VEC2').setArray(Uint16Array.from(arr, x => Math.round(x * 65535))).setNormalized(true).setBuffer(t.getBuffer()); done.set(t, q); }
+      p.setAttribute('TEXCOORD_0', q);
+    }
+  }
+}
+
 export async function packGlb(doc, { keepSkin = false, keepClips = false } = {}) {
   const root = doc.getRoot();
+  if (keepSkin) slimMesh(doc);
   if (!keepClips) dropAnimations(doc);
   if (!keepSkin) for (const s of root.listSkins()) s.dispose();
   for (const c of root.listCameras()) c.dispose();

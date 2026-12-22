@@ -94,7 +94,7 @@ export const WEAPON_VISUALS = {
 /** Hình nhân vật theo id: hiệp sĩ voxel dựng sẵn (builtin + skin) hoặc model GLB đã chuẩn hoá. */
 export const CHARACTER_VISUALS = {
   "kaykit-barbarian": {
-    "url": "assets/characters/kaykit-barbarian-e7cdc880.glb",
+    "url": "assets/characters/kaykit-barbarian-a2cd5881.glb",
     "rig": "skinned",
     "build": "chibi",
     "matrix": [
@@ -375,10 +375,10 @@ export const CHARACTER_VISUALS = {
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-39d27b8c.glb"
+    "clipUrl": "assets/characters/kaykit-knight-75d11cf8.glb"
   },
   "kaykit-knight": {
-    "url": "assets/characters/kaykit-knight-39d27b8c.glb",
+    "url": "assets/characters/kaykit-knight-75d11cf8.glb",
     "rig": "skinned",
     "build": "chibi",
     "matrix": [
@@ -661,7 +661,7 @@ export const CHARACTER_VISUALS = {
     "hand": "handslot.r"
   },
   "kaykit-mage": {
-    "url": "assets/characters/kaykit-mage-5176d527.glb",
+    "url": "assets/characters/kaykit-mage-ed42c066.glb",
     "rig": "skinned",
     "build": "chibi",
     "matrix": [
@@ -942,10 +942,10 @@ export const CHARACTER_VISUALS = {
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-39d27b8c.glb"
+    "clipUrl": "assets/characters/kaykit-knight-75d11cf8.glb"
   },
   "kaykit-rogue": {
-    "url": "assets/characters/kaykit-rogue-23936edc.glb",
+    "url": "assets/characters/kaykit-rogue-bef528ce.glb",
     "rig": "skinned",
     "build": "chibi",
     "matrix": [
@@ -1226,10 +1226,10 @@ export const CHARACTER_VISUALS = {
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-39d27b8c.glb"
+    "clipUrl": "assets/characters/kaykit-knight-75d11cf8.glb"
   },
   "kaykit-rogue-hooded": {
-    "url": "assets/characters/kaykit-rogue-hooded-799a4a0b.glb",
+    "url": "assets/characters/kaykit-rogue-hooded-4a82d548.glb",
     "rig": "skinned",
     "build": "chibi",
     "matrix": [
@@ -1510,10 +1510,10 @@ export const CHARACTER_VISUALS = {
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-39d27b8c.glb"
+    "clipUrl": "assets/characters/kaykit-knight-75d11cf8.glb"
   },
   "kaykit-skeleton-mage": {
-    "url": "assets/characters/kaykit-skeleton-mage-afe5d36c.glb",
+    "url": "assets/characters/kaykit-skeleton-mage-b1d3b95a.glb",
     "rig": "skinned",
     "build": "chibi",
     "matrix": [
@@ -1794,10 +1794,10 @@ export const CHARACTER_VISUALS = {
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-39d27b8c.glb"
+    "clipUrl": "assets/characters/kaykit-knight-75d11cf8.glb"
   },
   "kaykit-skeleton-whirl": {
-    "url": "assets/characters/kaykit-skeleton-whirl-34379ca2.glb",
+    "url": "assets/characters/kaykit-skeleton-whirl-c8cbd2ca.glb",
     "rig": "skinned",
     "build": "chibi",
     "matrix": [
@@ -2078,7 +2078,7 @@ export const CHARACTER_VISUALS = {
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-39d27b8c.glb"
+    "clipUrl": "assets/characters/kaykit-knight-75d11cf8.glb"
   }
 };
 
