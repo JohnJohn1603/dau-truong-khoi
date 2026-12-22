@@ -10,6 +10,7 @@ import { camera, scene } from './world.js';
 import { SKILL, characterById } from '@dtk/shared';
 import { knights } from './models.js';
 import { blockJolt } from './rig/motion.js';
+import { bloodPool } from './wounds.js';
 const jolt=f=>blockJolt(knights[bots.indexOf(f)]); // người đỡ dội khiên (người chơi ở góc nhìn thứ nhất thì không có trong danh sách)
 /* ---------------- audio ---------------- */
 export let AC=null,master=null,noiseBuf=null;
@@ -180,7 +181,7 @@ export function handleEvents(evts){
 }
 // blood, hit stop, shake, damage numbers and the player's hit / taken counts for one landed blow
 export function bleed(att,def,dmg,tr){
-  const st=G.stats;SFX.hit();blood(midpoint(att,def),tr?8:14);G.hitstop=S.hitstop/1000;
+  const st=G.stats;SFX.hit();blood(midpoint(att,def),tr?8:14);G.hitstop=S.hitstop/1000;if(!tr)bloodPool(def.pos.x,def.pos.z,Math.min(1,(dmg||20)/45));
   if(tr){if(def===player){G.hurt=.5;G.shake=Math.max(G.shake,.2);}else dmgNum(def,'trúng');return;}
   if(att===player){if(st){st.hits++;st.dmg+=dmg;}dmgNum(def,Math.round(dmg));G.shake=Math.max(G.shake,.1);}
   if(def===player){if(st)st.taken++;G.shake=Math.max(G.shake,.4);G.hurt=1;}

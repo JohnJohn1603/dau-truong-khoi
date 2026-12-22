@@ -9,6 +9,7 @@ import { buildGltfCharacter, gltfArms, loadCharacterModel } from './rig/gltf-cha
 import { updateMotion } from './rig/motion.js';
 import { DEFAULT_CHARACTER, SKILL } from '@dtk/shared';
 import { buildWeaponFor } from './rig/weapon.js';
+import { addWounds, clearPools } from './wounds.js';
 import { holdOf, holdTable, mainRests, offPoseFor } from './rig/holds.js';
 export { BUILTIN_RIG, buildArm, buildKnight, knightMats, buildWeaponFor };
 const charVisual=id=>CHARACTER_VISUALS[id]||CHARACTER_VISUALS[DEFAULT_CHARACTER];
@@ -235,7 +236,8 @@ export const offPose=(f,dt,rig)=>offPoseFor(f,dt,rig?rigPose(rig):POSE,rig||null
 export function setupKnight(){
   for(const k of knights){scene.remove(k.g);for(const m of Object.values(k.ground||{}))scene.remove(m);}knights=[]; // k.ground: vệt skill dưới đất (skillfx.js)
   for(const b of bots){const k=buildCharacter(b.character,b.tab||TABARD[CFG.diff]);
-    attachWeapon(k,b.weapon);scene.add(k.g);knights.push(k);}
+    attachWeapon(k,b.weapon);addWounds(k,k.mats);scene.add(k.g);knights.push(k);}
+  clearPools();
   knight=knights[0]||null;
 }
 export let vm=null;export const vmRoot=new THREE.Group();vmScene.add(vmRoot);

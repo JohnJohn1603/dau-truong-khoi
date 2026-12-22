@@ -5,6 +5,7 @@ import { bot, bots, brains, committed, dodge, feint, fighters, inMatch, now, par
 import { handleEvents, updateHUD, updateParts } from './effects.js';
 import { readMove, turnKeys } from './input.js';
 import { setRoster } from './match.js';
+import { updatePools, updateWounds } from './wounds.js';
 import { knights, offPose, poseFor, preloadCharacters, setupKnight, setupViewmodel, updateKnight, updateViewArms, vm, vmRig, vmRoot } from './models.js';
 import { setResDocs } from './results.js';
 import { updateSkillFx } from './skillfx.js';
@@ -67,7 +68,9 @@ export function step(t){
   // knights (other fighters, as this player sees them)
   knights.forEach((k,i)=>{const b=bots[i];if(!b)return;const v=phase==='attract'?b:viewOf(b);const g=k.g;g.position.set(v.pos.x,0,v.pos.z);g.rotation.y=v.yaw;
     updateKnight(k,v,poseFor(v,dt,k),dt);g.position.y+=v.pos.y||0; // nhảy
+    updateWounds(k,v.hp,rdt);
     const fl=v.flash,sg=updateSkillFx(k,v,t/1000);for(const m of k.mats)m.emissive.setRGB(Math.max(fl*.6,sg?sg.r:0),Math.max(fl*.08,sg?sg.g:0),Math.max(fl*.05,sg?sg.b:0));});
+  updatePools(rdt);
   // camera
   if(inMatch()||phase==='matchEnd'){
     // rung: camera chỉ rung nhẹ (rung camera góc nhìn thứ nhất dễ chóng mặt), phần lớn dồn vào giao diện và tay cầm vũ khí
