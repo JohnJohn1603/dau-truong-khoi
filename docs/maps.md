@@ -7,7 +7,7 @@ Mỗi map là một thư mục trong `content/maps/<id>/` gồm file `.vox` (lư
 
 Sửa map xong chỉ cần lưu file `.vox` rồi chạy lại lệnh, va chạm tự đúng theo hình.
 
-Map mẫu: `content/maps/arena` (Đấu trường cổ, sân vuông có cột) và `content/maps/grove` (Rừng thiêng, sân tròn có vật cản đối xứng). Mở `map.vox` trong MagicaVoxel để xem cách đặt.
+Map mẫu: `content/maps/arena` (Đấu trường cổ, sân vuông có cột) và `content/maps/grove` (Rừng thiêng, sân tròn có vật cản đối xứng), `content/maps/keep` (Sân thành, sân hẹp cho tay đôi). Mở `map.vox` trong MagicaVoxel để xem cách đặt.
 
 ## Tạo map mới
 
@@ -80,6 +80,7 @@ Texture có sẵn:
 | `name` | Tên hiện trong menu. |
 | `desc` | Dòng mô tả ngắn dưới tên trong menu (không bắt buộc). |
 | `order` | Thứ tự trong menu (nhỏ đứng trước). |
+| `sky` | Không khí: `"dusk"` (hoàng hôn, mặc định), `"day"` (trưa nắng), `"mist"` (sương mù, tầm nhìn ~40 m). |
 | `plane` | `"meadow"`: đồng cỏ vô tận bao quanh map. `null` (mặc định): không có, chỉ thấy bầu trời phía dưới mép map. |
 | `banners` | Cờ treo, ví dụ `{ "at": [x, y, z], "rot": 90, "style": 0 }`. Toạ độ tính bằng mét; `rot` là độ xoay quanh trục đứng; `style` 0 là cờ đỏ, 1 là cờ xanh. |
 | `source` | Giấy phép như vũ khí và nhân vật. Map tự dựng ghi `"license": "OWN"`. |

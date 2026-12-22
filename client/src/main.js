@@ -9,7 +9,7 @@ import { knights, offPose, poseFor, preloadCharacters, setupKnight, setupViewmod
 import { setResDocs } from './results.js';
 import { updateSkillFx } from './skillfx.js';
 import { G } from './state.js';
-import { camera, renderer, scene, setMap, sky, torches, vmScene } from './world.js';
+import { camera, renderer, scene, setMap, sky, torchI, torches, vmScene } from './world.js';
 import { TICK, TURN_CAP, weaponById } from '@dtk/shared';
 /* ---------------- render loop ---------------- */
 export let last=performance.now(),fpsAcc=0,fpsN=0,fpsT=0;
@@ -19,6 +19,7 @@ export let acc=0;
 // which is how the planned netcode with lag compensation will feel. A history of every bot's state is kept per tick for this.
 export const GHOST_KEYS=['state','t','dur','atkType','riposte','morphed','yaw','st','hp','walk','flash','deadT','killType','dodgeSide','mom','armor','skSide','hand'];
 export function recordHistory(){if(S.ping<=0)return;for(const b of bots){const h=b.hist||(b.hist=[]);const s={at:now,x:b.pos.x,z:b.pos.z,vx:b.vel.x,vz:b.vel.z};for(const k of GHOST_KEYS)s[k]=b[k];s.y=b.pos.y;h.push(s);if(h.length>90)h.shift();}}
+const hudEl=document.getElementById('hud');
 export function viewOf(b){
   const online=G.mode==='net';
   if((!online&&S.ping<=0)||!inMatch()||!b.hist||!b.hist.length)return b;
@@ -62,14 +63,17 @@ export function step(t){
     acc+=simDt;let n=0;while(acc>=TICK&&n<5){simTick();acc-=TICK;n++;}if(n>=5)acc=0;
   }
   // torches
-  for(const tc of torches){tc.ph+=rdt*9;const fl=1+Math.sin(tc.ph)*.08+Math.sin(tc.ph*2.3)*.06;tc.l.intensity=1.1*fl;tc.f.scale.setScalar(fl);}
+  for(const tc of torches){tc.ph+=rdt*9;const fl=1+Math.sin(tc.ph)*.08+Math.sin(tc.ph*2.3)*.06;tc.l.intensity=torchI*fl;tc.f.scale.setScalar(fl);}
   // knights (other fighters, as this player sees them)
   knights.forEach((k,i)=>{const b=bots[i];if(!b)return;const v=phase==='attract'?b:viewOf(b);const g=k.g;g.position.set(v.pos.x,0,v.pos.z);g.rotation.y=v.yaw;
     updateKnight(k,v,poseFor(v,dt,k),dt);g.position.y+=v.pos.y||0; // nhảy
     const fl=v.flash,sg=updateSkillFx(k,v,t/1000);for(const m of k.mats)m.emissive.setRGB(Math.max(fl*.6,sg?sg.r:0),Math.max(fl*.08,sg?sg.g:0),Math.max(fl*.05,sg?sg.b:0));});
   // camera
   if(inMatch()||phase==='matchEnd'){
-    G.shake=Math.max(0,G.shake-rdt*2.5);const sh=G.shake*G.shake*.35;
+    // rung: camera chỉ rung nhẹ (rung camera góc nhìn thứ nhất dễ chóng mặt), phần lớn dồn vào giao diện và tay cầm vũ khí
+    G.shake=Math.max(0,G.shake-rdt*2.5);const shk=G.shake*G.shake*.35,sh=shk*.25;
+    if(hudEl){const a=shk*260;hudEl.style.transform=a>.3?`translate(${rand(-a,a).toFixed(1)}px,${rand(-a,a).toFixed(1)}px)`:'';}
+    G.vmShake=shk;
     const sp=Math.hypot(player.vel.x,player.vel.z);const bob=Math.sin(player.walk*2.6)*.04*Math.min(1,sp/4);
     const EYE_H=vmRig.dims.eyeH; // the player is the same knight: eyes at the visor of their own rig
     let eye=EYE_H+bob,roll=0;
@@ -85,7 +89,7 @@ export function step(t){
   sky.position.copy(camera.position);
   // first-person weapon and arms
   const showVm=inMatch()&&player.state!=='dead';vmRoot.visible=showVm;
-  if(showVm&&vm){vmRoot.position.copy(camera.position);vmRoot.quaternion.copy(camera.quaternion);
+  if(showVm&&vm){vmRoot.position.copy(camera.position);if(G.vmShake>.002){const a=G.vmShake*.6;vmRoot.position.x+=rand(-a,a);vmRoot.position.y+=rand(-a,a);vmRoot.position.z+=rand(-a,a);}vmRoot.quaternion.copy(camera.quaternion);
     const pz=poseFor(player,dt);const sp=Math.hypot(player.vel.x,player.vel.z);const bx=Math.sin(player.walk*2.6)*.012*Math.min(1,sp/4),by=Math.abs(Math.cos(player.walk*2.6))*.012*Math.min(1,sp/4);
     vm.tiltW+=((player.state==='idle'||player.state==='feint'?1:0)-vm.tiltW)*(1-Math.exp(-10*rdt)); // nghiêng khi đứng thủ, dựng lại khi ra đòn / đỡ
     vm.pivot.position.set(pz.x+bx,pz.y+by,pz.z);vm.pivot.rotation.set(pz.pitch-vm.idleTilt*vm.tiltW,pz.yaw,pz.roll);vm.wp.spin.rotation.y=pz.spin;

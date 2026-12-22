@@ -2,7 +2,7 @@
 import type { MapData, PassiveId, SkillId, Weapon } from './data.ts';
 
 /** Phiên bản nội dung gameplay (băm số liệu). Trang game và máy chủ phải trùng giá trị này. */
-export const CONTENT_VERSION = 'b18af07e9a51';
+export const CONTENT_VERSION = '88a5490a21ae';
 
 /** Vũ khí theo thứ tự hiển thị. */
 export const WEAPON_DATA: Weapon[] = [
@@ -430,6 +430,53 @@ export const MAP_DATA: MapData[] = [
       [
         -0.5,
         -7.5
+      ]
+    ]
+  },
+  {
+    id: "keep",
+    name: "Sân thành",
+    order: 30,
+    cell: 1,
+    x0: -7,
+    z0: -14,
+    w: 14,
+    h: 28,
+    solid: "/38AGAAGgBFiABgABoABYIQYAAaAAWADGMAGgAFgABghBoABYAAYAEaIAWAAGAD+/w==",
+    spawns: [
+      [
+        -4.5,
+        -10.5
+      ],
+      [
+        4.5,
+        -10.5
+      ],
+      [
+        -0.5,
+        -6.5
+      ],
+      [
+        0.5,
+        6.5
+      ],
+      [
+        -4.5,
+        10.5
+      ],
+      [
+        4.5,
+        10.5
+      ]
+    ],
+    duel: [
+      [
+        0.5,
+        11.5
+      ],
+      [
+        -0.5,
+        -11.5
       ]
     ]
   }

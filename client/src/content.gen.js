@@ -2060,6 +2060,7 @@ export const MAP_VISUALS = {
     "url": "assets/maps/arena-f331b941.bin",
     "voxel": 1,
     "plane": "meadow",
+    "sky": "day",
     "desc": "Sân vuông, 4 cột gạch",
     "torches": [
       [
@@ -2168,6 +2169,7 @@ export const MAP_VISUALS = {
     "url": "assets/maps/grove-b798af48.bin",
     "voxel": 1,
     "plane": "meadow",
+    "sky": "mist",
     "desc": "Sân tròn, tế đàn, đá cổ",
     "torches": [
       [
@@ -2197,6 +2199,97 @@ export const MAP_VISUALS = {
       -20,
       20,
       21
+    ]
+  },
+  "keep": {
+    "url": "assets/maps/keep-4495f97a.bin",
+    "voxel": 1,
+    "plane": "meadow",
+    "sky": "dusk",
+    "desc": "Sân hẹp và dài, hai hàng cột",
+    "torches": [
+      [
+        -2.5,
+        4,
+        -9.5
+      ],
+      [
+        2.5,
+        4,
+        -9.5
+      ],
+      [
+        -2.5,
+        4,
+        9.5
+      ],
+      [
+        2.5,
+        4,
+        9.5
+      ]
+    ],
+    "banners": [
+      {
+        "at": [
+          -5.98,
+          2.8,
+          -4
+        ],
+        "rot": 90,
+        "style": 0
+      },
+      {
+        "at": [
+          -5.98,
+          2.8,
+          4
+        ],
+        "rot": 90,
+        "style": 1
+      },
+      {
+        "at": [
+          5.98,
+          2.8,
+          -4
+        ],
+        "rot": -90,
+        "style": 1
+      },
+      {
+        "at": [
+          5.98,
+          2.8,
+          4
+        ],
+        "rot": -90,
+        "style": 0
+      },
+      {
+        "at": [
+          -0.5,
+          3,
+          12.98
+        ],
+        "rot": 180,
+        "style": 0
+      },
+      {
+        "at": [
+          -0.5,
+          3,
+          -12.98
+        ],
+        "rot": 0,
+        "style": 1
+      }
+    ],
+    "bounds": [
+      -7,
+      -14,
+      7,
+      14
     ]
   }
 };

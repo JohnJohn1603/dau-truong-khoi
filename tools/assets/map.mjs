@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { readVox } from './vox.mjs';
 
 export const MAP_MATERIALS = ['grass', 'sand', 'dirt', 'cobble', 'brick', 'stone', 'log', 'leaves']; // texture voxel trong client/src/world.js
+export const MAP_SKIES = ['dusk', 'day', 'mist'];
 export const MAP_PLANES = ['meadow'];  // nền vô tận quanh map
 export const ROOM_SIZE = 5;            // khớp ROOM_SIZE trong shared/src/rooms.ts: phòng đông nhất cần chừng ấy chỗ xuất phát
 export const BODY_H = 1.9;             // khối thấp hơn mức này (tính từ mặt đất) thì chặn người
@@ -116,7 +117,7 @@ export function inspectMap(rep, id, dir, m) {
   duelAt = [...duelAt].sort((p, q) => q[1] - p[1] || p[0] - q[0]); // người thứ nhất (người chơi) ở phía +z, như đấu trường gốc
   const data = { cell: s, x0, z0, w, h, solid: Buffer.from(packBits(blocked)).toString('base64'), spawns: spawn.map(p => p.at), duel: duelAt };
   const visual = {
-    voxel: s, groups, plane: m.plane ?? null, desc: typeof m.desc === 'string' ? m.desc : '',
+    voxel: s, groups, plane: m.plane ?? null, sky: m.sky ?? 'dusk', desc: typeof m.desc === 'string' ? m.desc : '',
     torches: markers.torch.map(c => [round3((c[0] + .5) * s), round3(c[1] * s), round3((c[2] + .5) * s)]).sort((a, b) => a[2] - b[2] || a[0] - b[0]),
     banners: m.banners || [],
     bounds: [round3(x0 * s), round3(z0 * s), round3((x1 + 1) * s), round3((z1 + 1) * s)],
@@ -129,7 +130,7 @@ const round3 = v => Math.round(v * 1000) / 1000;
 
 /** Kiểm tra manifest của map (trước khi đọc .vox). */
 export function checkMapManifest(rep, id, file, m, { unknownKeys, num, checkSource, isObj }) {
-  unknownKeys(rep, id, file, m, ['name', 'desc', 'order', 'file', 'voxel', 'ground', 'materials', 'markers', 'pass', 'banners', 'plane', 'source', 'note'], 'manifest');
+  unknownKeys(rep, id, file, m, ['name', 'desc', 'order', 'file', 'voxel', 'ground', 'materials', 'markers', 'pass', 'banners', 'plane', 'sky', 'source', 'note'], 'manifest');
   if (typeof m.name !== 'string' || !m.name.trim()) rep.error('STATS', id, file, 'thiếu "name" (tên hiện trong menu)');
   num(rep, id, file, m, 'order', [0, 10000], 'manifest');
   num(rep, id, file, m, 'voxel', [.1, 2], 'manifest');
@@ -147,6 +148,7 @@ export function checkMapManifest(rep, id, file, m, { unknownKeys, num, checkSour
     else for (const [h, t] of Object.entries(m.materials)) { hexOk(h, 'materials'); if (!MAP_MATERIALS.includes(t)) rep.error('STATS', id, file, `materials: texture "${t}" không có`, `chọn một trong: ${MAP_MATERIALS.join(', ')}`); if (Object.values(m.markers || {}).includes(h)) rep.error('MAP_COLOR', id, file, `màu ${h} vừa là texture vừa là màu đánh dấu`); }
   }
   if (m.pass !== undefined) { if (!Array.isArray(m.pass)) rep.error('STATS', id, file, '"pass" phải là danh sách màu'); else m.pass.forEach(h => hexOk(h, 'pass')); }
+  if (m.sky !== undefined && !MAP_SKIES.includes(m.sky)) rep.error('STATS', id, file, `sky: "${m.sky}" không có`, `chọn một trong: ${MAP_SKIES.join(', ')}`);
   if (m.plane !== undefined && m.plane !== null && !MAP_PLANES.includes(m.plane)) rep.error('STATS', id, file, `plane: "${m.plane}" không có`, `chọn một trong: ${MAP_PLANES.join(', ')} hoặc null`);
   if (m.banners !== undefined) {
     if (!Array.isArray(m.banners)) rep.error('STATS', id, file, '"banners" phải là danh sách');

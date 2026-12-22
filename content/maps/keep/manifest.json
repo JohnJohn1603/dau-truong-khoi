@@ -1,0 +1,18 @@
+{
+  "name": "Sân thành",
+  "desc": "Sân hẹp và dài, hai hàng cột",
+  "order": 30,
+  "file": "map.vox",
+  "voxel": 1,
+  "materials": { "#8b8e92": "cobble", "#9a968c": "brick", "#85878a": "stone", "#654a2c": "log", "#6e6a62": "stone" },
+  "markers": { "spawn": "#ff00ff", "duel": "#00ffff", "torch": "#ffb050" },
+  "plane": "meadow",
+  "sky": "dusk",
+  "banners": [
+    { "at": [-5.98, 2.8, -4], "rot": 90, "style": 0 }, { "at": [-5.98, 2.8, 4], "rot": 90, "style": 1 },
+    { "at": [5.98, 2.8, -4], "rot": -90, "style": 1 }, { "at": [5.98, 2.8, 4], "rot": -90, "style": 0 },
+    { "at": [-0.5, 3, 12.98], "rot": 180, "style": 0 }, { "at": [-0.5, 3, -12.98], "rot": 0, "style": 1 }
+  ],
+  "source": { "license": "OWN", "author": "Đấu Trường Khối" },
+  "note": "Map tay đôi: sân 12×26 m trong tường gạch cao, hai hàng cột chia ba lối dọc, hai rào gỗ thấp giữa sân (đối xứng tâm). Hai người xuất phát ở hai đầu sân, phải tiến dọc lối giữa hoặc vòng qua lối bên."
+}

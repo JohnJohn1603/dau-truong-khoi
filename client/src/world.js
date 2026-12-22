@@ -27,7 +27,7 @@ export const sky=new THREE.Mesh(new THREE.SphereGeometry(500,32,16),new THREE.Sh
 scene.add(sky);
 
 // lights
-scene.add(new THREE.HemisphereLight(0xa9b8d8,0x5a4430,.62));
+export const hemiL=new THREE.HemisphereLight(0xa9b8d8,0x5a4430,.62);scene.add(hemiL);
 export const sunL=new THREE.DirectionalLight(0xffc49a,.95);
 sunL.position.set(-30,22,25);sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);
 Object.assign(sunL.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:90});
@@ -36,6 +36,21 @@ scene.add(sunL);scene.add(sunL.target);
 vmScene.add(new THREE.HemisphereLight(0xb8c4dc,0x5a4430,.85));
 export const vmDir=new THREE.DirectionalLight(0xffd2aa,.8);vmDir.position.set(-1,2,1.5);vmScene.add(vmDir);
 
+/* ---------------- không khí theo map (mục "sky" trong manifest) ---------------- */
+// top / mid / bot: màu trời đỉnh / chân trời / dưới; fog: [gần, xa] (m), cùng màu chân trời; hemi: [trời, đất, cường độ]; sun: [màu, cường độ, hướng x, y, z]
+const SKIES={
+  dusk:{top:0x1c2846,mid:0xc97f5c,bot:0x2b2420,fog:[28,120],hemi:[0xa9b8d8,0x5a4430,.62],sun:[0xffc49a,.95,-30,22,25],torch:1.1},
+  day:{top:0x2f6fc4,mid:0xb9d3ea,bot:0x5a5040,fog:[45,170],hemi:[0xcfe0ff,0x6a5a40,.62],sun:[0xfff1d6,1.05,-18,40,14],torch:.45},
+  mist:{top:0x5d7480,mid:0xa3b3ad,bot:0x39403b,fog:[7,46],hemi:[0xc4d2d6,0x4a5040,.8],sun:[0xe6ecdf,.55,-20,30,10],torch:1.5},
+};
+export let torchI=1.1;
+function applySky(name){
+  const s=SKIES[name]||SKIES.dusk,u=sky.material.uniforms;
+  u.top.value.setHex(s.top);u.mid.value.setHex(s.mid);u.bot.value.setHex(s.bot);HORIZON.setHex(s.mid);scene.fog.color.setHex(s.mid);scene.fog.near=s.fog[0];scene.fog.far=s.fog[1];
+  hemiL.color.setHex(s.hemi[0]);hemiL.groundColor.setHex(s.hemi[1]);hemiL.intensity=s.hemi[2];
+  sunL.color.setHex(s.sun[0]);sunL.intensity=s.sun[1];sunL.position.set(s.sun[2],s.sun[3],s.sun[4]);u.sun.value.set(s.sun[2],s.sun[3]*.35,s.sun[4]).normalize();
+  torchI=s.torch;
+}
 /* ---------------- textures ---------------- */
 export let seed=1337;export const srand=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 export function hex2rgb(h){return[(h>>16)&255,(h>>8)&255,h&255];}
@@ -114,6 +129,7 @@ export function setMap(id){
   mapId=id;
   return mapLoad=loadMapFile(v.url).then(groups=>{
     if(mapId!==id)return; // người chơi đã chọn map khác trong lúc tải
+    applySky(v.sky);
     for(const o of [...mapRoot.children]){mapRoot.remove(o);o.traverse(x=>{if(x.geometry)x.geometry.dispose();});}
     torches.length=0;
     for(const m of buildMapMeshes(groups,v.voxel))mapRoot.add(m);
