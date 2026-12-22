@@ -2,7 +2,7 @@
 import type { MapData, PassiveId, SkillId, Weapon } from './data.ts';
 
 /** Phiên bản nội dung gameplay (băm số liệu). Trang game và máy chủ phải trùng giá trị này. */
-export const CONTENT_VERSION = '7c74c79ce269';
+export const CONTENT_VERSION = 'b18af07e9a51';
 
 /** Vũ khí theo thứ tự hiển thị. */
 export const WEAPON_DATA: Weapon[] = [
@@ -54,10 +54,10 @@ export const WEAPON_DATA: Weapon[] = [
     blockCost: 1.15,
     drainMul: 1.15,
     slash: {
-      wind: 0.56,
+      wind: 0.52,
       rel: 0.26,
       rec: 0.42,
-      dmg: 30,
+      dmg: 33,
       range: 2.25,
       arc: 100,
       cost: 15
@@ -72,7 +72,7 @@ export const WEAPON_DATA: Weapon[] = [
       cost: 11
     },
     over: {
-      wind: 0.72,
+      wind: 0.68,
       rel: 0.22,
       rec: 0.55,
       dmg: 45,
@@ -165,7 +165,7 @@ export const WEAPON_DATA: Weapon[] = [
     class: "sword",
     heavy: false,
     order: 50,
-    blockCost: 0.7,
+    blockCost: 0.9,
     drainMul: 0.9,
     guardArc: 110,
     moveMul: 0.95,
@@ -212,7 +212,7 @@ export const WEAPON_DATA: Weapon[] = [
       wind: 0.4,
       rel: 0.18,
       rec: 0.26,
-      dmg: 23,
+      dmg: 21,
       range: 2.15,
       arc: 120,
       cost: 10
@@ -221,7 +221,7 @@ export const WEAPON_DATA: Weapon[] = [
       wind: 0.42,
       rel: 0.12,
       rec: 0.3,
-      dmg: 24,
+      dmg: 22,
       range: 2.2,
       arc: 16,
       cost: 9
@@ -253,7 +253,7 @@ export const WEAPON_DATA: Weapon[] = [
       wind: 0.34,
       rel: 0.14,
       rec: 0.24,
-      dmg: 22,
+      dmg: 24,
       range: 1.7,
       arc: 100,
       cost: 8
@@ -262,7 +262,7 @@ export const WEAPON_DATA: Weapon[] = [
       wind: 0.36,
       rel: 0.1,
       rec: 0.26,
-      dmg: 29,
+      dmg: 31,
       range: 1.75,
       arc: 14,
       cost: 8
@@ -323,6 +323,13 @@ export const CHARACTER_DATA: { id: string; name: string; order: number; skill: S
     order: 60,
     skill: "kick",
     passive: "steady"
+  },
+  {
+    id: "kaykit-skeleton-whirl",
+    name: "Hồn Xương",
+    order: 70,
+    skill: "spin",
+    passive: "zeal"
   }
 ];
 

@@ -8,8 +8,8 @@
   "blockCost": 1.15,
   "drainMul": 1.15,
   "attacks": {
-    "slash": { "wind": 0.56, "rel": 0.26, "rec": 0.42, "dmg": 30, "range": 2.25, "arc": 100, "cost": 15 },
+    "slash": { "wind": 0.52, "rel": 0.26, "rec": 0.42, "dmg": 33, "range": 2.25, "arc": 100, "cost": 15 },
     "stab":  { "wind": 0.54, "rel": 0.16, "rec": 0.42, "dmg": 22, "range": 2.30, "arc": 14,  "cost": 11 },
-    "over":  { "wind": 0.72, "rel": 0.22, "rec": 0.55, "dmg": 45, "range": 2.25, "arc": 28,  "cost": 21, "stun": 0.5 }
+    "over":  { "wind": 0.68, "rel": 0.22, "rec": 0.55, "dmg": 45, "range": 2.25, "arc": 28,  "cost": 21, "stun": 0.5 }
   }
 }

@@ -11,8 +11,8 @@
   "moveMul": 1.06,
   "backstab": true,
   "attacks": {
-    "slash": { "wind": 0.34, "rel": 0.14, "rec": 0.24, "dmg": 22, "range": 1.7, "arc": 100, "cost": 8 },
-    "stab":  { "wind": 0.36, "rel": 0.1, "rec": 0.26, "dmg": 29, "range": 1.75, "arc": 14, "cost": 8 },
+    "slash": { "wind": 0.34, "rel": 0.14, "rec": 0.24, "dmg": 24, "range": 1.7, "arc": 100, "cost": 8 },
+    "stab":  { "wind": 0.36, "rel": 0.1, "rec": 0.26, "dmg": 31, "range": 1.75, "arc": 14, "cost": 8 },
     "over":  { "wind": 0.44, "rel": 0.16, "rec": 0.32, "dmg": 26, "range": 1.65, "arc": 26, "cost": 11, "stun": 0.3 }
   }
 }

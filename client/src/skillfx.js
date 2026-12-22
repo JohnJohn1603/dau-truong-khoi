@@ -1,12 +1,12 @@
 // Báo trước skill của người khác (docs/skills.md, nguyên tắc 1): người sáng lên theo màu của skill, và
-//  - skill có hướng (Xông tới, Lướt chém, Đạp khiên): vệt trắng dưới đất chỉ đường lao / vùng đạp suốt lúc gồng,
+//  - skill có hướng / vùng (Xông tới, Lướt chém, Đạp khiên, Chém lốc): vệt trắng dưới đất chỉ đường lao / vùng đạp suốt lúc gồng,
 //    phần sáng bên trong đầy dần theo thời gian gồng (kiểu chỉ báo kỹ năng của game MOBA), không có chữ;
 //  - skill tại chỗ (Thế phản, Tường khiên, Gồng sắt): tên skill trên đầu suốt lúc giữ thế.
 import * as THREE from 'three';
 import { SKILL } from '@dtk/shared';
 
-const STATE_SKILL = { kick: 'kick', stance: 'riposte', lunge: 'lunge', wall: 'wall', dash: 'dash' };
-const COLOR = { kick: '#ff7a1a', riposte: '#ff3b3b', lunge: '#ffd23a', armor: '#c8ccd6', wall: '#4d8cff', dash: '#3de0ff' };
+const STATE_SKILL = { kick: 'kick', stance: 'riposte', lunge: 'lunge', wall: 'wall', dash: 'dash', spin: 'spin' };
+const COLOR = { kick: '#ff7a1a', riposte: '#ff3b3b', lunge: '#ffd23a', armor: '#c8ccd6', wall: '#4d8cff', dash: '#3de0ff', spin: '#b06bff' };
 /** Skill đang có hiệu lực của người đấu (theo trạng thái, hoặc Gồng sắt), hoặc null. */
 export const activeSkill = v => STATE_SKILL[v.state] || (v.armor > 0 ? 'armor' : null);
 
@@ -24,7 +24,7 @@ function tagMat(s) {
   mats.set(s, m); return m;
 }
 /* ---- vệt dưới đất ---- */
-const GROUND = { lunge: 'line', dash: 'line', kick: 'cone' };
+const GROUND = { lunge: 'line', dash: 'line', kick: 'cone', spin: 'ring' };
 let lineTex = null;
 /** Texture dải: nền trắng mờ, hai mép sáng, các vạch mũi tên hướng về đầu xa (đầu trên của ảnh). */
 function lineTexture() {
@@ -63,7 +63,7 @@ function updateGround(k, v) {
   for (const [key, m] of Object.entries(k.ground)) m.visible = show && key === s;
   if (!show || !k.g.parent) return;
   let m = k.ground[s];
-  if (!m) { m = k.ground[s] = s === 'lunge' ? makeLine(LUNGE_LEN, .75) : s === 'dash' ? makeLine(DASH_LEN, .9) : makeCone(SK.kick.range, SK.kick.arc); m.renderOrder = 2; k.g.parent.add(m); }
+  if (!m) { m = k.ground[s] = s === 'lunge' ? makeLine(LUNGE_LEN, .75) : s === 'dash' ? makeLine(DASH_LEN, .9) : s === 'spin' ? makeCone(SK.spin.range, 360) : makeCone(SK.kick.range, SK.kick.arc); m.renderOrder = 2; k.g.parent.add(m); }
   m.visible = true; m.position.set(v.pos.x, .03, v.pos.z);
   let yaw = v.yaw;
   if (s === 'dash') { const sd = v.skSide ?? 1, dx = sd * .85, dz = -.45; yaw += Math.atan2(-dx, -dz); } // hướng lướt trong khung người đấu (như sim)

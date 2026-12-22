@@ -90,6 +90,7 @@ function pick(k, f) {
     case 'recovery': if (atk && C[atk]) return attack(atk, 2, p); break;
     case 'lunge': { const w = SKILL.lunge.wind; return f.t < w ? attack(`${set}_stab`, 0, f.t / w) : attack(`${set}_stab`, 1, clamp01((f.t - w) / (f.dur - w))); }
     case 'kick': { const K = SKILL.kick; return f.t < K.wind ? attack('kick', 0, f.t / K.wind) : f.t < K.wind + K.act ? attack('kick', 1, (f.t - K.wind) / K.act) : attack('kick', 2, (f.t - K.wind - K.act) / K.rec); }
+    case 'spin': { const S = SKILL.spin; return f.t < S.wind ? attack('spin', 0, f.t / S.wind) : f.t < S.wind + S.act ? attack('spin', 1, (f.t - S.wind) / S.act) : attack('spin', 2, (f.t - S.wind - S.act) / S.rec); }
     case 'parry': case 'stance': case 'wall': if (C.block) return { c: C.block, t: null }; break;
     case 'stun': case 'recoil': if (C.hit) return { c: C.hit, t: p * C.hit.dur }; break;
     case 'dead': { // hai kiểu ngã (nếu nhân vật có clip "death2"), chọn ngẫu nhiên mỗi lần chết

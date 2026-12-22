@@ -86,7 +86,7 @@ export function offPoseFor(f, dt, T, rig) {
   } else if (hold === 'shield') {
     if (st === 'parry' || st === 'stance' || st === 'wall') { tgt = O.parry; k = 34; }
     else if (st === 'stun' || st === 'dead') tgt = O.stun;
-    else if (st === 'windup' || st === 'release' || st === 'recoil' || st === 'kick' || st === 'lunge' || st === 'dash') { tgt = O.busy; k = 18; }
+    else if (st === 'windup' || st === 'release' || st === 'recoil' || st === 'kick' || st === 'lunge' || st === 'dash' || st === 'spin') { tgt = O.busy; k = 18; }
     else tgt = O.idle;
   } else {
     tgt = st === 'parry' || st === 'stance' || st === 'wall' ? O.parry : st === 'stun' || st === 'dead' ? O.stun : O.idle;

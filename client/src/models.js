@@ -213,6 +213,9 @@ export function poseFor(f,dt,rig){
     case'kick':tgt=f.t<SKILL.kick.wind?T.recoil:T.stabE;k=f.t<SKILL.kick.wind?16:34;break;
     case'lunge':tgt=f.t<SKILL.lunge.wind?T.stabW:T.stabE;k=f.t<SKILL.lunge.wind?20:30;break;
     case'dash':tgt=T.slashW;k=18;break;
+    case'spin':{const S=SKILL.spin;if(f.t<S.wind){tgt=T.slashW;k=14;break;} // lấy đà rồi quét ngang trọn vòng (camera không xoay theo)
+      if(f.t<S.wind+S.act){const p=easeOut((f.t-S.wind)/S.act),a=T.slashW,b=T.slashE;for(const key of POSE_KEYS)cur[key]=lerp(a[key],b[key],p);arcHand(cur,a,b,p);return cur;}
+      tgt=T.idle;k=9;break;}
     default:tgt=T.idle;k=12;
   }
   const a=1-Math.exp(-k*dt);_h0.bx=cur.bx;_h0.by=cur.by;_h0.bz=cur.bz;for(const key of POSE_KEYS)cur[key]=lerp(cur[key],tgt[key],a);arcHand(cur,_h0,tgt,a);return cur;

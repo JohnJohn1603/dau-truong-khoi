@@ -29,6 +29,7 @@
     "dodgeL": "Dodge_Left",
     "dodgeR": "Dodge_Right",
     "kick": ["Unarmed_Melee_Attack_Kick", 0.12, 0.37],
+    "spin": ["2H_Melee_Attack_Spin", 0.65, 1.35],
     "two_idle": "2H_Melee_Idle",
     "two_slash": ["2H_Melee_Attack_Slice", 0.35, 0.43],
     "two_stab": ["2H_Melee_Attack_Stab", 0.35, 0.43],

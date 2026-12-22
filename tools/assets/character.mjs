@@ -70,7 +70,7 @@ const dropNode = n => { for (const c of n.listChildren()) dropNode(c); n.dispose
 /** Ô clip của game: vòng lặp (đứng, đi, chạy…) và đòn (vào đòn → ra đòn → hồi), theo kiểu cầm vũ khí (two / one / dual). */
 export const CLIP_LOOPS = ['idle', 'walk', 'run', 'back', 'strafeL', 'strafeR', 'block', 'jump', 'two_idle', 'one_idle', 'dual_idle'];
 export const CLIP_ONESHOTS = ['hit', 'blockHit', 'death', 'death2', 'dodgeL', 'dodgeR'];
-export const CLIP_ATTACKS = ['kick', ...['two', 'one', 'dual'].flatMap(h => ['slash', 'stab', 'over'].map(a => `${h}_${a}`))];
+export const CLIP_ATTACKS = ['kick', 'spin', ...['two', 'one', 'dual'].flatMap(h => ['slash', 'stab', 'over'].map(a => `${h}_${a}`))];
 /** "clips": { ô: "tên clip" } cho vòng lặp / một lần, { ô: ["tên clip", giây bắt đầu vung, giây vung xong] } cho đòn; "hand": tên xương gắn vũ khí.
  *  Trả về { ô: { clip, swing?, end?, dur } }, null khi không khai báo, false khi lỗi. */
 function checkClips(rep, id, file, m, root) {

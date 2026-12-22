@@ -34,7 +34,7 @@ Map mẫu: `content/maps/arena` (Đấu trường cổ, sân vuông có cột) v
 - Bất kỳ khối nào nằm từ mặt sàn lên tới ngang đầu (1,9 m) đều chặn người: tường, cột, đá, thùng…
 - Khối cao hơn mức đó không chặn: mái, cành cây, cờ treo cao.
 - Muốn khối thấp mà đi xuyên được (cỏ cao, bụi hoa), cho màu đó vào `"pass"`.
-- Lõi game hiện chỉ có mặt phẳng: chưa có bậc thang hay chỗ cao thấp, chưa nhảy được.
+- Lõi game hiện chỉ có mặt phẳng: chưa có bậc thang hay chỗ cao thấp. Nhảy chỉ nâng người lên rồi rơi về sàn, không đứng lên khối được.
 
 **Tường bao:** luôn dựng tường kín quanh vùng đánh nhau. Thiếu tường thì người chơi bị chặn bởi bức tường vô hình ở mép map, và bộ kiểm tra cảnh báo `MAP_OPEN`.
 

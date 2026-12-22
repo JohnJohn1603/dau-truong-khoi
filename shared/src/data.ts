@@ -71,17 +71,20 @@ export function mapById(id: unknown): MapData {
 }
 
 /* ---------------- skill nhân vật (thiết kế: docs/skills.md) ---------------- */
-export type SkillId = 'kick' | 'riposte' | 'lunge' | 'armor' | 'wall' | 'dash';
-export type PassiveId = 'steady' | 'sly' | 'swift' | 'sturdy' | 'enduring' | 'nimble';
-export const SKILL_IDS: SkillId[] = ['kick', 'riposte', 'lunge', 'armor', 'wall', 'dash'];
-export const PASSIVE_IDS: PassiveId[] = ['steady', 'sly', 'swift', 'sturdy', 'enduring', 'nimble'];
+export type SkillId = 'kick' | 'riposte' | 'lunge' | 'armor' | 'wall' | 'dash' | 'spin';
+export type PassiveId = 'steady' | 'sly' | 'swift' | 'sturdy' | 'enduring' | 'nimble' | 'zeal';
+export const SKILL_IDS: SkillId[] = ['kick', 'riposte', 'lunge', 'armor', 'wall', 'dash', 'spin'];
+export const PASSIVE_IDS: PassiveId[] = ['steady', 'sly', 'swift', 'sturdy', 'enduring', 'nimble', 'zeal'];
 /** Thanh khí thế (0–100): nạp khi đánh nhau hay, trả để dùng skill. Không tự hồi theo thời gian.
  *  stanceCounter = 0: Thế phản trúng không nạp lại khí thế (nạp lại thì nó mạnh quá, đo bằng npm run balance). */
+/** Nhảy: vận tốc lên (m/s), trọng lực (m/s²) → cao ~0,5 m, ~0,5 s trên không; thể lực; độ bám khi trên không;
+ *  clear: khoảng thời gian sau khi bật mà chân đã cao hơn ~0,2 m, nhảy qua được đòn chém ngang. */
+export const JUMP = { v: 4.2, g: 17, cost: 12, air: 2.5, clear: [.06, .42] as const };
 export const MOM = { max: 100, start: 30, keep: .5, parry: 25, stanceCounter: 0, hit: 15, taken: 5, kickBreak: 15 };
 /** Số liệu từng skill (giây, mét, độ). Mọi skill tấn công gồng ≥ 0,4 s để người ping cao vẫn kịp thấy. */
 export const SKILL = {
   /** Đạp khiên: phá thế đỡ (kể cả Thế phản, Tường khiên, Gồng sắt); người không đỡ chỉ bị đẩy lùi. */
-  kick: { name: 'Đạp khiên', desc: 'Đạp vỡ thế đỡ', cost: 50, wind: .4, act: .12, rec: .35, range: 1.8, arc: 70, stam: 30, stun: .6, push: 5 },
+  kick: { name: 'Đạp khiên', desc: 'Đạp vỡ thế đỡ', cost: 40, wind: .4, act: .12, rec: .35, range: 1.8, arc: 70, stam: 30, stun: .6, push: 5 },
   /** Thế phản: bị đánh trong thế thì không mất máu và tự phản một nhát nhanh; không ai đánh thì kẹt lúc thu thế. */
   riposte: { name: 'Thế phản', desc: 'Đỡ rồi tự phản đòn', cost: 50, enter: .15, hold: .4, rec: .45, dmgMul: .7, windMul: .5, recoil: .3 },
   /** Xông tới: gồng rồi lao thẳng 4 m, cuối đường là một nhát đâm. */
@@ -89,17 +92,20 @@ export const SKILL = {
   /** Gồng sắt: trong lúc gồng, đòn của mình không bị ngắt (vẫn mất máu đủ). */
   armor: { name: 'Gồng sắt', desc: 'Đòn không bị ngắt', cost: 100, dur: 1 },
   /** Tường khiên: đỡ mọi hướng, đòn bị đỡ bật kẻ tấn công ra (đủ lâu để phản), tốn ít thể lực hơn đỡ thường. Ra đòn được ngay từ thế. */
-  wall: { name: 'Tường khiên', desc: 'Đỡ mọi hướng, đẩy bật đòn', cost: 50, enter: .15, hold: 1.2, costMul: .85, recoil: .7 },
-  /** Lướt chém: lướt vòng sang bên, đòn kế tiếp ra nhanh hơn. Không né được đòn. */
-  dash: { name: 'Lướt chém', desc: 'Lướt sang bên, đòn sau nhanh hơn', cost: 100, wind: .25, dash: .25, speed: 10, quick: .8, quickMul: .55 },
+  wall: { name: 'Tường khiên', desc: 'Đỡ mọi hướng, đẩy bật đòn', cost: 50, enter: .15, hold: 1.2, costMul: .85, recoil: .65 },
+  /** Lướt chém: lướt vòng sang bên, trong lúc lướt né được mọi đòn; đòn kế tiếp ra nhanh hơn. */
+  dash: { name: 'Lướt chém', desc: 'Lướt né đòn, đòn sau nhanh hơn', cost: 75, wind: .25, dash: .25, speed: 10, quick: .8, quickMul: .55 },
+  /** Chém lốc: lấy đà rồi xoay một vòng, chém mọi người quanh mình (như chém ngang: đỡ, phản, nhảy qua được). */
+  spin: { name: 'Chém lốc', desc: 'Xoay một vòng, chém mọi phía', cost: 50, wind: .45, act: .35, rec: .5, range: 2.3, dmgMul: .8 },
 } as const;
 export const PASSIVE: Record<PassiveId, { name: string; desc: string }> = {
-  steady: { name: 'Vững tay', desc: 'Đỡ đòn tốn ít thể lực hơn 20%' },
+  steady: { name: 'Vững tay', desc: 'Đỡ đòn tốn ít thể lực hơn 25%' },
   sly: { name: 'Lắt léo', desc: 'Nhử tốn ít thể lực hơn 30%' },
   swift: { name: 'Nhanh chân', desc: 'Chạy nhanh hơn 8%' },
-  sturdy: { name: 'Dày mình', desc: 'Nhận ít sát thương hơn 6%, đi chậm hơn 5%' },
+  sturdy: { name: 'Dày mình', desc: 'Nhận ít sát thương hơn 5%, đi chậm hơn 5%' },
   enduring: { name: 'Sức bền', desc: 'Hồi thể lực nhanh hơn 20%' },
   nimble: { name: 'Nhẹ người', desc: 'Lách tốn ít thể lực hơn 30%' },
+  zeal: { name: 'Hăng máu', desc: 'Nạp khí thế nhanh hơn 25%' },
 };
 
 /** Phần của pha ra đòn mà lưỡi thường chạm người đứng giữa (dùng để bot dự đoán lúc chạm). */

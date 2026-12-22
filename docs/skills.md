@@ -24,7 +24,7 @@ Mọi skill phải qua đủ 4 điều sau:
 ## 2. Hệ thống chung
 
 ### 2.1 Phím
-- **V** dùng skill. Space để dành cho nhảy.
+- **V** dùng skill. **Space** nhảy: nhảy đúng lúc thì qua được đòn chém ngang (không qua đâm, đập).
 - Bấm khi chưa đủ khí thế: có tiếng "tách", thanh khí thế nháy đỏ, không làm gì thêm.
 
 ### 2.2 Thanh khí thế (0–100)
@@ -50,19 +50,19 @@ Mỗi skill là một trạng thái mới của nhân vật trong `shared/src/si
 
 ---
 
-## 3. Sáu nhân vật
+## 3. Bảy nhân vật
 
 Cả sáu là nhân vật KayKit (CC0) cùng một khung xương, dùng chung clip chuyển động của Hiệp Sĩ (`"motion": "kaykit-knight"`).
 
 ### Pháp Sư Xương (`kaykit-skeleton-mage`): phá thủ
-**Skill: Đạp khiên** (giá 50)
+**Skill: Đạp khiên** (giá 40)
 - Gồng 400 ms, rồi đạp ra trước mặt: tầm 1,8 m, cung 70°.
 - Trúng người **đang đỡ** (hoặc đang trong Thế phản / Tường khiên / Gồng sắt): phá thế, họ mất 30 thể lực và khựng 0,5 s.
 - Trúng người **không đỡ**: chỉ đẩy lùi 1 m, không gây sát thương.
 - Đạp **không phải đòn đánh**, nên không kích hoạt Thế phản và không đỡ được.
 - **Thua:** bị chém trúng trong lúc gồng sẽ mất đòn đạp. Đạp trượt thì kẹt 0,35 s.
 
-**Nội tại: Vững tay.** Đỡ đòn tốn ít thể lực hơn 20%.
+**Nội tại: Vững tay.** Đỡ đòn tốn ít thể lực hơn 25%.
 
 ### Pháp Sư (`kaykit-mage`): phản đòn
 **Skill: Thế phản** (giá 50)
@@ -88,25 +88,36 @@ Cả sáu là nhân vật KayKit (CC0) cùng một khung xương, dùng chung cl
 - Trong lúc gồng, đòn của mình **không bị ngắt** khi trúng đòn, nhưng **vẫn mất máu đủ**.
 - **Thua:** Đạp khiên phá được, bị đánh liên tiếp vẫn chết, hoặc đối thủ lùi ra khỏi tầm cho hết 1,2 s.
 
-**Nội tại: Dày mình.** +10% máu, đi chậm hơn 5%.
+**Nội tại: Dày mình.** Nhận ít sát thương hơn 5%, đi chậm hơn 5%.
 
 ### Hiệp Sĩ (`kaykit-knight`): thủ toàn hướng
 **Skill: Tường khiên** (giá 50)
-- Vào thế 150 ms, giữ thế 1 s: đỡ được **mọi hướng**, kể cả sau lưng.
-- Mỗi đòn đỡ trong thế tốn gấp đôi thể lực. Không chạy được, chỉ đi chậm.
+- Vào thế 150 ms, giữ thế 1,2 s: đỡ được **mọi hướng**, kể cả sau lưng; đòn bị đỡ bật kẻ tấn công ra 0,65 s.
+- Mỗi đòn đỡ trong thế tốn ít thể lực hơn đỡ thường (85%). Không chạy được, chỉ đi chậm.
 - Hết thể lực trong thế thì bị phá thế như đỡ thường.
 - **Thua:** Đạp khiên, nhử cho cạn thể lực, hoặc chờ hết 1 s.
 
-**Nội tại: Sức bền.** Thể lực tối đa +15 (100 → 115).
+**Nội tại: Sức bền.** Hồi thể lực nhanh hơn 20%.
 
 ### Đạo Tặc (`kaykit-rogue`): cơ động
-**Skill: Lướt chém** (giá 100)
+**Skill: Lướt chém** (giá 75)
 - Gồng 250 ms, rồi lướt vòng cung 2,5 m theo hướng A/D đang bấm (mặc định sang phải), vẫn quay mặt vào đối thủ gần nhất.
-- Trong 0,6 s sau khi lướt, đòn chém tiếp theo ra nhanh hơn 30%.
-- Lướt **không** né được đòn: bị chém trúng trong lúc lướt thì vẫn trúng.
-- **Thua:** đối thủ xoay theo rồi đỡ, hoặc chém đón đường lướt.
+- Trong 0,8 s sau khi lướt, đòn chém tiếp theo ra nhanh hơn 45%.
+- Trong 0,25 s đang lướt, **né được mọi đòn** (lúc gồng 0,25 s trước đó thì chưa).
+- **Thua:** đối thủ chờ lướt xong rồi mới ra đòn, hoặc đánh trúng lúc đang gồng.
 
 **Nội tại: Nhẹ người.** Lách (nhấn đúp A/D) tốn ít thể lực hơn 30%.
+
+### Hồn Xương (`kaykit-skeleton-whirl`): đánh vòng
+Dùng chung model với Pháp Sư Xương, bỏ mũ.
+
+**Skill: Chém lốc** (giá 50)
+- Lấy đà 450 ms (vòng tròn bán kính 2,3 m đầy dần dưới chân), rồi xoay một vòng trong 0,35 s, chém **mọi người** trong vòng, mỗi người một lần; thu thế 0,5 s.
+- Sát thương bằng 80% đòn chém của vũ khí. Tính như một nhát chém ngang: đỡ, đỡ chuẩn, phản đòn, nhảy qua đều được; đỡ phải quay mặt về phía người xoay.
+- Trúng lúc đang lấy đà thì bị ngắt như các skill khác.
+- **Thua:** đỡ hoặc nhảy đúng lúc, lùi ra khỏi vòng, hoặc đánh trúng lúc lấy đà.
+
+**Nội tại: Hăng máu.** Nạp khí thế nhanh hơn 25%.
 
 ---
 
@@ -192,6 +203,8 @@ Những chỗ đã đổi so với mục 2–3 sau khi cho bot Khó đấu nhau:
 | Sức bền | thể lực tối đa +15 | hồi thể lực nhanh hơn 20% | không phải đổi thanh thể lực |
 
 Kết quả đo gần nhất (50 trận mỗi cặp, cùng kiếm): Hiệp Sĩ Xám 47%, Kiếm Sư Đỏ 49%, Lính Gác Rơm 62%, Lính Khối 57%, Vệ Binh 42%, Hiệp Sĩ KayKit 46%, trước hai lần giảm cuối cho Xông tới và Gồng sắt. Bot chơi khác người: số này chỉ để bắt chỗ lệch lớn, cảm giác thật phải chơi thử.
+
+Lần đo mới nhất (100 trận mỗi cặp, bot Khó, sau khi thêm nhảy, Lướt chém né đòn và Hồn Xương): nhân vật 46–55% (Hiệp Sĩ 47, Chiến Binh Man 55, Đạo Tặc 46, Sát Thủ 54, Pháp Sư 51, Pháp Sư Xương 47, Hồn Xương 52); vũ khí 46–55%.
 
 **Chưa làm:** Lướt chém chưa tự xoay mặt người chơi về phía đối thủ (người chơi tự xoay chuột); đối thủ thấy thanh khí thế của nhau (câu hỏi mục 8 đang chọn "có").
 

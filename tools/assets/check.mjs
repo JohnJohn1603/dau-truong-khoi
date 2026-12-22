@@ -11,8 +11,8 @@ export const LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'OWN']; // OWN: tài sản do c
 export const WEAPON_CLASSES = ['sword', 'axe'];          // nhóm tư thế cầm / hình voxel dựng sẵn ở client
 export const BUILTIN_WEAPONS = ['sword', 'axe', 'spear', 'shield', 'dual', 'dagger']; // hình vũ khí voxel có sẵn trong client/src/rig/weapon.js
 // skill / nội tại nhân vật: khớp SKILL_IDS / PASSIVE_IDS trong shared/src/data.ts
-export const SKILL_IDS = ['kick', 'riposte', 'lunge', 'armor', 'wall', 'dash'];
-export const PASSIVE_IDS = ['steady', 'sly', 'swift', 'sturdy', 'enduring', 'nimble'];
+export const SKILL_IDS = ['kick', 'riposte', 'lunge', 'armor', 'wall', 'dash', 'spin'];
+export const PASSIVE_IDS = ['steady', 'sly', 'swift', 'sturdy', 'enduring', 'nimble', 'zeal'];
 export const BUILTIN_SKINS = ['grey', 'red', 'straw'];   // bộ giáp của hiệp sĩ voxel dựng sẵn (client/src/rig/builtin-knight.js)
 const ATK_SLOTS = ['slash', 'stab', 'over'];
 const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
