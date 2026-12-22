@@ -1,8 +1,8 @@
 // TỰ SINH bởi `npm run assets` từ content/ (số liệu vũ khí, danh sách nhân vật). KHÔNG sửa tay: sửa content/ rồi chạy lại lệnh.
-import type { MapData, PassiveId, SkillId, Weapon } from './data.ts';
+import type { MapData, PassiveId, SkillId, StyleId, Weapon } from './data.ts';
 
 /** Phiên bản nội dung gameplay (băm số liệu). Trang game và máy chủ phải trùng giá trị này. */
-export const CONTENT_VERSION = '88a5490a21ae';
+export const CONTENT_VERSION = '1aaf08703358';
 
 /** Vũ khí theo thứ tự hiển thị. */
 export const WEAPON_DATA: Weapon[] = [
@@ -281,55 +281,62 @@ export const WEAPON_DATA: Weapon[] = [
 ];
 
 /** Nhân vật theo thứ tự hiển thị: id, tên, skill chủ động và nội tại (hình nằm ở client). */
-export const CHARACTER_DATA: { id: string; name: string; order: number; skill: SkillId | null; passive: PassiveId | null }[] = [
+export const CHARACTER_DATA: { id: string; name: string; order: number; skill: SkillId | null; passive: PassiveId | null; style: StyleId }[] = [
   {
     id: "kaykit-knight",
     name: "Hiệp Sĩ",
     order: 10,
     skill: "wall",
-    passive: "enduring"
+    passive: "enduring",
+    style: "default"
   },
   {
     id: "kaykit-barbarian",
     name: "Chiến Binh Man",
     order: 20,
     skill: "armor",
-    passive: "sturdy"
+    passive: "sturdy",
+    style: "heavy"
   },
   {
     id: "kaykit-rogue",
     name: "Đạo Tặc",
     order: 30,
     skill: "dash",
-    passive: "nimble"
+    passive: "nimble",
+    style: "swift"
   },
   {
     id: "kaykit-rogue-hooded",
     name: "Sát Thủ",
     order: 40,
     skill: "lunge",
-    passive: "swift"
+    passive: "swift",
+    style: "swift"
   },
   {
     id: "kaykit-mage",
     name: "Pháp Sư",
     order: 50,
     skill: "riposte",
-    passive: "sly"
+    passive: "sly",
+    style: "caster"
   },
   {
     id: "kaykit-skeleton-mage",
     name: "Pháp Sư Xương",
     order: 60,
     skill: "kick",
-    passive: "steady"
+    passive: "steady",
+    style: "caster"
   },
   {
     id: "kaykit-skeleton-whirl",
     name: "Hồn Xương",
     order: 70,
     skill: "spin",
-    passive: "zeal"
+    passive: "zeal",
+    style: "default"
   }
 ];
 

@@ -13,6 +13,7 @@
   "fpArm": { "sleeve": "cloth:#3f7a3a", "cuff": "leather:#6b4a2e", "glove": "leather:#4a3020" },
   "hide": ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Knife", "Throwable"],
   "motion": "kaykit-knight",
+  "style": "swift",
   "skill": "dash",
   "passive": "nimble",
   "source": {

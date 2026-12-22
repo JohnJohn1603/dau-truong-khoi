@@ -12,6 +12,7 @@
   "eye": [0, 1.8565, 0.6987],
   "fpArm": { "sleeve": "cloth:#8e2f2f", "cuff": "plate:#c9a046", "glove": "bone:#e6dfc8" },
   "motion": "kaykit-knight",
+  "style": "caster",
   "skill": "kick",
   "passive": "steady",
   "source": {

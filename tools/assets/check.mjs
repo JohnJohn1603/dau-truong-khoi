@@ -12,6 +12,7 @@ export const WEAPON_CLASSES = ['sword', 'axe'];          // nhóm tư thế cầ
 export const BUILTIN_WEAPONS = ['sword', 'axe', 'spear', 'shield', 'dual', 'dagger']; // hình vũ khí voxel có sẵn trong client/src/rig/weapon.js
 // skill / nội tại nhân vật: khớp SKILL_IDS / PASSIVE_IDS trong shared/src/data.ts
 export const SKILL_IDS = ['kick', 'riposte', 'lunge', 'armor', 'wall', 'dash', 'spin'];
+export const STYLE_IDS = ['default', 'heavy', 'swift', 'caster'];
 export const PASSIVE_IDS = ['steady', 'sly', 'swift', 'sturdy', 'enduring', 'nimble', 'zeal'];
 export const BUILTIN_SKINS = ['grey', 'red', 'straw'];   // bộ giáp của hiệp sĩ voxel dựng sẵn (client/src/rig/builtin-knight.js)
 const ATK_SLOTS = ['slash', 'stab', 'over'];
@@ -149,12 +150,13 @@ async function checkWeaponGlb(rep, id, dir, m) {
 }
 
 function checkCharacterManifest(rep, id, file, m) {
-  unknownKeys(rep, id, file, m, ['id', 'kind', 'version', 'name', 'order', 'builtin', 'skin', 'file', 'rig', 'preset', 'hide', 'scale', 'facing', 'parts', 'eye', 'tint', 'skill', 'passive', 'clips', 'motion', 'height', 'fpArm', 'artifact', 'source'], 'manifest');
+  unknownKeys(rep, id, file, m, ['id', 'kind', 'version', 'name', 'order', 'builtin', 'skin', 'file', 'rig', 'preset', 'hide', 'scale', 'facing', 'parts', 'eye', 'tint', 'skill', 'passive', 'style', 'clips', 'motion', 'height', 'fpArm', 'artifact', 'source'], 'manifest');
   if (m.id !== id) rep.error('REF', id, file, `manifest.id = "${m.id}" khác tên thư mục "${id}"`, 'đặt id trùng tên thư mục');
   if (m.kind !== 'character') rep.error('FORMAT', id, file, `kind phải là "character", đang là ${JSON.stringify(m.kind)}`);
   if (!Number.isInteger(m.version) || m.version < 1) rep.error('FORMAT', id, file, 'version phải là số nguyên ≥ 1', 'tăng version mỗi khi đổi nội dung');
   if (typeof m.name !== 'string' || !m.name.trim()) rep.error('FORMAT', id, file, 'thiếu name (tên hiện trên nút chọn)');
   if (!(typeof m.order === 'number' && Number.isFinite(m.order))) rep.error('FORMAT', id, file, 'thiếu order (thứ tự hiển thị)');
+  if (m.style !== undefined && !STYLE_IDS.includes(m.style)) rep.error('FORMAT', id, file, `style "${m.style}" không có`, `chọn một trong: ${STYLE_IDS.join(', ')}`);
   if (m.skill !== undefined && !SKILL_IDS.includes(m.skill)) rep.error('FORMAT', id, file, `skill "${m.skill}" không có`, `chọn một trong: ${SKILL_IDS.join(', ')}`);
   if (m.passive !== undefined && !PASSIVE_IDS.includes(m.passive)) rep.error('FORMAT', id, file, `passive "${m.passive}" không có`, `chọn một trong: ${PASSIVE_IDS.join(', ')}`);
   if (m.builtin && m.file) rep.error('FORMAT', id, file, 'chỉ khai báo một trong "builtin" hoặc "file"');

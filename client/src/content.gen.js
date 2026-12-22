@@ -372,13 +372,55 @@ export const CHARACTER_VISUALS = {
         "swing": 0.42,
         "end": 0.6,
         "dur": 1.267
+      },
+      "heavy_slash": {
+        "clip": "1H_Melee_Attack_Slice_Diagonal",
+        "swing": 0.33,
+        "end": 0.45,
+        "dur": 1
+      },
+      "heavy_stab": {
+        "clip": "2H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "heavy_over": {
+        "clip": "2H_Melee_Attack_Chop",
+        "swing": 0.68,
+        "end": 0.87,
+        "dur": 1.633
+      },
+      "swift_slash": {
+        "clip": "1H_Melee_Attack_Slice_Horizontal",
+        "swing": 0.2,
+        "end": 0.3,
+        "dur": 1.067
+      },
+      "swift_stab": {
+        "clip": "1H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "swift_over": {
+        "clip": "1H_Melee_Attack_Chop",
+        "swing": 0.5,
+        "end": 0.65,
+        "dur": 1.067
+      },
+      "caster_slash": {
+        "clip": "Dualwield_Melee_Attack_Slice",
+        "swing": 0.55,
+        "end": 0.83,
+        "dur": 1.167
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-75d11cf8.glb"
+    "clipUrl": "assets/characters/kaykit-knight-023818a9.glb"
   },
   "kaykit-knight": {
-    "url": "assets/characters/kaykit-knight-75d11cf8.glb",
+    "url": "assets/characters/kaykit-knight-023818a9.glb",
     "rig": "skinned",
     "build": "chibi",
     "matrix": [
@@ -656,6 +698,48 @@ export const CHARACTER_VISUALS = {
         "swing": 0.42,
         "end": 0.6,
         "dur": 1.267
+      },
+      "heavy_slash": {
+        "clip": "1H_Melee_Attack_Slice_Diagonal",
+        "swing": 0.33,
+        "end": 0.45,
+        "dur": 1
+      },
+      "heavy_stab": {
+        "clip": "2H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "heavy_over": {
+        "clip": "2H_Melee_Attack_Chop",
+        "swing": 0.68,
+        "end": 0.87,
+        "dur": 1.633
+      },
+      "swift_slash": {
+        "clip": "1H_Melee_Attack_Slice_Horizontal",
+        "swing": 0.2,
+        "end": 0.3,
+        "dur": 1.067
+      },
+      "swift_stab": {
+        "clip": "1H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "swift_over": {
+        "clip": "1H_Melee_Attack_Chop",
+        "swing": 0.5,
+        "end": 0.65,
+        "dur": 1.067
+      },
+      "caster_slash": {
+        "clip": "Dualwield_Melee_Attack_Slice",
+        "swing": 0.55,
+        "end": 0.83,
+        "dur": 1.167
       }
     },
     "hand": "handslot.r"
@@ -939,10 +1023,52 @@ export const CHARACTER_VISUALS = {
         "swing": 0.42,
         "end": 0.6,
         "dur": 1.267
+      },
+      "heavy_slash": {
+        "clip": "1H_Melee_Attack_Slice_Diagonal",
+        "swing": 0.33,
+        "end": 0.45,
+        "dur": 1
+      },
+      "heavy_stab": {
+        "clip": "2H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "heavy_over": {
+        "clip": "2H_Melee_Attack_Chop",
+        "swing": 0.68,
+        "end": 0.87,
+        "dur": 1.633
+      },
+      "swift_slash": {
+        "clip": "1H_Melee_Attack_Slice_Horizontal",
+        "swing": 0.2,
+        "end": 0.3,
+        "dur": 1.067
+      },
+      "swift_stab": {
+        "clip": "1H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "swift_over": {
+        "clip": "1H_Melee_Attack_Chop",
+        "swing": 0.5,
+        "end": 0.65,
+        "dur": 1.067
+      },
+      "caster_slash": {
+        "clip": "Dualwield_Melee_Attack_Slice",
+        "swing": 0.55,
+        "end": 0.83,
+        "dur": 1.167
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-75d11cf8.glb"
+    "clipUrl": "assets/characters/kaykit-knight-023818a9.glb"
   },
   "kaykit-rogue": {
     "url": "assets/characters/kaykit-rogue-bef528ce.glb",
@@ -1223,10 +1349,52 @@ export const CHARACTER_VISUALS = {
         "swing": 0.42,
         "end": 0.6,
         "dur": 1.267
+      },
+      "heavy_slash": {
+        "clip": "1H_Melee_Attack_Slice_Diagonal",
+        "swing": 0.33,
+        "end": 0.45,
+        "dur": 1
+      },
+      "heavy_stab": {
+        "clip": "2H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "heavy_over": {
+        "clip": "2H_Melee_Attack_Chop",
+        "swing": 0.68,
+        "end": 0.87,
+        "dur": 1.633
+      },
+      "swift_slash": {
+        "clip": "1H_Melee_Attack_Slice_Horizontal",
+        "swing": 0.2,
+        "end": 0.3,
+        "dur": 1.067
+      },
+      "swift_stab": {
+        "clip": "1H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "swift_over": {
+        "clip": "1H_Melee_Attack_Chop",
+        "swing": 0.5,
+        "end": 0.65,
+        "dur": 1.067
+      },
+      "caster_slash": {
+        "clip": "Dualwield_Melee_Attack_Slice",
+        "swing": 0.55,
+        "end": 0.83,
+        "dur": 1.167
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-75d11cf8.glb"
+    "clipUrl": "assets/characters/kaykit-knight-023818a9.glb"
   },
   "kaykit-rogue-hooded": {
     "url": "assets/characters/kaykit-rogue-hooded-4a82d548.glb",
@@ -1507,10 +1675,52 @@ export const CHARACTER_VISUALS = {
         "swing": 0.42,
         "end": 0.6,
         "dur": 1.267
+      },
+      "heavy_slash": {
+        "clip": "1H_Melee_Attack_Slice_Diagonal",
+        "swing": 0.33,
+        "end": 0.45,
+        "dur": 1
+      },
+      "heavy_stab": {
+        "clip": "2H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "heavy_over": {
+        "clip": "2H_Melee_Attack_Chop",
+        "swing": 0.68,
+        "end": 0.87,
+        "dur": 1.633
+      },
+      "swift_slash": {
+        "clip": "1H_Melee_Attack_Slice_Horizontal",
+        "swing": 0.2,
+        "end": 0.3,
+        "dur": 1.067
+      },
+      "swift_stab": {
+        "clip": "1H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "swift_over": {
+        "clip": "1H_Melee_Attack_Chop",
+        "swing": 0.5,
+        "end": 0.65,
+        "dur": 1.067
+      },
+      "caster_slash": {
+        "clip": "Dualwield_Melee_Attack_Slice",
+        "swing": 0.55,
+        "end": 0.83,
+        "dur": 1.167
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-75d11cf8.glb"
+    "clipUrl": "assets/characters/kaykit-knight-023818a9.glb"
   },
   "kaykit-skeleton-mage": {
     "url": "assets/characters/kaykit-skeleton-mage-b1d3b95a.glb",
@@ -1791,10 +2001,52 @@ export const CHARACTER_VISUALS = {
         "swing": 0.42,
         "end": 0.6,
         "dur": 1.267
+      },
+      "heavy_slash": {
+        "clip": "1H_Melee_Attack_Slice_Diagonal",
+        "swing": 0.33,
+        "end": 0.45,
+        "dur": 1
+      },
+      "heavy_stab": {
+        "clip": "2H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "heavy_over": {
+        "clip": "2H_Melee_Attack_Chop",
+        "swing": 0.68,
+        "end": 0.87,
+        "dur": 1.633
+      },
+      "swift_slash": {
+        "clip": "1H_Melee_Attack_Slice_Horizontal",
+        "swing": 0.2,
+        "end": 0.3,
+        "dur": 1.067
+      },
+      "swift_stab": {
+        "clip": "1H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "swift_over": {
+        "clip": "1H_Melee_Attack_Chop",
+        "swing": 0.5,
+        "end": 0.65,
+        "dur": 1.067
+      },
+      "caster_slash": {
+        "clip": "Dualwield_Melee_Attack_Slice",
+        "swing": 0.55,
+        "end": 0.83,
+        "dur": 1.167
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-75d11cf8.glb"
+    "clipUrl": "assets/characters/kaykit-knight-023818a9.glb"
   },
   "kaykit-skeleton-whirl": {
     "url": "assets/characters/kaykit-skeleton-whirl-3b237fe8.glb",
@@ -2075,10 +2327,52 @@ export const CHARACTER_VISUALS = {
         "swing": 0.42,
         "end": 0.6,
         "dur": 1.267
+      },
+      "heavy_slash": {
+        "clip": "1H_Melee_Attack_Slice_Diagonal",
+        "swing": 0.33,
+        "end": 0.45,
+        "dur": 1
+      },
+      "heavy_stab": {
+        "clip": "2H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "heavy_over": {
+        "clip": "2H_Melee_Attack_Chop",
+        "swing": 0.68,
+        "end": 0.87,
+        "dur": 1.633
+      },
+      "swift_slash": {
+        "clip": "1H_Melee_Attack_Slice_Horizontal",
+        "swing": 0.2,
+        "end": 0.3,
+        "dur": 1.067
+      },
+      "swift_stab": {
+        "clip": "1H_Melee_Attack_Stab",
+        "swing": 0.35,
+        "end": 0.43,
+        "dur": 1.6
+      },
+      "swift_over": {
+        "clip": "1H_Melee_Attack_Chop",
+        "swing": 0.5,
+        "end": 0.65,
+        "dur": 1.067
+      },
+      "caster_slash": {
+        "clip": "Dualwield_Melee_Attack_Slice",
+        "swing": 0.55,
+        "end": 0.83,
+        "dur": 1.167
       }
     },
     "hand": "handslot.r",
-    "clipUrl": "assets/characters/kaykit-knight-75d11cf8.glb"
+    "clipUrl": "assets/characters/kaykit-knight-023818a9.glb"
   }
 };
 

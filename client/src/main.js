@@ -29,7 +29,7 @@ export function viewOf(b){
   let i=0;while(i<b.hist.length-1&&b.hist[i+1].at<=tgt)i++;
   const s=b.hist[i],n=b.hist[i+1];
   const g=b.ghost||(b.ghost={pos:{x:0,y:0,z:0},vel:{x:0,y:0,z:0},pose:null,weapon:b.weapon,isBot:true});
-  for(const k of GHOST_KEYS)g[k]=s[k];g.pos.x=s.x;g.pos.z=s.z;g.pos.y=s.y||0;g.vel.x=s.vx;g.vel.z=s.vz;g.weapon=b.weapon;
+  for(const k of GHOST_KEYS)g[k]=s[k];g.pos.x=s.x;g.pos.z=s.z;g.pos.y=s.y||0;g.vel.x=s.vx;g.vel.z=s.vz;g.weapon=b.weapon;g.character=b.character;
   // between two snapshots: blend position and facing, and let the state timer run on
   if(n&&tgt>s.at){const k=clamp((tgt-s.at)/(n.at-s.at),0,1);g.pos.x=lerp(s.x,n.x,k);g.pos.z=lerp(s.z,n.z,k);g.yaw=s.yaw+angWrap(n.yaw-s.yaw)*k;if(n.state===s.state)g.t=s.t+(tgt-s.at);}
   // past the newest snapshot (a packet is late): carry on along its velocity for up to 100 ms instead of freezing, then wait

@@ -121,6 +121,16 @@ Model Skeleton Warrior của bộ KayKit Skeletons (CC0).
 
 ---
 
+### Lối đánh (mục `style` trong manifest nhân vật)
+Mỗi nhân vật có một lối đánh: đổi clip vung và nhịp mọi đòn vũ khí.
+
+| Lối | Nhân vật | Clip | Nhịp |
+|---|---|---|---|
+| Cân bằng | Hiệp Sĩ, Hồn Xương | theo cách cầm vũ khí | như vũ khí |
+| Nặng | Chiến Binh Man | chém chéo từ vai, bổ hai tay | lấy đà chậm hơn 7%, sát thương +3% |
+| Nhanh | Đạo Tặc, Sát Thủ | đòn một tay gọn | lấy đà nhanh hơn 7%, sát thương −3% |
+| Phép | Pháp Sư, Pháp Sư Xương | chém quét hai tay giơ cao | như vũ khí |
+
 ## 4. Ai khắc ai
 
 | Skill | Mạnh khi | Thua trước |

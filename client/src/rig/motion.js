@@ -5,7 +5,7 @@
 //  - đứng / đi / chạy / đi lùi / chạy ngang lặp theo vận tốc; đỡ lặp; bị đánh, lách, ngã chạy theo f.t / f.deadT.
 // Vũ khí gắn vào xương tay (clips.hand), vật tay trái vào xương tay trái tương ứng. Góc nhìn thứ nhất vẫn tự tính (models.js).
 import * as THREE from 'three';
-import { SKILL } from '@dtk/shared';
+import { SKILL, characterById } from '@dtk/shared';
 import { holdOf } from './holds.js';
 
 const HOLD_SET = { two: 'two', shield: 'one', dagger: 'one', dual: 'dual' };
@@ -84,7 +84,8 @@ function pick(k, f) {
   // đòn: ba đoạn của lõi → ba đoạn của clip
   const attack = (slot, phase, q) => { const c = C[slot]; if (!c) return null;
     return { c, t: phase === 0 ? q * c.swing : phase === 1 ? c.swing + q * (c.end - c.swing) : c.end + q * (c.dur - c.end) }; };
-  const atk = f.atkType ? `${set}_${f.atkType}` : null;
+  const sty = characterById(f.character).style, own = sty && C[`${sty}_${f.atkType}`] ? `${sty}_${f.atkType}` : null; // lối đánh riêng của nhân vật (nếu có clip)
+  const atk = f.atkType ? own || `${set}_${f.atkType}` : null;
   switch (f.state) {
     case 'windup': return attack(atk, 0, p);
     case 'release': return attack(atk, 1, p);

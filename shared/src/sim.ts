@@ -2,7 +2,7 @@
 // và luồng hiệp. Chạy theo bước cố định, không biết gì về hiển thị: mọi thứ cần vẽ hay phát âm thanh
 // được báo ra ngoài bằng sự kiện (sim.events). Client và máy chủ chạy cùng đoạn code này.
 import {
-  AtkType, Attack, BOT_CFG, JUMP, characterById, COUNTDOWN_S, MOM, PassiveId, SKILL, SkillId, DEFAULT_CHARACTER, DEFAULT_MAP, DEFAULT_TUNING, MapData, mapById, DEFAULT_WEAPON, Diff, DODGE_T, ROUND_END_S, Tuning, TURN_CAP, Weapon, weaponById, WINS_TO_WIN,
+  AtkType, Attack, BOT_CFG, JUMP, STYLE, characterById, COUNTDOWN_S, MOM, PassiveId, SKILL, SkillId, DEFAULT_CHARACTER, DEFAULT_MAP, DEFAULT_TUNING, MapData, mapById, DEFAULT_WEAPON, Diff, DODGE_T, ROUND_END_S, Tuning, TURN_CAP, Weapon, weaponById, WINS_TO_WIN,
 } from './data.ts';
 import { collideArena, spawnPoints } from './arena.ts';
 import { Brain, makeBrain } from './ai.ts';
@@ -301,6 +301,11 @@ export class Sim {
   spend(f: Fighter, a: number) { f.st = Math.max(0, f.st - a); f.lastSpend = this.now; }
 
   /** `back`: số giây lùi thời điểm bấm (bù độ trễ), chỉ ảnh hưởng việc xét phản đòn khớp loại. */
+  /** Đòn loại type của f: số liệu vũ khí nhân với nhịp của lối đánh nhân vật (nặng: chậm mà mạnh, nhanh: nhanh mà nhẹ). */
+  atkOf(f: Fighter, type: AtkType): Attack {
+    const a = f.weapon[type], s = STYLE[characterById(f.character).style] ?? STYLE.default;
+    return s.wind === 1 && s.dmg === 1 ? a : { ...a, wind: a.wind * s.wind, dmg: a.dmg * s.dmg };
+  }
   startAttack(f: Fighter, type: AtkType, back = 0): boolean {
     if (this.phase !== 'fight' || f.state === 'dead') return false;
     if (f.state === 'windup') { if (type !== f.atkType && !f.morphed && f.hand === 0) return this.morph(f, type, back); return false; }
@@ -311,7 +316,7 @@ export class Sim {
       if (['recovery', 'recoil', 'feint', 'release', 'stun', 'dodge', ...SKILL_STATES].includes(f.state)) f.buffer = { type, t: this.now };
       return false;
     }
-    const a = f.weapon[type];
+    const a = this.atkOf(f, type);
     if (f.st < 1) { this.emit({ k: 'noStamina', f: f.id }); return false; }
     if (f.state === 'parry') f.lastParryRelease = this.now;
     const rip = this.now < f.riposteUntil; f.riposteUntil = 0;
@@ -325,7 +330,7 @@ export class Sim {
   }
   /** Song đao: nhát thứ hai bằng lưỡi tay trái, bấm trong lúc nhát đầu đang hồi. Vào đòn nhanh gấp đôi, không đổi đòn được. */
   combo(f: Fighter, type: AtkType, back = 0): boolean {
-    const a = f.weapon[type];
+    const a = this.atkOf(f, type);
     if (f.st < 1) { this.emit({ k: 'noStamina', f: f.id }); return false; }
     this.spend(f, a.cost); f.buffer = null;
     Object.assign(f, { atkType: type, atk: a, riposte: false, hitDone: false, hitSet: [], atkStart: this.now - back, morphed: false, hand: 1, comboUntil: 0 });
@@ -337,7 +342,7 @@ export class Sim {
   /** Đổi đòn giữa chừng: tốn 6 thể lực, chậm thêm ~0,1 giây, mỗi đòn đổi một lần. */
   morph(f: Fighter, type: AtkType, back = 0): boolean {
     if (f.state !== 'windup' || f.morphed || f.t > f.dur - .06 || f.st < 1) return false;
-    const a = f.weapon[type]; this.spend(f, 6);
+    const a = this.atkOf(f, type); this.spend(f, 6);
     const rem = Math.max(.22, a.wind / this.tune.atkSpeed * f.windMul - f.t) + .1;
     Object.assign(f, { atkType: type, atk: a, morphed: true, riposte: false, hitDone: false, hitSet: [], atkStart: this.now - back });
     this.setState(f, 'windup', rem);
@@ -577,7 +582,7 @@ export class Sim {
     // Thế phản đã vào thế: không mất máu, kẻ tấn công bị bật, người giữ thế tự phản một nhát nhanh cùng loại
     if (def.state === 'stance' && def.t >= SKILL.riposte.enter && front) {
       this.setState(att, 'recoil', SKILL.riposte.recoil); att.buffer = null; // bật ngắn: kẻ tấn công vẫn kịp đỡ nhát phản
-      const R = SKILL.riposte, wa = def.weapon[type];
+      const R = SKILL.riposte, wa = this.atkOf(def, type);
       this.gainMom(def, MOM.stanceCounter);
       Object.assign(def, { atkType: type, atk: { ...wa, dmg: wa.dmg * R.dmgMul }, riposte: true, morphed: false, hitDone: false, hitSet: [], atkStart: now });
       this.setState(def, 'windup', wa.wind / T.atkSpeed * R.windMul);

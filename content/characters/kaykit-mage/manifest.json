@@ -13,6 +13,7 @@
   "fpArm": { "sleeve": "cloth:#4f4a8f", "cuff": "plate:#c9a046", "glove": "skin:#e3b48c" },
   "hide": ["Spellbook", "Spellbook_open", "1H_Wand", "2H_Staff"],
   "motion": "kaykit-knight",
+  "style": "caster",
   "skill": "riposte",
   "passive": "sly",
   "source": {

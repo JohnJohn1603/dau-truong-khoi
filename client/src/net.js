@@ -291,7 +291,7 @@ function reconcile(f, s, force) {
   const settled = net.ack >= net.seq;
   if (force || settled && (f.state !== s.state || f.atkType !== s.atkType)) Object.assign(f, { state: s.state, t: s.t, dur: s.dur, atkType: s.atkType, riposte: s.riposte, morphed: s.morphed });
   if (s.state === 'dead' || s.state === 'stun' || s.state === 'recoil') Object.assign(f, { state: s.state, t: s.t, dur: s.dur, deadT: s.deadT, killType: s.killType });
-  if (f.atkType && f.weapon[f.atkType]) f.atk = f.weapon[f.atkType];
+  if (f.atkType && f.weapon[f.atkType]) f.atk = sim.atkOf(f, f.atkType);
   // the server's position is half a round-trip old; push it forward by its velocity before comparing
   const px = s.x + s.vx * net.rtt / 2, pz = s.z + s.vz * net.rtt / 2, err = Math.hypot(px - f.pos.x, pz - f.pos.z);
   if (force || err > 1.2) { f.pos.x = s.x; f.pos.z = s.z; f.vel.x = s.vx; f.vel.z = s.vz; net.corrX = net.corrZ = 0; if (force) { f.yaw = s.yaw; G.camYaw = s.yaw; } }

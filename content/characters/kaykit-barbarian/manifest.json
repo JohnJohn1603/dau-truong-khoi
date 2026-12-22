@@ -13,6 +13,7 @@
   "fpArm": { "sleeve": "skin:#d9a27c", "cuff": "leather:#6b4a2e", "glove": "leather:#4e3422" },
   "hide": ["1H_Axe_Offhand", "Barbarian_Round_Shield", "1H_Axe", "2H_Axe", "Mug"],
   "motion": "kaykit-knight",
+  "style": "heavy",
   "skill": "armor",
   "passive": "sturdy",
   "source": {

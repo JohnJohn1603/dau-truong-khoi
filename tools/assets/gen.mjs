@@ -17,12 +17,12 @@ export function toWeapon(stats) {
 export function buildShared(weapons, characters = [], maps = []) {
   const list = weapons.map(w => toWeapon(w.stats)).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
   // phiên bản nội dung: đổi bất kỳ số liệu gameplay nào thì đổi; trang game và máy chủ phải cùng giá trị này (giai đoạn 8)
-  const chars = characters.map(c => ({ id: c.id, name: c.manifest.name, order: c.manifest.order, skill: c.manifest.skill ?? null, passive: c.manifest.passive ?? null })).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+  const chars = characters.map(c => ({ id: c.id, name: c.manifest.name, order: c.manifest.order, skill: c.manifest.skill ?? null, passive: c.manifest.passive ?? null, style: c.manifest.style ?? 'default' })).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
   const mapList = maps.map(m => ({ id: m.id, name: m.manifest.name, order: m.manifest.order, ...m.data })).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
   const version = createHash('sha256').update(JSON.stringify({ weapons: list, characters: chars, ...(mapList.length ? { maps: mapList } : {}) })).digest('hex').slice(0, 12);
   const body = JSON.stringify(list, null, 2).replace(/"([a-zA-Z_][a-zA-Z0-9_]*)":/g, '$1:');
   return `// TỰ SINH bởi \`npm run assets\` từ content/ (số liệu vũ khí, danh sách nhân vật). KHÔNG sửa tay: sửa content/ rồi chạy lại lệnh.
-import type { MapData, PassiveId, SkillId, Weapon } from './data.ts';
+import type { MapData, PassiveId, SkillId, StyleId, Weapon } from './data.ts';
 
 /** Phiên bản nội dung gameplay (băm số liệu). Trang game và máy chủ phải trùng giá trị này. */
 export const CONTENT_VERSION = '${version}';
@@ -31,7 +31,7 @@ export const CONTENT_VERSION = '${version}';
 export const WEAPON_DATA: Weapon[] = ${body};
 
 /** Nhân vật theo thứ tự hiển thị: id, tên, skill chủ động và nội tại (hình nằm ở client). */
-export const CHARACTER_DATA: { id: string; name: string; order: number; skill: SkillId | null; passive: PassiveId | null }[] = ${JSON.stringify(chars, null, 2).replace(/"([a-zA-Z_][a-zA-Z0-9_]*)":/g, '$1:')};
+export const CHARACTER_DATA: { id: string; name: string; order: number; skill: SkillId | null; passive: PassiveId | null; style: StyleId }[] = ${JSON.stringify(chars, null, 2).replace(/"([a-zA-Z_][a-zA-Z0-9_]*)":/g, '$1:')};
 
 /** Map theo thứ tự hiển thị: lưới va chạm (bit, base64) và chỗ xuất phát, tính bằng mét (hình nằm ở client). */
 export const MAP_DATA: MapData[] = ${JSON.stringify(mapList, null, 2).replace(/"([a-zA-Z_][a-zA-Z0-9_]*)":/g, '$1:')};

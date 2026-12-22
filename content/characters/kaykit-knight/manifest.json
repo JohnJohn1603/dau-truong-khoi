@@ -42,7 +42,14 @@
     "dual_idle": "Idle",
     "dual_slash": ["Dualwield_Melee_Attack_Slice", 0.55, 0.83],
     "dual_stab": ["Dualwield_Melee_Attack_Stab", 0.35, 0.43],
-    "dual_over": ["Dualwield_Melee_Attack_Chop", 0.42, 0.6]
+    "dual_over": ["Dualwield_Melee_Attack_Chop", 0.42, 0.6],
+    "heavy_slash": ["1H_Melee_Attack_Slice_Diagonal", 0.33, 0.45],
+    "heavy_stab": ["2H_Melee_Attack_Stab", 0.35, 0.43],
+    "heavy_over": ["2H_Melee_Attack_Chop", 0.68, 0.87],
+    "swift_slash": ["1H_Melee_Attack_Slice_Horizontal", 0.2, 0.3],
+    "swift_stab": ["1H_Melee_Attack_Stab", 0.35, 0.43],
+    "swift_over": ["1H_Melee_Attack_Chop", 0.5, 0.65],
+    "caster_slash": ["Dualwield_Melee_Attack_Slice", 0.55, 0.83]
   },
   "skill": "wall",
   "passive": "enduring",

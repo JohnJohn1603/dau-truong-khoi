@@ -80,6 +80,16 @@ export const PASSIVE_IDS: PassiveId[] = ['steady', 'sly', 'swift', 'sturdy', 'en
 /** Nhảy: vận tốc lên (m/s), trọng lực (m/s²) → cao ~0,5 m, ~0,5 s trên không; thể lực; độ bám khi trên không;
  *  clear: khoảng thời gian sau khi bật mà chân đã cao hơn ~0,2 m, nhảy qua được đòn chém ngang. */
 export const JUMP = { v: 4.2, g: 17, cost: 12, air: 2.5, clear: [.06, .42] as const };
+/** Lối đánh của nhân vật (mục "style" trong manifest): nhân thời gian lấy đà và sát thương của mọi đòn vũ khí.
+ *  Chỉ lệch vài phần trăm (đo bằng npm run balance): khác chủ yếu ở nhịp và hình. Hình: các ô clip `<lối>_<đòn>` của nhân vật. */
+export type StyleId = 'default' | 'heavy' | 'swift' | 'caster';
+export const STYLE_IDS: StyleId[] = ['default', 'heavy', 'swift', 'caster'];
+export const STYLE: Record<StyleId, { name: string; wind: number; dmg: number }> = {
+  default: { name: 'Cân bằng', wind: 1, dmg: 1 },
+  heavy: { name: 'Nặng', wind: 1.07, dmg: 1.03 },
+  swift: { name: 'Nhanh', wind: .93, dmg: .97 },
+  caster: { name: 'Phép', wind: 1, dmg: 1 },
+};
 export const MOM = { max: 100, start: 30, keep: .5, parry: 25, stanceCounter: 0, hit: 15, taken: 5, kickBreak: 15 };
 /** Số liệu từng skill (giây, mét, độ). Mọi skill tấn công gồng ≥ 0,4 s để người ping cao vẫn kịp thấy. */
 export const SKILL = {
