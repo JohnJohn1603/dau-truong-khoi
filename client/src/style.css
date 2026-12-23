@@ -145,3 +145,11 @@ table.res td.note{white-space:normal;min-width:220px;color:var(--parch-dim)}
 .rlist li b{flex:1}.rlist li small{color:var(--parch-dim)}
 .rlist li.empty{border-style:dashed;color:var(--parch-dim);font-size:14px}
 @media (prefers-reduced-motion:reduce){.pop,.dmg{animation-duration:.01s}.bar>i{transition:none}}
+
+/* xem lại pha hạ gục (replay.js): dải đen trên dưới, ẩn giao diện trận */
+body.replaying #hud{visibility:hidden}
+body.replaying::before,body.replaying::after{content:'';position:fixed;left:0;right:0;height:9vh;background:#000;z-index:20;pointer-events:none}
+body.replaying::before{top:0}body.replaying::after{bottom:0}
+#replayBar{position:fixed;left:50%;bottom:2.2vh;transform:translateX(-50%);z-index:21;display:flex;gap:14px;align-items:baseline;color:var(--parch);font-family:var(--display);pointer-events:none}
+#replayBar b{font-size:22px;letter-spacing:.12em;text-transform:uppercase;color:#e8b04a}
+#replayBar span{font-size:13px;opacity:.7;font-family:inherit}

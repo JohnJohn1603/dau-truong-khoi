@@ -4,6 +4,7 @@ import { $, ATK_NAME, CFG, KEY_OF, S, lerp, rand } from './config.js';
 import { bot, bots, brainOf, byId, fighters, phase, player, relAngle } from './core.js';
 import { viewOf } from './main.js';
 import { endMatch, onRoundStart, syncScore } from './match.js';
+import { clearReplay, queueReplay } from './replay.js';
 import { G } from './state.js';
 import { lessonEvent, trainResult } from './training.js';
 import { camera, scene } from './world.js';
@@ -169,11 +170,11 @@ export function handleEvents(evts){
         bleed(att,def,e.dmg,tr);break;
       case'interrupt':if(att===player)popup('Ngắt đòn','good');break;
       case'stun':if(pInv)popup(def===player?'Bạn bị choáng':'Choáng',def===player?'bad':'good');break;
-      case'kill':{SFX.boom();if(att===player&&st)st.kills++;const ffa=fighters.length>2;
+      case'kill':{SFX.boom();G.lastKill={att:e.att,def:e.def};if(att===player&&st)st.kills++;const ffa=fighters.length>2;
         popup(def===player?'Bạn đã ngã':(ffa?`${def.name} đã ngã`:'Hạ gục'),def===player?'bad':(ffa?'info':'good'));break;}
-      case'roundEnd':syncScore();if(fighters.length>2){const w=e.winner!=null?byId(e.winner):null;
+      case'roundEnd':syncScore();if(G.lastKill&&S.replay!==false)queueReplay(G.rt||0,G.lastKill.att,G.lastKill.def,player);G.lastKill=null;if(fighters.length>2){const w=e.winner!=null?byId(e.winner):null;
         setTimeout(()=>popup(w===player?'Bạn thắng hiệp':(w?`${w.name} thắng hiệp`:'Hoà'),w===player?'good':'bad'),350);}break;
-      case'roundStart':onRoundStart();break;
+      case'roundStart':onRoundStart();clearReplay();G.lastKill=null;break;
       case'countdown':{const cd=$('cd');cd.hidden=false;cd.textContent=e.n;SFX.tick();break;}
       case'fight':$('cd').hidden=true;SFX.bell();popup(`Hiệp ${e.round}`,'');break;
       case'matchEnd':if(G.mode==='match'||G.mode==='net')endMatch();break;

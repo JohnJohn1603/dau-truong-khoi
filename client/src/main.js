@@ -6,6 +6,7 @@ import { handleEvents, updateHUD, updateParts } from './effects.js';
 import { readMove, turnKeys } from './input.js';
 import { setRoster } from './match.js';
 import { updatePools, updateWounds } from './wounds.js';
+import { recordFrame, replayCamera, replayNow, replayView } from './replay.js';
 import { knights, offPose, poseFor, preloadCharacters, setupKnight, setupViewmodel, updateKnight, updateViewArms, vm, vmRig, vmRoot } from './models.js';
 import { setResDocs } from './results.js';
 import { updateSkillFx } from './skillfx.js';
@@ -46,7 +47,7 @@ export function simTick(){
 }
 export function frame(t){requestAnimationFrame(frame);step(t);}
 export function step(t){
-  const rdt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;
+  const rdt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;G.rt=t/1000;
   fpsAcc+=rdt;fpsN++;fpsT+=rdt;if(fpsT>.5){$('fps').textContent=Math.round(fpsN/fpsAcc)+' fps';showPing();fpsAcc=0;fpsN=0;fpsT=0;}
   // online the server never stops, so neither does our own prediction: pause and hit stop only freeze what is drawn
   const online=G.mode==='net';
@@ -65,11 +66,15 @@ export function step(t){
   }
   // torches
   for(const tc of torches){tc.ph+=rdt*9;const fl=1+Math.sin(tc.ph)*.08+Math.sin(tc.ph*2.3)*.06;tc.l.intensity=torchI*fl;tc.f.scale.setScalar(fl);}
-  // knights (other fighters, as this player sees them)
-  knights.forEach((k,i)=>{const b=bots[i];if(!b)return;const v=phase==='attract'?b:viewOf(b);const g=k.g;g.position.set(v.pos.x,0,v.pos.z);g.rotation.y=v.yaw;
-    updateKnight(k,v,poseFor(v,dt,k),dt);g.position.y+=v.pos.y||0; // nhảy
+  // knights (other fighters, as this player sees them); xem lại pha hạ gục thì dựng theo khung đã ghi
+  const rst=inMatch()?replayNow(G.rt,player):null;
+  knights.forEach((k,i)=>{const b=bots[i];if(!b)return;const v=phase==='attract'?b:rst?replayView(rst,b):viewOf(b);const g=k.g;g.position.set(v.pos.x,0,v.pos.z);g.rotation.y=v.yaw;
+    const kd=rst?rdt*.5:dt;updateKnight(k,v,poseFor(v,kd,k),kd);g.position.y+=v.pos.y||0; // nhảy
     updateWounds(k,v.hp,rdt);
     const fl=v.flash,sg=updateSkillFx(k,v,t/1000);for(const m of k.mats)m.emissive.setRGB(Math.max(fl*.6,sg?sg.r:0),Math.max(fl*.08,sg?sg.g:0),Math.max(fl*.05,sg?sg.b:0));});
+  if(rst){const k=rst.pk,v=replayView(rst,player);k.g.visible=true;k.g.position.set(v.pos.x,0,v.pos.z);k.g.rotation.y=v.yaw;
+    updateKnight(k,v,poseFor(v,rdt*.5,k),rdt*.5);k.g.position.y+=v.pos.y||0;updateWounds(k,v.hp,rdt);}
+  if(inMatch())recordFrame(G.rt,[[player.id,player],...bots.map(b=>[b.id,viewOf(b)])]);
   updatePools(rdt);
   // camera
   if(inMatch()||phase==='matchEnd'){
@@ -89,9 +94,10 @@ export function step(t){
     camera.position.set(player.pos.x+Math.sin(G.camYaw)*back+rand(-sh,sh),eye+(player.pos.y||0)+rand(-sh,sh),player.pos.z+Math.cos(G.camYaw)*back+rand(-sh,sh));
     camera.rotation.set(clamp(G.camPitch+pitchAdd,-1.5,1.5)+rand(-sh,sh)*.4,G.camYaw,roll);
   }else{const a=performance.now()/1000*.12;camera.position.set(Math.sin(a)*9,3.2,Math.cos(a)*9);camera.lookAt(0,1.4,0);}
+  if(rst)replayCamera(rst,camera,id=>fighters.find(f=>f.id===id));
   sky.position.copy(camera.position);
   // first-person weapon and arms
-  const showVm=inMatch()&&player.state!=='dead';vmRoot.visible=showVm;
+  const showVm=inMatch()&&player.state!=='dead'&&!rst;vmRoot.visible=showVm;
   if(showVm&&vm){vmRoot.position.copy(camera.position);if(G.vmShake>.002){const a=G.vmShake*.6;vmRoot.position.x+=rand(-a,a);vmRoot.position.y+=rand(-a,a);vmRoot.position.z+=rand(-a,a);}vmRoot.quaternion.copy(camera.quaternion);
     const pz=poseFor(player,dt);const sp=Math.hypot(player.vel.x,player.vel.z);const bx=Math.sin(player.walk*2.6)*.012*Math.min(1,sp/4),by=Math.abs(Math.cos(player.walk*2.6))*.012*Math.min(1,sp/4);
     vm.tiltW+=((player.state==='idle'||player.state==='feint'?1:0)-vm.tiltW)*(1-Math.exp(-10*rdt)); // nghiêng khi đứng thủ, dựng lại khi ra đòn / đỡ
