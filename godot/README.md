@@ -5,30 +5,40 @@ Bản web (`client/`, `server/`, `shared/`) không bị đụng tới.
 
 ## Có gì
 
-- **Lõi chiến đấu** (`scripts/sim.gd`): chuyển từ `shared/src/sim.ts`. Có:
+- **Lõi chiến đấu** (`scripts/sim.gd`): chuyển đủ từ `shared/src/sim.ts`:
   - chém, đâm, đập, đổi đòn, nhử;
   - đỡ, đỡ chuẩn, phản đòn khớp loại;
   - lách, nhảy qua chém ngang;
-  - địa hình cao thấp: đánh từ trên cao, bị hất ngã khỏi bệ;
-  - song đao, dao găm đâm lưng.
-
-  **Chưa có skill nhân vật.**
-- **Bot** (`scripts/brain.gd`): chuyển từ `shared/src/ai.ts`, cả phần giữ chỗ cao và tìm bậc leo.
-- **Bộ số ngẫu nhiên** (`scripts/rng.gd`): giống hệt bản web. Với cùng hạt giống, hai bên ra cùng một dãy số.
+  - địa hình cao thấp, bị hất ngã khỏi bệ;
+  - song đao, dao găm đâm lưng;
+  - đủ 7 skill nhân vật, khí thế, nội tại, lối đánh.
+- **Bot** (`scripts/brain.gd`): chuyển từ `shared/src/ai.ts`, gồm cả dùng skill, khắc chế skill đối thủ, giữ chỗ cao.
+- **Bộ số ngẫu nhiên** (`scripts/rng.gd`): giống hệt bản web.
 - **Map** (`scripts/world.gd`): dựng từ đúng dữ liệu map của bản web, cùng cách đổ tối góc khối.
-  - Thêm bóng mềm, SSAO, SSIL, glow, sương có thể tích, tông màu ACES.
-  - Lửa đuốc làm bằng hạt.
-- **Nhân vật** (`scripts/fighter_view.gd`):
-  - model KayKit, hoạt ảnh theo trạng thái lõi như `client/src/rig/motion.js`;
-  - đồ cầm lấy từ chính model.
+  - Thêm bóng mềm, SSAO, SSIL, glow, sương có thể tích, lửa đuốc bằng hạt.
+- **Nhân vật** (`scripts/fighter_view.gd`): model KayKit, hoạt ảnh theo trạng thái lõi như `client/src/rig/motion.js`.
+- **Tư thế ra đòn dễ đọc** (`scripts/attack_pose.gd`): một lớp IK chồng lên clip.
+  - Mỗi loại đòn có một dáng lấy đà riêng, nhìn từ phía đối thủ là biết:
+    - chém ngang: vũ khí chìa ngang ra bên phải, vai xoay theo;
+    - đâm: rút tay về, mũi chĩa thẳng tới, người ngả ra sau;
+    - đập: vũ khí dựng thẳng đứng trên đầu.
+  - Nhịp: lấy đà rõ, ra đòn nhanh, thu về chậm.
+  - Thêm tia loé ở mũi vũ khí lúc bắt đầu lấy đà, vệt lưỡi khi ra đòn, cùng màu theo loại đòn (chém vàng, đâm xanh, đập đỏ).
+  - Thêm tiếng báo riêng từng loại đòn (như bản web).
+  - Góc phải trên màn hình ghi tên đòn đối thủ đang lấy đà.
+- **Cảnh hạ gục** (`scripts/ragdoll.gd`):
+  - thân người ngã vật lý (ragdoll, Jolt), bị hất theo hướng nhát cuối;
+  - chậm hình ở nhát kết thúc;
+  - máu văng; camera của người bị hạ gục rơi xuống và nghiêng.
+- **Âm thanh** (`scripts/audio.gd`): 24 tiếng thật của bản web, cộng tiếng tự tạo (báo đòn, chuông, đếm ngược, skill).
 - **Màn chơi** (`scripts/main.gd`):
-  - tay đôi với bot;
-  - góc nhìn thứ nhất bằng chính thân nhân vật (đầu ẩn đi); phím T đổi sang góc nhìn sau lưng;
-  - bảng máu và thể lực, chữ báo, máu văng, rung camera.
+  - menu chọn chế độ (tay đôi, đánh tự do 4 người, phòng tập), nhân vật, vũ khí, map, độ khó bot;
+  - chỉ có góc nhìn thứ nhất, bằng chính thân nhân vật; tay cầm vũ khí ngẩng / cúi theo hướng nhìn;
+  - tạm dừng bằng Esc.
 
 Số liệu không nhân đôi. `npm run godot:export` (`tools/godot/export.mts`) đọc `content/` và `shared/src`, rồi:
 - ghi số liệu ra `data/game.json`;
-- chép model sang `assets/characters/`.
+- chép model và tiếng sang `assets/`.
 
 Muốn sửa số liệu thì sửa như bản web, rồi chạy lại lệnh này.
 
@@ -55,11 +65,10 @@ Hoặc mở thư mục `godot/` bằng trình chỉnh sửa Godot rồi bấm F5
 | Nhử | Q |
 | Nhảy | Space |
 | Lách | Bấm đúp A hoặc D |
+| Skill | V (giữ A hoặc D để chọn hướng) |
 | Chạy nhanh | Shift |
-| Đổi góc nhìn | T |
-| Độ khó bot | 1 / 2 / 3 |
-| Đấu lại | Enter |
-| Nhả chuột | Esc |
+| Tạm dừng / menu | Esc |
+| Đấu lại khi hết trận | Enter |
 
 ## Kiểm tra
 
@@ -75,8 +84,20 @@ Tự đấu rồi chụp ảnh ở các mốc thời gian (giây). Lệnh này m
 godot --path godot -- --auto --shot /tmp/a.png --at 10.5,13,18
 ```
 
-- Thêm `--tp` để chụp góc nhìn sau lưng.
-- Thêm `--map arena` để đổi map.
+- Đổi trận bằng `--map arena`, `--mode ffa`, `--char kaykit-rogue`, `--weapon dagger`.
+- Chụp menu: chỉ cần `--shot`, bỏ `--auto`.
+
+Chụp tư thế ra đòn của một nhân vật, nhìn từ phía đối thủ. Lưới ảnh: hàng là chém / đâm / đập; cột là giữa lấy đà, cuối lấy đà, giữa ra đòn, cuối ra đòn.
+
+```bash
+godot --path godot res://tests/poses.tscn -- /tmp/poses.png kaykit-knight sword .4 -2.4
+```
+
+Chụp cú ngã khi bị hạ gục:
+
+```bash
+godot --path godot res://tests/death.tscn -- /tmp/death.png kaykit-barbarian over
+```
 
 Chụp riêng map:
 
@@ -84,7 +105,7 @@ Chụp riêng map:
 godot --path godot res://tests/shot.tscn -- fort /tmp/map.png
 ```
 
-## Kết quả đo (20 trận bot Khó, Hiệp Sĩ cầm kiếm dài, so với bản web)
+## Kết quả đo (20 trận bot Khó, Hiệp Sĩ cầm kiếm dài, so với bản web, đo trước khi có skill)
 
 | | Godot | Web |
 |---|---|---|
@@ -96,11 +117,9 @@ Khung hình: 60 khung/giây (giới hạn bởi đồng bộ màn hình) trên I
 
 ## Chưa làm
 
-- Skill nhân vật.
-- Chế độ tập.
-- Menu chọn nhân vật, vũ khí, map. Hiện chỉ đổi được bằng dòng lệnh: `--map`, `--weapon`.
-- Âm thanh.
-- Chơi mạng.
-- Tay cầm riêng cho góc nhìn thứ nhất. Hiện dùng thân nhân vật, nên khi ngẩng hoặc cúi thì tay không theo.
+- Bài học trong phòng tập. Hiện phòng tập chỉ là đánh với bot mà không ai mất máu.
+- Phát lại cảnh hạ gục (bản web có).
+- Bảng kết quả sau trận.
+- Chơi mạng: cần máy chủ Godot không màn hình, hoặc nối với máy chủ Node hiện có.
 - Trộn nửa người khi vừa đi vừa ra đòn.
 - Đóng gói bản cài: cần tải bộ xuất bản khoảng 1,3 GB.

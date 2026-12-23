@@ -1,6 +1,7 @@
 # Lõi chiến đấu, chuyển từ shared/src/sim.ts (bản web). Chạy theo bước cố định 1/60 s, không biết gì về hiển thị:
 # mọi thứ cần vẽ / phát âm thanh được báo ra ngoài bằng sự kiện (events). Bản thử: đủ chém / đâm / đập, đổi đòn, nhử,
-# đỡ, đỡ chuẩn, phản đòn khớp loại, lách, nhảy, địa hình cao thấp, song đao, dao găm đâm lưng. Chưa có skill nhân vật.
+# đỡ, đỡ chuẩn, phản đòn khớp loại, lách, nhảy, địa hình cao thấp, song đao, dao găm đâm lưng, skill nhân vật,
+# khí thế, nội tại. Phòng tập: no_damage.
 class_name Sim
 extends RefCounted
 
@@ -47,6 +48,12 @@ class Fighter:
 	var kill_type = null
 	var hand := 0
 	var combo_until := 0.0
+	var dash_at := -9.0
+	var mom := 0.0           # khí thế 0–100
+	var armor := 0.0         # giây Gồng sắt còn lại
+	var quick := 0.0         # giây còn được ra đòn nhanh sau Lướt chém
+	var sk_side := 1
+	var sk_done := false
 	var input := { fwd = 0.0, side = 0.0, sprint = false }
 	func _init(i: int, bot: bool) -> void:
 		id = i; is_bot = bot; name = "Bot" if bot else "Bạn"
@@ -74,11 +81,14 @@ var _last_cd := -1
 var C: Dictionary          # hằng số lõi (TICK, COUNTDOWN_S...)
 var JUMP: Dictionary
 var TERRAIN: Dictionary
+var SKILL: Dictionary
+var MOM: Dictionary
+const SKILL_STATES := ["kick", "stance", "lunge", "wall", "dash", "spin"]
 
 func _init(seed: int = 1, map_id: String = "fort") -> void:
 	tune = Data.J.tuning.duplicate()
 	rng = Rng.new(seed)
-	C = Data.J.consts; JUMP = Data.J.jump; TERRAIN = Data.J.terrain
+	C = Data.J.consts; JUMP = Data.J.jump; TERRAIN = Data.J.terrain; SKILL = Data.J.skill; MOM = Data.J.mom
 	set_map(map_id)
 
 func set_map(id: String) -> void:
@@ -121,28 +131,33 @@ static func rel_angle(from: Fighter, p: Vector3) -> Dictionary:
 	return { ang = atan2(x, z), dist = sqrt(dx * dx + dz * dz), z = z }
 
 static func committed(f: Fighter) -> bool:
-	return f.state == "release" or (f.state == "windup" and f.t > f.dur * .6)
+	return f.state == "release" or (f.state == "windup" and f.t > f.dur * .6) or (f.state == "lunge" and f.t > .3)
 
-const SPEED_MUL := { windup = .5, release = .4, parry = .7, stun = .35, recoil = .5, dead = 0.0 }
+const SPEED_MUL := { windup = .5, release = .4, parry = .7, stun = .35, recoil = .5, dead = 0.0, kick = .4, stance = .5, lunge = .3, wall = .35, dash = .5, spin = .3 }
 static func speed_mul(f: Fighter) -> float: return SPEED_MUL.get(f.state, 1.0)
 func run_mul(f: Fighter) -> float:
 	var p = Data.character(f.character).passive
 	return (1.08 if p == "swift" else .95 if p == "sturdy" else 1.0) * f.weapon.get("moveMul", 1.0)
 func has_passive(f: Fighter, p: String) -> bool: return Data.character(f.character).passive == p
+func skill_of(f: Fighter): return Data.character(f.character).skill
+func _gain_mom(f: Fighter, v: float) -> void: f.mom = minf(MOM.max, f.mom + v * (1.25 if has_passive(f, "zeal") else 1.0))
 
 # ------------------------------------------------------------------ hiệp và trận
 func start_match() -> void:
 	round_n = 1
-	for f in fighters: f.wins = 0
+	for f in fighters: f.wins = 0; f.mom = MOM.start
 	start_round()
 
 func reset_fighter(f: Fighter, x: float, z: float, yaw: float) -> void:
 	f.yaw = yaw; f.hp = 100; f.st = 100; f.buffer = null; f.riposte_until = 0; f.last_parry_release = -9; f.dead_t = 0; f.flash = 0
 	f.kill_type = null; f.hit_set = []; f.dodge_ready = 0; f.last_dodge = -9; f.jump_at = -9; f.shove_t = -9; f.shover = -1; f.fall_y = 0; f.hand = 0; f.combo_until = 0
+	f.dash_at = -9; f.armor = 0; f.quick = 0
 	f.pos = Vector3(x, arena.floor_at(x, z), z); f.vel = Vector3.ZERO
 	set_state(f, "idle")
 
 func start_round() -> void:
+	if round_n > 1:
+		for f in fighters: f.mom = floorf(f.mom * MOM.keep)
 	var pts := arena.spawn_points(fighters.size())
 	for i in fighters.size(): reset_fighter(fighters[i], pts[i].x, pts[i].z, pts[i].yaw)
 	for b in brains: b.reset()
@@ -193,6 +208,11 @@ func move(f: Fighter, wx: float, wz: float, speed: float, dt: float) -> void:
 	if l > 1: wx /= l; wz /= l
 	if f.state == "dodge":
 		var d := exp(-3 * dt); f.vel.x *= d; f.vel.z *= d
+	elif f.state == "lunge" and f.t >= SKILL.lunge.wind:
+		f.vel.x = -sin(f.yaw) * SKILL.lunge.speed; f.vel.z = -cos(f.yaw) * SKILL.lunge.speed
+	elif f.state == "dash" and f.t >= SKILL.dash.wind:
+		var v: float = SKILL.dash.speed; var sd := f.sk_side; var c := cos(f.yaw); var sn := sin(f.yaw)
+		f.vel.x = (c * sd * .85 - sn * .45) * v; f.vel.z = (-sn * sd * .85 - c * .45) * v
 	else:
 		var k: float = JUMP.air if f.vel.y != 0 else TERRAIN.shoveDrag if now < f.shove_t else 12.0
 		var a := 1 - exp(-k * dt)
@@ -258,8 +278,9 @@ func start_attack(f: Fighter, type: String) -> bool:
 	var combo: bool = f.weapon.get("combo", false)
 	if combo and f.hand == 0 and now <= f.combo_until and (f.state == "recovery" or f.state == "idle"): return _combo(f, type)
 	if combo and f.hand == 0 and f.state == "release": f.buffer = { type = type, t = now }; return false
-	if f.state != "idle" and f.state != "parry":
-		if f.state in ["recovery", "recoil", "feint", "release", "stun", "dodge"]: f.buffer = { type = type, t = now }
+	var from_wall: bool = f.state == "wall" and f.t >= SKILL.wall.enter
+	if f.state != "idle" and f.state != "parry" and not from_wall:
+		if f.state in ["recovery", "recoil", "feint", "release", "stun", "dodge"] or f.state in SKILL_STATES: f.buffer = { type = type, t = now }
 		return false
 	var a := atk_of(f, type)
 	if f.st < 1: emit({ k = "noStamina", f = f.id }); return false
@@ -267,7 +288,8 @@ func start_attack(f: Fighter, type: String) -> bool:
 	var rip := now < f.riposte_until; f.riposte_until = 0
 	spend(f, a.cost)
 	f.atk_type = type; f.atk = a; f.riposte = rip; f.hit_done = false; f.hit_set = []; f.atk_start = now; f.morphed = false; f.hand = 0; f.combo_until = 0
-	set_state(f, "windup", a.wind / tune.atkSpeed * (.7 if rip else 1.0) * f.wind_mul)
+	var quick: float = SKILL.dash.quickMul if f.quick > 0 else 1.0; f.quick = 0
+	set_state(f, "windup", a.wind / tune.atkSpeed * (.7 if rip else 1.0) * quick * f.wind_mul)
 	emit({ k = "swing", f = f.id, type = type })
 	_notify_brains("attack", f, { type = type, wind_end = now + f.dur, rel = a.rel / tune.atkSpeed })
 	return true
@@ -303,7 +325,7 @@ func feint(f: Fighter) -> bool:
 	return true
 
 func parry_press(f: Fighter) -> bool:
-	if f.state in ["dead", "stun", "release", "dodge", "parry"] or (f.state == "recoil" and f.t < .2): return false
+	if f.state in ["dead", "stun", "release", "dodge", "parry"] or (f.state == "recoil" and f.t < .2) or f.state in SKILL_STATES: return false
 	if phase != "fight" and phase != "countdown": return false
 	if f.state == "windup" and not feint(f): return false
 	f.perfect_ok = (now - f.last_parry_release) > .35
@@ -337,6 +359,55 @@ func dodge(f: Fighter, side: int) -> bool:
 	emit({ k = "dodge", f = f.id })
 	return true
 
+## Dùng skill của nhân vật. side: hướng lướt cho Lướt chém (-1 trái, 1 phải).
+func use_skill(f: Fighter, side: int = 0) -> bool:
+	var sk = skill_of(f)
+	if sk == null or phase != "fight" or f.state == "dead": return false
+	var free := f.state == "idle" or f.state == "parry" or (f.state == "recovery" and f.t > f.dur * .6)
+	if not (free or (sk == "armor" and (f.state == "windup" or f.state == "recovery"))): return false
+	var D: Dictionary = SKILL[sk]
+	if f.mom < D.cost: emit({ k = "skillFail", f = f.id }); return false
+	if sk == "armor" and f.armor > 0: return false
+	f.mom -= D.cost; f.buffer = null
+	if f.state == "parry": parry_release(f)
+	f.sk_done = false
+	match sk:
+		"kick": set_state(f, "kick", SKILL.kick.wind + SKILL.kick.act + SKILL.kick.rec)
+		"riposte": set_state(f, "stance", SKILL.riposte.enter + SKILL.riposte.hold)
+		"lunge":
+			var a: Dictionary = f.weapon.stab.duplicate(); a.dmg *= SKILL.lunge.dmgMul; a.range = SKILL.lunge.reach; a.arc = SKILL.lunge.arc
+			f.atk_type = "stab"; f.atk = a; f.riposte = false; f.morphed = false; f.hit_done = false; f.hit_set = []; f.atk_start = now
+			set_state(f, "lunge", SKILL.lunge.wind + SKILL.lunge.dash)
+		"armor": f.armor = SKILL.armor.dur
+		"wall": set_state(f, "wall", SKILL.wall.enter + SKILL.wall.hold)
+		"spin":
+			var a: Dictionary = f.weapon.slash.duplicate(); var S: Dictionary = SKILL.spin; a.dmg *= S.dmgMul; a.range = S.range
+			f.atk_type = "slash"; f.atk = a; f.riposte = false; f.morphed = false; f.hit_done = false; f.hit_set = []; f.atk_start = now
+			set_state(f, "spin", S.wind + S.act + S.rec)
+			_notify_brains("attack", f, { type = "slash", wind_end = now + S.wind, rel = S.act })
+		"dash": f.sk_side = -1 if side < 0 else 1; f.dash_at = now; set_state(f, "dash", SKILL.dash.wind + SKILL.dash.dash)
+	emit({ k = "skill", f = f.id, s = sk })
+	for b in brains: if b.f != f and b.f.state != "dead": b.on_enemy_skill(f, sk)
+	return true
+
+func _kick_hit(att: Fighter, def: Fighter) -> void:
+	var K: Dictionary = SKILL.kick
+	var guarding := def.state == "parry" or def.state == "stance" or def.state == "wall" or def.armor > 0
+	if guarding:
+		def.st = maxf(0, def.st - K.stam); def.armor = 0; def.buffer = null; def.last_spend = now
+		set_state(def, "stun", K.stun); _gain_mom(att, MOM.kickBreak)
+	_shove(att, def, K.push)
+	var br := brain_of(def); if br: br.aggro = att; br.aggro_t = now
+	emit({ k = "kick", att = att.id, def = def.id, broke = guarding })
+
+## Đòn loại type chạm def lúc t có bị né không: nhảy qua chém ngang, hoặc đang lướt trong Lướt chém.
+func _evade_at(def: Fighter, type: String, t: float):
+	var ja := t - def.jump_at
+	if type == "slash" and ja >= JUMP.clear[0] and ja <= JUMP.clear[1]: return "jump"
+	var da: float = t - def.dash_at - SKILL.dash.wind
+	if da >= 0 and da <= SKILL.dash.dash and def.state in ["dash", "idle", "windup"]: return "dash"
+	return null
+
 # ------------------------------------------------------------------ cập nhật một người đấu
 func _update_fighter(f: Fighter, dt: float) -> void:
 	f.t += dt; f.flash = maxf(0, f.flash - dt * 4)
@@ -354,15 +425,54 @@ func _update_fighter(f: Fighter, dt: float) -> void:
 			if f.state == "release" and f.t >= f.dur and f.weapon.get("combo", false) and f.hand == 0: f.combo_until = now + f.atk.rec / tune.atkSpeed + COMBO_GRACE
 			if f.state == "release" and f.t >= f.dur:
 				if not f.hit_done and f.hit_set.is_empty():
-					var dodged = null
+					var dodged = null; var dashed = null
 					for o in fighters:
-						if o != f and o.state != "dead" and Vector2(o.pos.x - f.pos.x, o.pos.z - f.pos.z).length() < f.atk.range + 2.5 and o.last_dodge >= f.atk_start - .05: dodged = o
-					emit({ k = "dodgeOut", att = f.id, def = dodged.id, type = f.atk_type } if dodged else { k = "whiff", att = f.id, type = f.atk_type })
+						if o == f or o.state == "dead" or Vector2(o.pos.x - f.pos.x, o.pos.z - f.pos.z).length() >= f.atk.range + 2.5: continue
+						if o.last_dodge >= f.atk_start - .05: dodged = o
+						elif o.dash_at >= f.atk_start - .3: dashed = o
+					if dodged: emit({ k = "dodgeOut", att = f.id, def = dodged.id, type = f.atk_type })
+					elif dashed: emit({ k = "dodgeOut", att = f.id, def = dashed.id, type = f.atk_type, how = "dash" })
+					else: emit({ k = "whiff", att = f.id, type = f.atk_type })
 				set_state(f, "recovery", f.atk.rec / tune.atkSpeed)
 				if f.buffer and f.weapon.get("combo", false) and f.hand == 0 and now - f.buffer.t < .4:
 					var b = f.buffer; f.buffer = null; _combo(f, b.type)
-		"recovery", "feint", "recoil", "stun", "dodge":
+		"recovery", "feint", "recoil", "stun", "dodge", "wall":
 			if f.t >= f.dur: set_state(f, "idle")
+		"kick":
+			if not f.sk_done and f.t >= SKILL.kick.wind:
+				f.sk_done = true
+				var best: Fighter = null; var bd := 1e9
+				for o in fighters:
+					if o == f or o.state == "dead" or absf(o.pos.y - f.pos.y) > TERRAIN.reach: continue
+					var r := rel_angle(f, o.pos)
+					if r.dist - o.radius > SKILL.kick.range or absf(r.ang) > SKILL.kick.arc * PI / 360 + atan2(o.radius, maxf(r.dist, .3)): continue
+					if r.dist < bd: bd = r.dist; best = o
+				if best: _kick_hit(f, best)
+			if f.t >= f.dur: set_state(f, "idle")
+		"stance":
+			if f.t >= f.dur: set_state(f, "recovery", SKILL.riposte.rec)
+		"lunge":
+			if f.t >= SKILL.lunge.wind:
+				for o in fighters:
+					if f.hit_done or f.state != "lunge": break
+					if o == f or o.state == "dead" or o.id in f.hit_set: continue
+					_hit_check(f, o, 1, 1)
+			if f.state == "lunge" and f.t >= f.dur:
+				if f.hit_set.is_empty(): emit({ k = "whiff", att = f.id, type = "stab" })
+				f.vel.x *= .3; f.vel.z *= .3; set_state(f, "recovery", SKILL.lunge.rec)
+		"spin":
+			var S: Dictionary = SKILL.spin
+			if f.t >= S.wind and f.t - dt < S.wind + S.act:
+				for o in fighters:
+					if f.state != "spin": break
+					if o == f or o.state == "dead" or o.id in f.hit_set: continue
+					if Vector2(o.pos.x - f.pos.x, o.pos.z - f.pos.z).length() - o.radius > S.range or absf(o.pos.y - f.pos.y) > TERRAIN.reach: continue
+					var how = _evade_at(o, "slash", now)
+					if how: f.hit_set.append(o.id); emit({ k = "dodgeOut", att = f.id, def = o.id, type = "slash", how = how }); continue
+					_resolve_hit(f, o, f.atk, "slash")
+			if f.state == "spin" and f.t >= f.dur: set_state(f, "idle")
+		"dash":
+			if f.t >= f.dur: f.vel.x *= .3; f.vel.z *= .3; f.quick = SKILL.dash.quick; set_state(f, "idle")
 		"parry":
 			if now - f.parry_start > tune.parryWindow / 1000.0: f.st = maxf(0, f.st - 5 * dt)
 		"dead":
@@ -371,8 +481,9 @@ func _update_fighter(f: Fighter, dt: float) -> void:
 		if now - f.buffer.t < .3:
 			var b = f.buffer; f.buffer = null; start_attack(f, b.type)
 		else: f.buffer = null
-	if f.state != "parry" and f.state != "dead" and now - f.last_spend > .8:
+	if f.state != "parry" and f.state != "wall" and f.state != "dead" and now - f.last_spend > .8:
 		f.st = minf(100, f.st + tune.stamRegen * (1.2 if has_passive(f, "enduring") else 1.0) * dt)
+	f.armor = maxf(0, f.armor - dt); f.quick = maxf(0, f.quick - dt)
 
 func _hit_check(att: Fighter, def: Fighter, p0: float, p1: float) -> void:
 	var a: Dictionary = att.atk; var r := rel_angle(att, def.pos)
@@ -385,9 +496,9 @@ func _hit_check(att: Fighter, def: Fighter, p0: float, p1: float) -> void:
 	elif att.atk_type == "stab": hit = p1 >= .3 and absf(r.ang) <= half + tol
 	else: hit = p1 >= .55 and absf(r.ang) <= half + tol
 	if not hit: return
-	var ja := now - def.jump_at
-	if att.atk_type == "slash" and ja >= JUMP.clear[0] and ja <= JUMP.clear[1]:
-		att.hit_set.append(def.id); emit({ k = "dodgeOut", att = att.id, def = def.id, type = att.atk_type, how = "jump" }); return
+	var how = _evade_at(def, att.atk_type, now)
+	if how:
+		att.hit_set.append(def.id); emit({ k = "dodgeOut", att = att.id, def = def.id, type = att.atk_type, how = how }); return
 	_resolve_hit(att, def, a, att.atk_type)
 
 func _resolve_hit(att: Fighter, def: Fighter, a: Dictionary, type: String) -> void:
@@ -403,18 +514,43 @@ func _resolve_hit(att: Fighter, def: Fighter, a: Dictionary, type: String) -> vo
 		set_state(def, "windup", def.atk.wind / tune.atkSpeed * .45)
 		emit({ k = "counter", att = att.id, def = def.id, type = type, early = early })
 		return
+	# Thế phản đã vào thế: không mất máu, kẻ tấn công bị bật, người giữ thế tự phản một nhát nhanh cùng loại
+	if def.state == "stance" and def.t >= SKILL.riposte.enter and front:
+		set_state(att, "recoil", SKILL.riposte.recoil); att.buffer = null
+		var wa := atk_of(def, type).duplicate(); wa.dmg *= SKILL.riposte.dmgMul
+		_gain_mom(def, MOM.stanceCounter)
+		def.atk_type = type; def.atk = wa; def.riposte = true; def.morphed = false; def.hit_done = false; def.hit_set = []; def.atk_start = now
+		set_state(def, "windup", wa.wind / tune.atkSpeed * SKILL.riposte.windMul)
+		emit({ k = "stanceCounter", att = att.id, def = def.id, type = type })
+		_notify_brains("attack", def, { type = type, wind_end = now + def.dur, rel = wa.rel / tune.atkSpeed })
+		return
+	# Tường khiên: đỡ mọi hướng, tốn hơn, không có đỡ chuẩn
+	if def.state == "wall" and def.t >= SKILL.wall.enter:
+		var wcost: float = dmg * .55 * (1.6 if type == "over" else 1.0) * def.weapon.blockCost * att.weapon.drainMul * SKILL.wall.costMul * (.75 if has_passive(def, "steady") else 1.0)
+		if def.st >= wcost:
+			spend(def, wcost); set_state(att, "recoil", SKILL.wall.recoil); att.buffer = null
+			_gain_mom(def, MOM.parry)
+			emit({ k = "block", att = att.id, def = def.id, type = type, early = 0 })
+			var wb := brain_of(def); if wb: wb.on_perfect_parry()
+			return
+		def.st = 0; set_state(def, "stun", .8)
+		emit({ k = "guardBreak", att = att.id, def = def.id, type = type, dmg = dmg * .5 })
+		_damage(def, dmg * .5, att)
+		return
 	if def.state == "parry" and front and def.parry_start <= now + 1e-3:
 		var p_early := roundi((now - def.parry_start) * 1000)
 		if def.perfect_ok and p_early <= tune.parryWindow:
-			if att.state == "release" or att.state == "recovery": set_state(att, "recovery", a.rec / tune.atkSpeed)
+			if att.state in ["release", "recovery", "lunge"]: set_state(att, "recovery", a.rec / tune.atkSpeed)
 			att.buffer = null
+			_gain_mom(def, MOM.parry)
 			emit({ k = "perfect", att = att.id, def = def.id, type = type, early = p_early })
 			var br := brain_of(def); if br: br.on_perfect_parry()
 			return
 		var cost: float = dmg * .55 * (1.6 if type == "over" else 1.0) * def.weapon.blockCost * att.weapon.drainMul * (.75 if has_passive(def, "steady") else 1.0)
 		if def.st >= cost:
 			spend(def, cost)
-			if att.state == "release" or att.state == "recovery": set_state(att, "recovery", a.rec / tune.atkSpeed * .8)
+			if att.state in ["release", "recovery", "lunge"]: set_state(att, "recovery", a.rec / tune.atkSpeed * .8)
+			_gain_mom(def, MOM.parry)
 			var d := _dir_from(att, def); def.vel.x += d.x * 2; def.vel.z += d.y * 2
 			emit({ k = "block", att = att.id, def = def.id, type = type, early = p_early })
 			return
@@ -425,15 +561,19 @@ func _resolve_hit(att: Fighter, def: Fighter, a: Dictionary, type: String) -> vo
 	if att.weapon.get("backstab", false) and type == "stab" and absf(rel_angle(def, att.pos).ang) > BACKSTAB_ANG:
 		emit({ k = "backstab", att = att.id, def = def.id })
 		emit({ k = "hit", att = att.id, def = def.id, type = type, dmg = def.hp, defState = def.state, early = early, morphBait = false })
-		_damage(def, 1e4, att)
+		_gain_mom(att, MOM.hit); _damage(def, 1e4, att)
 		return
 	var def_state := def.state
 	var morph_bait: bool = att.morphed and def.state == "windup" and def.atk_type != type
 	if type == "slash" and att.state == "release" and att.atk_type == "slash": att.hit_done = false
 	emit({ k = "hit", att = att.id, def = def.id, type = type, dmg = dmg, defState = def_state, defAtkType = def.atk_type, early = early, morphBait = morph_bait })
+	_gain_mom(att, MOM.hit); _gain_mom(def, MOM.taken)
 	_damage(def, dmg, att)
 	if def.state == "dead": return
-	if def.state == "windup": set_state(def, "stun", .25); emit({ k = "interrupt", att = att.id, def = def.id })
+	if att.state == "lunge":
+		set_state(att, "recovery", a.rec / tune.atkSpeed); att.vel.x *= .2; att.vel.z *= .2; _shove(att, def, SKILL.lunge.push)
+	if def.armor > 0: return # Gồng sắt: không bị ngắt, không bị choáng
+	if def.state == "windup" or def.state in SKILL_STATES: set_state(def, "stun", .25); emit({ k = "interrupt", att = att.id, def = def.id })
 	elif type == "over" and def.state != "stun" and def.state != "dodge":
 		set_state(def, "stun", a.stun); emit({ k = "stun", att = att.id, def = def.id })
 		if not arena.lv.is_empty(): _shove(att, def, 2.5)
@@ -449,7 +589,7 @@ func _shove(att: Fighter, def: Fighter, v: float) -> void:
 func _fall_hurt(f: Fighter) -> void:
 	var by: Fighter = by_id(f.shover) if now < f.shove_t + .6 else null
 	emit({ k = "fall", f = f.id, att = by.id if by else null })
-	f.buffer = null; set_state(f, "stun", TERRAIN.fallStun)
+	if f.armor <= 0: f.buffer = null; set_state(f, "stun", TERRAIN.fallStun)
 	if by and by != f: _damage(f, TERRAIN.fallDmg, by)
 	f.shove_t = -9
 

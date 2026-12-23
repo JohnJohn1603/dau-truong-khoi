@@ -7,6 +7,8 @@ func _init() -> void:
 	var n := int(args[0]) if args.size() > 0 else 10
 	var map_id: String = args[1] if args.size() > 1 else "fort"
 	var diff: String = args[2] if args.size() > 2 else "hard"
+	var ca: String = args[3] if args.size() > 3 else "kaykit-knight"
+	var cb: String = args[4] if args.size() > 4 else "kaykit-knight"
 	var r := Rng.new(42); var seq := []
 	for i in 3: seq.append("%.6f" % r.next())
 	print("rng(42): ", ", ".join(seq))
@@ -14,7 +16,7 @@ func _init() -> void:
 	for m in n:
 		var sim := Sim.new(1000 + m, map_id)
 		sim.diff = diff
-		sim.setup([{ name = "A", weapon = "sword", character = "kaykit-knight" }, { name = "B", weapon = "sword", character = "kaykit-knight" }])
+		sim.setup([{ name = "A", weapon = "sword", character = ca }, { name = "B", weapon = "sword", character = cb }])
 		sim.start_match()
 		var t := 0.0
 		while sim.phase != "matchEnd" and t < 600:

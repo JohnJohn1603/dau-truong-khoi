@@ -1,0 +1,34 @@
+# Chụp tư thế đòn của một nhân vật nhìn từ phía đối thủ: godot --path godot res://tests/poses.tscn -- <file.png> [nhân vật] [vũ khí]
+# Hàng: chém / đâm / đập; cột: giữa lấy đà, cuối lấy đà, giữa ra đòn, cuối ra đòn.
+extends Node3D
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	var out: String = a[0] if a.size() > 0 else "/tmp/poses.png"
+	var ch: String = a[1] if a.size() > 1 else "kaykit-barbarian"
+	var wp: String = a[2] if a.size() > 2 else "sword"
+	var w := World.new(); add_child(w); w.build_map(Data.maps["arena"])
+	var sim := Sim.new(1, "arena"); sim.setup([{ name = "A", weapon = wp, character = ch }, { name = "B", weapon = "sword", character = "kaykit-knight" }])
+	sim.start_match(); sim.phase = "fight"
+	var f = sim.fighters[0]; f.pos = Vector3.ZERO; f.yaw = 0
+	var v := FighterView.new(); add_child(v); v.setup(f)
+	var cam := Camera3D.new(); cam.fov = 70; add_child(cam); var cp := Vector3(.3, 1.5, -2.6)
+	if a.size() > 3: cp = Vector3(float(a[3]), 1.6, float(a[4]))
+	cam.look_at_from_position(cp, Vector3(0, 1.0, 0))
+	var cols := [["windup", .5], ["windup", .95], ["release", .4], ["release", .9]]
+	var tiles := []
+	for type in ["slash", "stab", "over"]:
+		for c in cols:
+			var atk: Dictionary = f.weapon[type]
+			f.atk_type = type; f.atk = atk; f.state = c[0]; f.dur = atk.wind if c[0] == "windup" else atk.rel
+			v.update(.5) # đổi clip
+			for i in 8:
+				f.t = f.dur * c[1] * (i + 1) / 8.0
+				v.update(1.0 / 60)
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image(); img.resize(480, 270)
+			tiles.append(img)
+	var M := Image.create(480 * 4, 270 * 3, false, tiles[0].get_format())
+	for i in tiles.size(): M.blit_rect(tiles[i], Rect2i(0, 0, 480, 270), Vector2i(i % 4 * 480, i / 4 * 270))
+	M.save_png(out); print("đã chụp ", out); get_tree().quit()

@@ -123,6 +123,7 @@ func build_map(map: Dictionary) -> void:
 			if single_n == 0: continue
 			single.set_material(mat); single.commit(mesh)
 		var mi := MeshInstance3D.new(); mi.mesh = mesh
+		mi.create_trimesh_collision() # sàn / tường cho thân người ngã (ragdoll)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if key == "sand" or key == "grass" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(mi)
 	if v.plane == "meadow":
@@ -130,6 +131,7 @@ func build_map(map: Dictionary) -> void:
 		var gm := _mat(_tex(func(_x, _y): return [0x587f38, .12]), .95); gm.vertex_color_use_as_albedo = false
 		gm.uv1_scale = Vector3(240, 240, 1); g.material_override = gm; g.position.y = -.02
 		add_child(g)
+	var floor_b := StaticBody3D.new(); var fcs := CollisionShape3D.new(); fcs.shape = WorldBoundaryShape3D.new(); floor_b.add_child(fcs); add_child(floor_b)
 	_build_torches(v)
 	_build_banners(v)
 	_apply_sky(v.get("sky", "dusk"), v.bounds)

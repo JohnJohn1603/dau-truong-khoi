@@ -1,7 +1,7 @@
 // Xuất dữ liệu của bản web sang bản thử Godot (godot/data/game.json): số liệu vũ khí, nhân vật, skill, hằng số lõi,
-// map (lưới va chạm, độ cao, khối để vẽ, đuốc, cờ). Chạy: npx tsx tools/godot/export.mts (từ thư mục gốc).
+// map (lưới va chạm, độ cao, khối để vẽ, đuốc, cờ); chép model nhân vật và tiếng (client/public/assets/sfx). Chạy: npx tsx tools/godot/export.mts (từ thư mục gốc).
 // Số liệu chỉ sửa ở content/ và shared/src (như bản web), rồi chạy lại lệnh này: hai bản dùng chung một nguồn.
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as S from '../../shared/src/index.ts';
@@ -33,5 +33,7 @@ const out = {
 };
 mkdirSync(join(root, 'godot/data'), { recursive: true }); mkdirSync(join(root, 'godot/assets/characters'), { recursive: true });
 writeFileSync(join(root, 'godot/data/game.json'), JSON.stringify(out));
+mkdirSync(join(root, 'godot/assets/sfx'), { recursive: true });
+for (const n of readdirSync(join(root, 'client/public/assets/sfx'))) copyFileSync(join(root, 'client/public/assets/sfx', n), join(root, 'godot/assets/sfx', n));
 for (const c of chars) copyFileSync(join(root, 'content/characters', c.id, 'model.glb'), join(root, 'godot/assets/characters', c.id + '.glb'));
 console.log('đã ghi godot/data/game.json:', out.weapons.length, 'vũ khí,', chars.length, 'nhân vật,', maps.length, 'map;', 'chép', chars.length, 'model');

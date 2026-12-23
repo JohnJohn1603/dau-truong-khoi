@@ -33,6 +33,17 @@ var death2 := false
 var dead_seen := 9.0
 var head_meshes: Array = []
 var flash_mats: Array = []
+var pose: AttackPose
+var ragdoll: Ragdoll
+var dead_push := Vector3.ZERO     # hướng nhát cuối (main.gd đặt khi có sự kiện kill)
+var ragdolling := false
+var blade: MeshInstance3D
+var trail: MeshInstance3D
+var trail_pts: Array = []       # [gốc, mũi, tuổi]
+var glint: MeshInstance3D
+var glint_t := 9.0
+var last_atk_start := -9.0
+const TYPE_COL := { "slash": Color(1, .78, .3), "stab": Color(.45, .85, 1), "over": Color(1, .35, .25) }
 
 func setup(fighter) -> void:
 	f = fighter
@@ -72,6 +83,20 @@ func setup(fighter) -> void:
 		var d := ap.get_animation(nm).length
 		clips[slot] = { name = nm, dur = d, swing = (v[1] if v is Array else 0.0), end = (v[2] if v is Array else d) }
 	_build_tree()
+	# lớp tư thế ra đòn (attack_pose.gd), chạy sau hoạt ảnh
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		if n.visible and n.get_parent() is BoneAttachment3D and n.get_parent().bone_name == "handslot.r": blade = n
+	pose = AttackPose.new(); skel.add_child(pose); pose.setup(self, skel, blade, hold == "two")
+	ragdoll = Ragdoll.new(skel)
+	# vệt lưỡi khi ra đòn và tia loé ở mũi lúc bắt đầu lấy đà, màu theo loại đòn (chém vàng, đâm xanh, đập đỏ)
+	trail = MeshInstance3D.new(); trail.mesh = ImmediateMesh.new(); trail.top_level = true
+	var tm := StandardMaterial3D.new(); tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; tm.vertex_color_use_as_albedo = true
+	tm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; tm.cull_mode = BaseMaterial3D.CULL_DISABLED; tm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	trail.material_override = tm; trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(trail)
+	glint = MeshInstance3D.new(); var gq := QuadMesh.new(); gq.size = Vector2(.5, .5); glint.mesh = gq; glint.top_level = true
+	var gm := StandardMaterial3D.new(); gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; gm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; gm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; gm.albedo_texture = _star_tex(); gm.no_depth_test = true
+	gm.vertex_color_use_as_albedo = false; glint.material_override = gm; glint.visible = false; glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(glint)
 
 func _build_tree() -> void:
 	tree = AnimationTree.new()
@@ -128,6 +153,12 @@ func _pick(_dt: float) -> Variant:
 	return null
 
 func update(dt: float) -> void:
+	# chết: sau 0,12 giây khựng theo clip ngã thì thả thân vật lý
+	if f.state == "dead" and not ragdolling and f.dead_t > .12:
+		ragdolling = true; ragdoll.start(dead_push)
+	elif f.state != "dead" and ragdolling:
+		ragdolling = false; ragdoll.stop()
+	if ragdolling: return
 	position = f.pos; rotation.y = f.yaw + PI
 	var air: bool = f.vel.y != 0
 	if was_air and not air: land_t = 0
@@ -162,6 +193,53 @@ func update(dt: float) -> void:
 	tree.set("parameters/seek_a/seek_request", cur_t)
 	tree.set("parameters/seek_b/seek_request", old_t)
 	tree.set("parameters/blend/blend_amount", blend)
+	_fx(dt)
+
+static var _star: ImageTexture
+static func _star_tex() -> ImageTexture:
+	if _star: return _star
+	var n := 32; var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var dx := absf(x - n / 2.0 + .5) / (n / 2.0); var dy := absf(y - n / 2.0 + .5) / (n / 2.0)
+			var v := maxf(0, 1 - dx * 6) * maxf(0, 1 - dy) + maxf(0, 1 - dy * 6) * maxf(0, 1 - dx) + maxf(0, 1 - sqrt(dx * dx + dy * dy) * 2.2)
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(v, 0, 1)))
+	_star = ImageTexture.create_from_image(img); return _star
+
+## Gốc và mũi lưỡi (toạ độ thế giới) theo mesh vũ khí đang cầm.
+func blade_ends() -> Array:
+	if not blade: return []
+	var g := blade.global_transform
+	return [g * (pose.blade_axis * pose.blade_len * .2), g * (pose.blade_axis * pose.blade_len)]
+
+func _fx(dt: float) -> void:
+	if not blade: return
+	var ty = f.atk_type
+	var col: Color = TYPE_COL.get(ty, Color.WHITE) if ty else Color.WHITE
+	# tia loé: mỗi đòn mới (cả đổi đòn), 0,3 giây đầu của lấy đà
+	if f.state == "windup" and f.atk_start != last_atk_start: last_atk_start = f.atk_start; glint_t = 0
+	glint_t += dt
+	var ends := blade_ends()
+	glint.visible = glint_t < .32 and f.state == "windup" and ends.size() > 0 and visible_to_camera
+	if glint.visible:
+		var k := glint_t / .32
+		glint.global_position = ends[1]; glint.scale = Vector3.ONE * (.4 + sin(k * PI) * 1.1)
+		(glint.material_override as StandardMaterial3D).albedo_color = Color(col.r, col.g, col.b, sin(k * PI))
+	# vệt lưỡi: lưu vị trí lưỡi khi đang ra đòn, mờ dần trong 0,18 giây
+	var swinging: bool = f.state == "release" or (f.state in ["spin", "lunge"] and f.t > .4)
+	for p in trail_pts: p[2] += dt
+	trail_pts = trail_pts.filter(func(p): return p[2] < .18)
+	if swinging and ends.size(): trail_pts.append([ends[0], ends[1], 0.0, col])
+	var im: ImmediateMesh = trail.mesh; im.clear_surfaces()
+	if trail_pts.size() >= 2:
+		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for p in trail_pts:
+			var a := clampf(1 - p[2] / .18, 0, 1) * .55; var c: Color = p[3]
+			im.surface_set_color(Color(c.r, c.g, c.b, 0)); im.surface_add_vertex(p[0])
+			im.surface_set_color(Color(c.r, c.g, c.b, a)); im.surface_add_vertex(p[1])
+		im.surface_end()
+
+var visible_to_camera := true
 
 func set_head_visible(v: bool) -> void:
 	for n in head_meshes: n.visible = v

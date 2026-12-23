@@ -1,5 +1,5 @@
 # Bộ não bot, chuyển từ shared/src/ai.ts: đỡ, phản đòn, nhử, đổi đòn, lách, nhảy qua chém ngang, di chuyển,
-# lách vật cản, giữ chỗ cao. Mọi số ngẫu nhiên lấy từ sim.rng. (Bản thử chưa có phần skill nhân vật.)
+# lách vật cản, giữ chỗ cao, dùng skill và khắc chế skill đối thủ. Mọi số ngẫu nhiên lấy từ sim.rng.
 class_name Brain
 extends RefCounted
 
@@ -30,6 +30,11 @@ var combo_type := "slash"
 var hill = null            # { x, z, until }
 var hill_check_at := 0.0
 var steer_side := 1
+var skill_at = null
+var skill_side := 0
+var skill_check_at := 0.0
+var hold_until := -9.0
+var back_off_until := -9.0
 
 func _init(s: Sim, fighter) -> void:
 	sim = s; f = fighter; reset()
@@ -46,6 +51,7 @@ func reset() -> void:
 	next_attack_at = sim.now + r.rrange(.8, 1.4); threat = null; parry_at = null; counter_at = null; release_at = null; feint_at = null; rip_at = null
 	strafe = 1 if r.chance(.5) else -1; strafe_t = sim.now + r.rrange(.8, 2); force_type = null; morph_to = null; countering = false; morph_seen = null
 	dodge_at = null; jump_at = null; tg = null; aggro = null; aggro_t = -9; combo_at = null
+	skill_at = null; skill_side = 0; skill_check_at = 0; hold_until = -9; back_off_until = -9
 
 func on_enemy_attack(i: Dictionary) -> void:
 	if c().parryP <= 0 or f.state == "dead": return
@@ -74,6 +80,27 @@ func on_enemy_feint(att) -> void:
 		if r.chance(cf.readFeint): parry_at = null
 	elif r.chance(cf.readFeint): release_at = sim.now + .12
 	threat = null
+
+## Đối thủ vừa dùng skill: khắc chế theo từng loại.
+func on_enemy_skill(att, sk: String) -> void:
+	var cf := c(); var r := sim.rng; var now := sim.now; var S: Dictionary = sim.SKILL
+	if cf.readSkill <= 0 or f.state == "dead": return
+	var dist := Vector2(att.pos.x - f.pos.x, att.pos.z - f.pos.z).length()
+	if dist > 6 or not r.chance(cf.readSkill): return
+	var see := now + react()
+	match sk:
+		"lunge":
+			if dist < 5.5 and f.st >= sim.tune.dodgeCost: dodge_at = maxf(see, now + S.lunge.wind - r.rrange(.02, .1)); dodge_side = -1 if r.chance(.5) else 1; parry_at = null
+		"riposte":
+			if f.state == "windup" and f.t < f.dur - .1: feint_at = see
+			hold_until = now + S.riposte.enter + S.riposte.hold + .05; counter_at = null
+		"kick":
+			parry_at = null
+			if f.state == "parry": release_at = see
+			if r.chance(.4) and f.st >= sim.tune.dodgeCost: dodge_at = see; dodge_side = -1 if r.chance(.5) else 1
+		"armor": back_off_until = now + S.armor.dur; hold_until = now + S.armor.dur * .8
+		"wall": hold_until = now + S.wall.enter + S.wall.hold
+		"spin": back_off_until = now + S.spin.wind + S.spin.act; parry_at = null
 
 func on_perfect_parry() -> void:
 	if sim.rng.chance(c().ripP): rip_at = sim.now + (.02 if sim.diff == "hard" else .12)
@@ -112,7 +139,11 @@ func update(dt: float) -> Dictionary:
 		th.decided = true; var ta = th.att
 		if ta.state == "windup" or ta.state == "release":
 			var p: float = (cf.dodgeP * 2 if f.st < 35 else cf.dodgeP) * 1.5
-			if cf.dodgeP > 0 and th.type == "slash" and f.state != "windup" and f.st >= sim.JUMP.cost + 10 and r.chance(cf.dodgeP * 1.2):
+			var sk = Data.character(f.character).skill; var S: Dictionary = sim.SKILL
+			if sk in ["riposte", "wall", "dash"] and f.mom >= S[sk].cost and f.state != "windup" and r.chance(cf.skillP * .5):
+				var lead: float = S.riposte.enter + r.rrange(.05, .3) if sk == "riposte" else S.wall.enter + r.rrange(.05, .4) if sk == "wall" else S.dash.wind + r.rrange(.03, .18)
+				skill_at = maxf(now, th.impact - lead); skill_side = -1 if r.chance(.5) else 1
+			elif cf.dodgeP > 0 and th.type == "slash" and f.state != "windup" and f.st >= sim.JUMP.cost + 10 and r.chance(cf.dodgeP * 1.2):
 				jump_at = maxf(now, th.impact - r.rrange(.12, .3))
 			elif cf.dodgeP > 0 and th.type != "slash" and f.state != "windup" and f.st >= sim.tune.dodgeCost and r.chance(p):
 				dodge_at = maxf(now, th.impact - r.rrange(.18, .26)); dodge_side = -1 if r.chance(.5) else 1
@@ -125,6 +156,7 @@ func update(dt: float) -> Dictionary:
 					counter_at = maxf(now, th.impact - r.pair(cf.cOffset) * sim.tune.counterWindow / 250.0); counter_type = th.type
 				elif ok:
 					parry_at = maxf(now, th.impact - r.pair(cf.offset) * sim.tune.parryWindow / 200.0); release_at = th.impact + .25 + r.next() * .2
+	if skill_at != null and now >= skill_at: skill_at = null; sim.use_skill(f, skill_side); skill_side = 0; threat = null
 	if jump_at != null and now >= jump_at: jump_at = null; sim.jump(f); threat = null
 	if dodge_at != null and now >= dodge_at: dodge_at = null; sim.dodge(f, dodge_side); threat = null
 	if counter_at != null and now >= counter_at:
@@ -152,10 +184,30 @@ func update(dt: float) -> Dictionary:
 	if combo_at != null and now >= combo_at:
 		combo_at = null
 		if f.hand == 0 and (f.state == "release" or f.state == "recovery"): sim.start_attack(f, combo_type)
+	# skill tấn công: xét vài lần mỗi giây khi đủ khí thế
+	var sk2 = Data.character(f.character).skill
+	if sk2 and cf.skillP > 0 and now >= skill_check_at and f.mom >= sim.SKILL[sk2].cost:
+		skill_check_at = now + .4
+		var free: bool = f.state == "idle" or f.state == "parry"
+		var want := false; var side := 0; var K: Dictionary = sim.SKILL
+		match sk2:
+			"kick": want = free and dist < K.kick.range + .5 and (pl.state in ["parry", "stance", "wall"] or pl.armor > 0)
+			"lunge": want = f.state == "idle" and dist > 2.8 and dist < 4.8 and pl.state != "dodge" and r.chance(.6)
+			"armor": want = f.state == "windup" and f.mom >= 100 and dist < f.weapon.slash.range + .5
+			"dash": want = f.state == "idle" and dist < 3.2 and (pl.state in ["parry", "recovery"] or r.chance(.25)); side = -1 if r.chance(.5) else 1
+			"wall":
+				var n := 0
+				for o in sim.fighters: if o != f and o.state != "dead" and Vector2(o.pos.x - f.pos.x, o.pos.z - f.pos.z).length() < 3: n += 1
+				want = free and f.st > 50 and n >= 2
+			"spin":
+				var n := 0
+				for o in sim.fighters: if o != f and o.state != "dead" and Vector2(o.pos.x - f.pos.x, o.pos.z - f.pos.z).length() < K.spin.range + .2: n += 1
+				want = free and (n >= 2 or (n == 1 and (pl.state in ["recovery", "feint"] or r.chance(.3))))
+		if want and r.chance(cf.skillP): sim.use_skill(f, side)
 	# tấn công
-	var pending_def: bool = parry_at != null or counter_at != null or dodge_at != null or jump_at != null or (th != null and not th.decided)
+	var pending_def: bool = parry_at != null or counter_at != null or dodge_at != null or jump_at != null or skill_at != null or (th != null and not th.decided)
 	var rng_w: float = f.weapon.slash.range
-	if f.state == "idle" and not pending_def and now >= next_attack_at and dist <= rng_w + .3 and f.st > 18:
+	if f.state == "idle" and not pending_def and now >= next_attack_at and now >= hold_until and dist <= rng_w + .3 and f.st > 18:
 		var type: String = force_type if force_type else pick(cf.mix, r.next()); force_type = null
 		if sim.diff != "easy":
 			if dist > rng_w - .05 and type == "slash": type = "stab"
@@ -169,7 +221,7 @@ func update(dt: float) -> Dictionary:
 			next_attack_at = now + f.dur + f.atk.rel + f.atk.rec + r.pair(cf.cd)
 	# di chuyển
 	var desired := 1.85
-	if f.st < 25: desired = 4
+	if f.st < 25 or now < back_off_until: desired = 4
 	if pl.state == "dead": desired = 2.5
 	if now > strafe_t: strafe *= -1; strafe_t = now + r.rrange(.8, 2)
 	var fwd := clampf((dist - desired) * 1.6, -1, 1); var sx: float = strafe * cf.strafe * .7 if dist < 3.5 else 0.0
