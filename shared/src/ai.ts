@@ -1,8 +1,8 @@
 // Bot đấu 3 mức: đỡ, phản đòn, nhử, đổi đòn, lách, di chuyển. Mỗi bot có một bộ não riêng và tự chọn mục tiêu,
 // nên dùng được cho cả tay đôi lẫn đánh tự do nhiều người. Mọi số ngẫu nhiên lấy từ sim.rng để chạy giống nhau ở mọi máy.
-import { AtkType, ATK_TYPES, BOT_CFG, characterById, IMPACT_P, JUMP, SKILL, SkillId } from './data.ts';
+import { AtkType, ATK_TYPES, BOT_CFG, characterById, IMPACT_P, JUMP, SKILL, SkillId, TERRAIN } from './data.ts';
 import type { Fighter, Sim } from './sim.ts';
-import { passableAt } from './arena.ts';
+import { floorAt, passableAt, raisedCells } from './arena.ts';
 
 interface Threat { att: Fighter; perceiveAt: number; impact: number; type: AtkType; decided: boolean; }
 export interface EnemyInfo { att: Fighter; type: AtkType; windEnd: number; rel: number; }
@@ -35,6 +35,8 @@ export class Brain {
   private backOffUntil = -9;                // giữ khoảng cách tới lúc này (đối thủ đang Gồng sắt)
   private comboAt: number | null = null;    // song đao: lúc bấm nhát liên hoàn
   private comboType: AtkType = 'slash';
+  private hill: { x: number; z: number; until: number } | null = null; // chỗ cao đang tìm tới (map có bệ)
+  private hillCheckAt = 0;
 
   constructor(private sim: Sim, public f: Fighter) { this.reset(); }
   private get c() { return BOT_CFG[this.sim.diff]; }
@@ -212,7 +214,61 @@ export class Brain {
     if (now > this.strafeT) { this.strafe *= -1; this.strafeT = now + r.range(.8, 2); }
     const fwd = Math.max(-1, Math.min(1, (dist - desired) * 1.6)), sx = dist < 3.5 ? this.strafe * c.strafe * .7 : 0;
     const s = Math.sin(f.yaw), co = Math.cos(f.yaw);
+    if (sim.map.height) { const t = this.terrain(pl, dist, -s * fwd + co * sx, -co * fwd - s * sx); if (t) return t; }
     return this.steer(-s * fwd + co * sx, -co * fwd - s * sx);
+  }
+  /** Map có bệ: giữ chỗ cao, không đứng dưới chân người đang ở trên, tìm bậc để leo lên. null: đi như bình thường. */
+  private terrain(pl: Fighter, dist: number, mx: number, mz: number): { mx: number; mz: number } | null {
+    const f = this.f, m = this.sim.map, now = this.now, r = this.sim.rng, up = pl.pos.y - f.pos.y;
+    if (f.vel.y !== 0) return null;
+    // đang đứng cao hơn: không tự bước xuống, chờ đối thủ leo lên (vẫn đánh khi tới tầm)
+    if (up <= -.4 && dist < 6) {
+      this.hill = null;
+      const L = Math.hypot(mx, mz); if (L < .05) return null;
+      const down = (dx: number, dz: number) => floorAt(m, f.pos.x + dx * .7, f.pos.z + dz * .7) < f.pos.y - .3;
+      if (!down(mx / L, mz / L)) return null;
+      const s = Math.sin(f.yaw), co = Math.cos(f.yaw), sx = this.strafe; // chỉ đi ngang dọc mép
+      if (!down(co * sx, -s * sx)) return this.steer(co * sx * .6, -s * sx * .6);
+      return { mx: 0, mz: 0 };
+    }
+    // đối thủ ở trên cao hơn một bậc: tìm bậc gần nhất để lên, không có thì lùi ra cho đối thủ phải xuống
+    if (up > TERRAIN.step) {
+      const st = this.stairNear(f.pos.y, pl, 6);
+      if (st) return this.goTo(st.x, st.z, 1);
+      if (dist < 3.2) return this.steer(-(pl.pos.x - f.pos.x) / Math.max(dist, .1), -(pl.pos.z - f.pos.z) / Math.max(dist, .1));
+      return null;
+    }
+    // ngang tầm, chưa giáp mặt: đôi khi tìm chỗ cao gần đó đứng chờ
+    if (Math.abs(up) < .3 && now >= this.hillCheckAt) {
+      this.hillCheckAt = now + 1;
+      if (!this.hill && dist > 3 && r.chance(this.sim.diff === 'easy' ? .15 : this.sim.diff === 'hard' ? .55 : .35)) {
+        let best = null as { x: number; z: number; y: number } | null, bd = 1e9;
+        for (const c of raisedCells(m)) { if (c.y < f.pos.y + .9) continue; const d = Math.hypot(c.x - f.pos.x, c.z - f.pos.z) + Math.hypot(c.x - pl.pos.x, c.z - pl.pos.z) * .5; if (d < bd && Math.hypot(c.x - f.pos.x, c.z - f.pos.z) < 7) { bd = d; best = c; } }
+        if (best) this.hill = { x: best.x, z: best.z, until: now + 5 };
+      }
+    }
+    const h = this.hill;
+    if (h) {
+      if (now > h.until || dist < 2.4 || floorAt(m, f.pos.x, f.pos.z) >= floorAt(m, h.x, h.z)) { this.hill = null; return null; }
+      if (floorAt(m, h.x, h.z) - f.pos.y > TERRAIN.step) { const st = this.stairNear(f.pos.y, h, 7); if (st) return this.goTo(st.x, st.z, 1); this.hill = null; return null; }
+      return this.goTo(h.x, h.z, 1);
+    }
+    return null;
+  }
+  /** Ô bậc (cao hơn y đúng nửa mét) gần nhất, ưu tiên ô gần đích. */
+  private stairNear(y: number, goal: { pos?: { x: number; z: number }; x?: number; z?: number }, maxD: number) {
+    const f = this.f, gx = goal.pos ? goal.pos.x : goal.x!, gz = goal.pos ? goal.pos.z : goal.z!;
+    let best = null as { x: number; z: number; y: number } | null, bd = 1e9;
+    for (const c of raisedCells(this.sim.map)) {
+      if (Math.abs(c.y - (y + TERRAIN.level)) > .01) continue;
+      const d = Math.hypot(c.x - f.pos.x, c.z - f.pos.z); if (d > maxD) continue;
+      const v = d + Math.hypot(c.x - gx, c.z - gz) * .7; if (v < bd) { bd = v; best = c; }
+    }
+    return best;
+  }
+  private goTo(x: number, z: number, speed: number) {
+    const dx = x - this.f.pos.x, dz = z - this.f.pos.z, L = Math.hypot(dx, dz) || 1;
+    return this.steer(dx / L * speed, dz / L * speed);
   }
   private steerSide = 1;
   /** Lách vật cản: thử hướng muốn đi, bị cột / tường chắn thì xoay dần sang bên (giữ bên đã chọn để không lắc qua lại). */

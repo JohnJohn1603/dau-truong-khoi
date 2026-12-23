@@ -20,6 +20,17 @@ export function floorCell(m: MapData, i: number, j: number): number {
   let g = levels.get(m); if (!g) levels.set(m, g = unb64(m.height));
   return (g[z * m.w + x] ?? 0) * TERRAIN.level;
 }
+const raisedCache = new WeakMap<MapData, { x: number; z: number; y: number }[]>();
+/** Tâm các ô có mặt đất cao hơn 0 (bệ, bậc), kèm độ cao. Map phẳng: rỗng. */
+export function raisedCells(m: MapData): { x: number; z: number; y: number }[] {
+  let r = raisedCache.get(m); if (r) return r;
+  r = [];
+  if (m.height) for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) {
+    const y = floorCell(m, i + m.x0, j + m.z0);
+    if (y > 0 && !blockedCell(m, i + m.x0, j + m.z0)) r.push({ x: (i + m.x0 + .5) * m.cell, z: (j + m.z0 + .5) * m.cell, y });
+  }
+  raisedCache.set(m, r); return r;
+}
 /** Độ cao mặt đất (mét) tại điểm (x, z). */
 export const floorAt = (m: MapData, x: number, z: number) => floorCell(m, Math.floor(x / m.cell), Math.floor(z / m.cell));
 /** Người có chân ở độ cao y có đi vào được điểm (x, z) không: ô không đặc và mặt đất không cao hơn chân quá một bậc. */
