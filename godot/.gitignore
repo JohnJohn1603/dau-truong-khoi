@@ -1,0 +1,4 @@
+# bộ nhớ đệm của trình chỉnh sửa Godot
+.godot/
+# sinh bởi npm run godot:export (model chép từ content/characters, không lưu hai lần)
+assets/characters/
