@@ -233,8 +233,12 @@ export function attachWeapon(k,weapon){
 }
 /** Left-hand pose of f (null when both hands share the grip). */
 export const offPose=(f,dt,rig)=>offPoseFor(f,dt,rig?rigPose(rig):POSE,rig||null);
+/** Giải phóng bộ nhớ card đồ hoạ của một cây vật thể bỏ đi (hình khối, vật liệu, texture). Cái dùng chung (model đã tải) bị giải phóng
+ *  thì three.js tự nạp lại lần dùng sau, nên an toàn; không giải phóng thì mỗi trận để lại vài chục hình khối và texture. */
+export function disposeTree(o){o.traverse(x=>{if(x.geometry)x.geometry.dispose();const ms=Array.isArray(x.material)?x.material:x.material?[x.material]:[];
+  for(const m of ms){for(const v of Object.values(m))if(v&&v.isTexture)v.dispose();m.dispose();}});}
 export function setupKnight(){
-  for(const k of knights){scene.remove(k.g);for(const m of Object.values(k.ground||{}))scene.remove(m);}knights=[]; // k.ground: vệt skill dưới đất (skillfx.js)
+  for(const k of knights){scene.remove(k.g);disposeTree(k.g);for(const m of Object.values(k.ground||{})){scene.remove(m);disposeTree(m);}}knights=[]; // k.ground: vệt skill dưới đất (skillfx.js)
   for(const b of bots){const k=buildCharacter(b.character,b.tab||TABARD[CFG.diff]);
     attachWeapon(k,b.weapon);addWounds(k,k.mats);scene.add(k.g);knights.push(k);}
   clearPools();
@@ -250,7 +254,7 @@ function placeVmShoulders(){const D=vmRig.dims;for(const[i,s]of[[0,1],[1,-1]])VM
 placeVmShoulders();
 export const VM_POLE=[new THREE.Vector3(.7,-.7,.1),new THREE.Vector3(-.7,-.7,.1)],_vg=new THREE.Vector3(),_ve=new THREE.Euler(0,0,0,'YXZ');
 export function setupViewmodel(){
-  if(vm)for(const o of vm.parts)vmRoot.remove(o);
+  if(vm)for(const o of vm.parts){vmRoot.remove(o);disposeTree(o);}
   const arms=characterArms(player.character,player.tab);vmRig=arms.rig;placeVmShoulders(); // the player's own body and armour
   const pivot=new THREE.Group();pivot.rotation.order='YXZ';const wp=buildWeaponFor(player.weapon);wp.w.scale.setScalar(VM_WPN);pivot.add(wp.w);
   const hold=holdOf(player.weapon);let offPivot=null;
