@@ -13,7 +13,7 @@ export const easeOut=t=>1-(1-t)*(1-t);
 // gameplay tuning from the shared core, plus client-only settings (simulated ping, hit stop, mouse, volume)
 export const DEF={...DEFAULT_TUNING,ping:0,hitstop:70,sens:1,volume:.6};
 export const S=Object.assign({},DEF);
-export const CFG={gm:'duel',diff:'med',pc:DEFAULT_CHARACTER,pw:'sword',bw:'rand',map:DEFAULT_MAP,indicator:true,tType:'rand',tSpeed:'slow',name:''};
+export const CFG={gm:'duel',diff:'med',pc:DEFAULT_CHARACTER,pw:'sword',bw:'rand',map:DEFAULT_MAP,indicator:true,tLesson:'counter',tType:'rand',tSpeed:'slow',name:''};
 try{const s=JSON.parse(localStorage.getItem('dtk-settings')||'{}');Object.assign(S,s.S||{});Object.assign(CFG,s.CFG||{});}catch(e){}
 // a saved weapon may have been removed from the catalog since: fall back instead of breaking the menu
 if(!Object.prototype.hasOwnProperty.call(WEAPONS,CFG.pw))CFG.pw=DEFAULT_WEAPON;
