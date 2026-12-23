@@ -2,7 +2,7 @@
 // Dựng map "Pháo đài": đối xứng tâm qua (-0,5; -0,5): ô (x, z) ↔ (−1−x, −1−z).
 import { writeFileSync } from 'node:fs';
 import { writeVox } from '../assets/vox.mjs';
-const C = { sand: '#c2a66b', brick: '#9a968c', floor: '#8c8a84', slab: '#97948c', pillar: '#85878a', cap: '#6e6a62', torch: '#ffb050', spawn: '#ff00ff', duel: '#00ffff', dirt: '#7a5535' };
+const C = { sand: '#c2a66b', brick: '#9a968c', floor: '#8c8a84', slab: '#97948c', pillar: '#85878a', cap: '#6e6a62', torch: '#ffb050', spawn: '#ff00ff', duel: '#00ffff', dirt: '#b39660' };
 const names = Object.keys(C), pal = ['#000000', ...names.map(n => C[n])];
 const idx = n => names.indexOf(n) + 1;
 const SIZE = [32, 32, 8], set = new Map();

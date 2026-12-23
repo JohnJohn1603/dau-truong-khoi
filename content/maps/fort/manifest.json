@@ -4,7 +4,7 @@
   "order": 40,
   "file": "map.vox",
   "voxel": 1,
-  "materials": { "#c2a66b": "sand", "#7a5535": "dirt", "#9a968c": "brick", "#8c8a84": "cobble", "#97948c": "stone", "#85878a": "stone", "#6e6a62": "stone" },
+  "materials": { "#c2a66b": "sand", "#9a968c": "brick", "#8c8a84": "cobble", "#97948c": "stone", "#85878a": "stone", "#6e6a62": "stone" },
   "floor": ["#8c8a84"],
   "slab": ["#97948c"],
   "markers": { "spawn": "#ff00ff", "duel": "#00ffff", "torch": "#ffb050" },

@@ -2488,7 +2488,7 @@ export const MAP_VISUALS = {
     ]
   },
   "fort": {
-    "url": "assets/maps/fort-e66fd395.bin",
+    "url": "assets/maps/fort-61e509f5.bin",
     "voxel": 1,
     "plane": "meadow",
     "sky": "day",
