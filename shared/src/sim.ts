@@ -2,9 +2,9 @@
 // và luồng hiệp. Chạy theo bước cố định, không biết gì về hiển thị: mọi thứ cần vẽ hay phát âm thanh
 // được báo ra ngoài bằng sự kiện (sim.events). Client và máy chủ chạy cùng đoạn code này.
 import {
-  AtkType, Attack, BOT_CFG, JUMP, STYLE, characterById, COUNTDOWN_S, MOM, PassiveId, SKILL, SkillId, DEFAULT_CHARACTER, DEFAULT_MAP, DEFAULT_TUNING, MapData, mapById, DEFAULT_WEAPON, Diff, DODGE_T, ROUND_END_S, Tuning, TURN_CAP, Weapon, weaponById, WINS_TO_WIN,
+  AtkType, Attack, BOT_CFG, JUMP, STYLE, TERRAIN, characterById, COUNTDOWN_S, MOM, PassiveId, SKILL, SkillId, DEFAULT_CHARACTER, DEFAULT_MAP, DEFAULT_TUNING, MapData, mapById, DEFAULT_WEAPON, Diff, DODGE_T, ROUND_END_S, Tuning, TURN_CAP, Weapon, weaponById, WINS_TO_WIN,
 } from './data.ts';
-import { collideArena, spawnPoints } from './arena.ts';
+import { collideArena, floorAt, spawnPoints } from './arena.ts';
 import { Brain, makeBrain } from './ai.ts';
 import { makeRng, Rng } from './rng.ts';
 
@@ -194,7 +194,7 @@ export class Sim {
   startMatch() { this.round = 1; for (const f of this.fighters) { f.wins = 0; f.mom = MOM.start; } this.startRound(); }
   resetFighter(f: Fighter, x: number, z: number, yaw: number) {
     Object.assign(f, { yaw, hp: 100, st: 100, buffer: null, riposteUntil: 0, lastParryRelease: -9, deadT: 0, flash: 0, killType: null, hitSet: [], dodgeReady: 0, lastDodge: -9, jumpAt: -9, dashAt: -9, armor: 0, quick: 0, hand: 0, comboUntil: 0 });
-    f.pos.x = x; f.pos.z = z; f.pos.y = 0; f.vel.x = f.vel.z = f.vel.y = 0;
+    f.pos.x = x; f.pos.z = z; f.pos.y = floorAt(this.map, x, z); f.vel.x = f.vel.z = f.vel.y = 0;
     this.setState(f, 'idle');
   }
   startRound() {
@@ -272,21 +272,28 @@ export class Sim {
       const v = SKILL.dash.speed, sd = f.skSide, c = Math.cos(f.yaw), s = Math.sin(f.yaw);
       f.vel.x = (c * sd * .85 - s * .45) * v; f.vel.z = (-s * sd * .85 - c * .45) * v;
     }
-    else { const a = 1 - Math.exp(-(f.pos.y > 0 ? JUMP.air : 12) * dt); f.vel.x = lerp(f.vel.x, wx * speed, a); f.vel.z = lerp(f.vel.z, wz * speed, a); } // trên không: đổi hướng chậm
+    else { const a = 1 - Math.exp(-(f.vel.y !== 0 ? JUMP.air : 12) * dt); f.vel.x = lerp(f.vel.x, wx * speed, a); f.vel.z = lerp(f.vel.z, wz * speed, a); } // trên không: đổi hướng chậm
     f.pos.x += f.vel.x * dt; f.pos.z += f.vel.z * dt;
-    if (f.pos.y > 0 || f.vel.y > 0) { // đang nhảy
+    collideArena(f.pos, f.radius, this.map, f.pos.y);
+    const gr = floorAt(this.map, f.pos.x, f.pos.z);
+    if (f.vel.y !== 0 || f.pos.y > gr + 1e-3) { // trên không: đang nhảy, hoặc bước khỏi mép bệ
       f.vel.y -= JUMP.g * dt; f.pos.y += f.vel.y * dt;
-      if (f.pos.y <= 0) { f.pos.y = 0; f.vel.y = 0; this.emit({ k: 'land', f: f.id }); }
-    }
-    collideArena(f.pos, f.radius, this.map);
+      if (f.pos.y <= gr) { if (f.vel.y < -2) this.emit({ k: 'land', f: f.id }); f.pos.y = gr; f.vel.y = 0; }
+    } else if (gr > f.pos.y) f.pos.y = gr; // bước lên bậc
     f.walk += Math.hypot(f.vel.x, f.vel.z) * dt;
   }
   private separate() {
     const m = .9, fs = this.fighters;
     for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++) {
-      const a = fs[i], b = fs[j]; if (a.state === 'dead' || b.state === 'dead') continue;
+      const a = fs[i], b = fs[j]; if (a.state === 'dead' || b.state === 'dead' || Math.abs(a.pos.y - b.pos.y) > 1.2) continue; // một người trên bệ, một người dưới: không xô nhau
       const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
-      if (d < m && d > 1e-4) { const p = (m - d) / 2; b.pos.x += dx / d * p; b.pos.z += dz / d * p; a.pos.x -= dx / d * p; a.pos.z -= dz / d * p; }
+      if (d < m && d > 1e-4) {
+        const p = (m - d) / 2; b.pos.x += dx / d * p; b.pos.z += dz / d * p; a.pos.x -= dx / d * p; a.pos.z -= dz / d * p;
+        if (this.map.height) for (const f of [a, b]) { // không xô nhau lọt vào trong bệ; bị xô lên bậc thì đứng lên bậc
+          collideArena(f.pos, f.radius, this.map, f.pos.y);
+          const gr = floorAt(this.map, f.pos.x, f.pos.z); if (gr > f.pos.y) f.pos.y = gr;
+        }
+      }
     }
   }
   /** Bot xoay về phía mục tiêu, bị giới hạn khi đòn đã vào giai đoạn cuối. */
@@ -370,7 +377,7 @@ export class Sim {
   /** Lách sang trái (side<0) hoặc phải (side>0). Không có lách lùi / tiến. Không bất tử: chỉ thoát khi ra khỏi tầm hoặc cung đòn. */
   /** Nhảy: chỉ khi đứng trên đất, đang đứng thủ / lấy đà / nhử. Nhảy đúng lúc thì qua được đòn chém ngang (không qua đâm, đập). */
   jump(f: Fighter): boolean {
-    if (this.phase !== 'fight' || f.pos.y > 0 || f.vel.y !== 0) return false;
+    if (this.phase !== 'fight' || f.vel.y !== 0 || f.pos.y > floorAt(this.map, f.pos.x, f.pos.z) + 1e-3) return false;
     if (f.state !== 'idle' && f.state !== 'windup' && f.state !== 'feint') return false;
     if (f.st < JUMP.cost) { this.emit({ k: 'noStamina', f: f.id }); return false; }
     this.spend(f, JUMP.cost); f.vel.y = JUMP.v; f.jumpAt = this.now; this.emit({ k: 'jump', f: f.id });
@@ -479,7 +486,7 @@ export class Sim {
           if (checkHits) { // người gần nhất trong cung đạp trước mặt
             let best: Fighter | null = null, bd = 1e9;
             for (const o of this.fighters) {
-              if (o === f || o.state === 'dead') continue;
+              if (o === f || o.state === 'dead' || Math.abs(o.pos.y - f.pos.y) > TERRAIN.reach) continue;
               const { ang, dist } = relAngle(f, o.pos);
               if (dist - o.radius > SKILL.kick.range || Math.abs(ang) > SKILL.kick.arc * Math.PI / 360 + Math.atan2(o.radius, Math.max(dist, .3))) continue;
               if (dist < bd) { bd = dist; best = o; }
@@ -508,7 +515,7 @@ export class Sim {
         if (checkHits && f.t >= S.wind && f.t - dt < S.wind + S.act) for (const o of this.fighters) {
           if (f.state !== 'spin') break;
           if (o === f || o.state === 'dead' || f.hitSet.includes(o.id)) continue;
-          if (Math.hypot(o.pos.x - f.pos.x, o.pos.z - f.pos.z) - o.radius > S.range) continue;
+          if (Math.hypot(o.pos.x - f.pos.x, o.pos.z - f.pos.z) - o.radius > S.range || Math.abs(o.pos.y - f.pos.y) > TERRAIN.reach) continue;
           const how = this.evadeAt(o, 'slash', this.now);
           if (how) { f.hitSet.push(o.id); this.emit({ k: 'dodgeOut', att: f.id, def: o.id, type: 'slash', how }); continue; }
           const g = o.isBot ? 0 : this.graceFor(o);
@@ -535,7 +542,7 @@ export class Sim {
 
   private hitCheck(att: Fighter, def: Fighter, p0: number, p1: number) {
     const a = att.atk!, { ang, dist, z } = relAngle(att, def.pos);
-    if (dist - def.radius > a.range || z < -.2) return;
+    if (dist - def.radius > a.range || z < -.2 || Math.abs(att.pos.y - def.pos.y) > TERRAIN.reach) return;
     // đâm và đập phải chạm đúng thân người (×0,7 bán kính va chạm), chém tính cả vòng va chạm
     const tol = Math.atan2(def.radius * (att.atkType === 'slash' ? 1 : .7), Math.max(dist, .3)), half = a.arc * Math.PI / 360;
     let hit = false;
@@ -652,6 +659,7 @@ export class Sim {
     const br = this.brainOf(def); if (br) { br.aggro = att; br.aggroT = this.now; }
     if (this.noDamage) return;
     if (has(def, 'sturdy')) dmg *= .95;
+    if (att.pos.y - def.pos.y >= TERRAIN.high) dmg *= TERRAIN.highMul; // đánh từ trên cao
     def.hp = Math.max(0, def.hp - dmg);
     const d = this.dirFrom(att, def); def.vel.x += d.x * 3; def.vel.z += d.z * 3;
     if (def.hp <= 0) { def.killType = att.atkType; this.kill(def, att); }

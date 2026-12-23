@@ -1,10 +1,12 @@
 // Cầu nối giữa phần hiển thị và lõi chiến đấu dùng chung (@dtk/shared).
 // Lõi (sim) giữ toàn bộ luật; các biến dưới đây là bản sao chỉ-đọc, cập nhật sau mỗi bước bằng syncCore().
-import { Sim, relAngle as _relAngle, committed as _committed } from '@dtk/shared';
+import { Sim, floorAt, relAngle as _relAngle, committed as _committed } from '@dtk/shared';
 import { S } from './config.js';
 import { G } from './state.js';
 
 export const sim = new Sim(S, (Math.random() * 2 ** 31) | 0);
+/** Chân f cách mặt đất bên dưới bao nhiêu mét (đang nhảy, đang rơi khỏi bệ). */
+export const airOf = f => (f.pos?.y ?? 0) - floorAt(sim.map, f.pos?.x ?? 0, f.pos?.z ?? 0);
 export const player = sim.player;
 export const bot = sim.bots[0];
 // net.js registers itself here (no import, so the core module never waits on the rest of the client)

@@ -1,14 +1,16 @@
 {
   "name": "Rừng thiêng",
-  "desc": "Sân tròn, tế đàn, đá cổ",
+  "desc": "Sân tròn, tế đàn cao giữa sân",
   "order": 20,
   "file": "map.vox",
   "voxel": 1,
-  "materials": { "#5b8a3a": "grass", "#7a5535": "dirt", "#8b8e92": "cobble", "#85878a": "stone", "#654a2c": "log", "#3f6b2a": "leaves", "#4f7a33": "leaves" },
+  "materials": { "#5b8a3a": "grass", "#7a5535": "dirt", "#8b8e92": "cobble", "#85878a": "stone", "#654a2c": "log", "#3f6b2a": "leaves", "#4f7a33": "leaves", "#8f9196": "cobble" },
+  "floor": ["#8b8e92"],
+  "slab": ["#8f9196"],
   "markers": { "spawn": "#ff00ff", "duel": "#00ffff", "torch": "#ffb050" },
   "plane": "meadow",
   "sky": "mist",
   "banners": [],
   "source": { "license": "OWN", "author": "Đấu Trường Khối" },
-  "note": "Bãi cỏ tròn giữa rừng, tường đá rêu. Tế đàn 2×2 giữa sân chắn đường thẳng giữa hai người lúc vào trận; 4 trụ đá có đuốc, 2 cụm đá tảng, 2 thân cây đổ, 2 cây: đặt đối xứng tâm để hai bên công bằng."
+  "note": "Bãi cỏ tròn giữa rừng, tường đá rêu. Tế đàn giữa sân: mặt 4×4 cao 1 m, quanh là bậc 0,5 m, đứng trên đó đánh mạnh hơn; 4 trụ đá có đuốc, 2 cụm đá tảng, 2 thân cây đổ, 2 cây: đặt đối xứng tâm để hai bên công bằng."
 }

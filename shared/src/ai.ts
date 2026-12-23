@@ -2,7 +2,7 @@
 // nên dùng được cho cả tay đôi lẫn đánh tự do nhiều người. Mọi số ngẫu nhiên lấy từ sim.rng để chạy giống nhau ở mọi máy.
 import { AtkType, ATK_TYPES, BOT_CFG, characterById, IMPACT_P, JUMP, SKILL, SkillId } from './data.ts';
 import type { Fighter, Sim } from './sim.ts';
-import { blockedAt } from './arena.ts';
+import { passableAt } from './arena.ts';
 
 interface Threat { att: Fighter; perceiveAt: number; impact: number; type: AtkType; decided: boolean; }
 export interface EnemyInfo { att: Fighter; type: AtkType; windEnd: number; rel: number; }
@@ -221,7 +221,7 @@ export class Brain {
     if (L < .05) return { mx, mz };
     const ux = mx / L, uz = mz / L;
     const free = (dx: number, dz: number) => {
-      for (const d of [.45, .9]) for (const o of [-.32, 0, .32]) if (blockedAt(m, f.pos.x + dx * d - dz * o, f.pos.z + dz * d + dx * o)) return false;
+      for (const d of [.45, .9]) for (const o of [-.32, 0, .32]) if (!passableAt(m, f.pos.x + dx * d - dz * o, f.pos.z + dz * d + dx * o, f.pos.y)) return false;
       return true;
     };
     if (free(ux, uz)) return { mx, mz };

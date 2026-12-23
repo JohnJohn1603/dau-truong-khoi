@@ -100,17 +100,19 @@ async function loadMapFile(url){
   return mapCache.get(url);
 }
 function buildMapMeshes(groups,s){
-  const occ=new Set();for(const[,c]of groups)for(let i=0;i<c.length;i+=3)occ.add(c[i]+','+c[i+1]+','+c[i+2]);
+  // khối nửa (nhóm có đuôi ~h, bậc thang 0,5 m): vẽ nửa dưới, và không che mặt khối bên cạnh
+  const occ=new Set();for(const[key,c]of groups)if(!key.endsWith('~h'))for(let i=0;i<c.length;i+=3)occ.add(c[i]+','+c[i+1]+','+c[i+2]);
   const out=[];
-  for(const[key,c]of groups){
+  for(const[gk,c]of groups){
+    const half=gk.endsWith('~h'),key=half?gk.slice(0,-2):gk,hy=half?.5:1;
     const multi=Array.isArray(MATS[key]),mat=MATS[key]||flatMat,col=MATS[key]?null:new THREE.Color(key);
     const pos=[],nor=[],uv=[],clr=[],idx=[],byFace=[[],[],[],[],[],[]];
     for(let i=0;i<c.length;i+=3){const x=c[i],y=c[i+1],z=c[i+2];
-      BOX_FACES.forEach((n,f)=>{if(!occ.has((x+n[0])+','+(y+n[1])+','+(z+n[2])))byFace[f].push(x,y,z);});}
+      BOX_FACES.forEach((n,f)=>{if(!occ.has((x+n[0])+','+(y+n[1])+','+(z+n[2]))||(half&&f===2))byFace[f].push(x,y,z);});}
     const geo=new THREE.BufferGeometry();let vtx=0;
     byFace.forEach((L,f)=>{const start=idx.length,n=BOX_FACES[f];
       for(let i=0;i<L.length;i+=3){
-        for(let k=0;k<4;k++){const q=FACE_QUADS[f][k];pos.push((L[i]+q[0])*s,(L[i+1]+q[1])*s,(L[i+2]+q[2])*s);nor.push(...n);uv.push(...FACE_UV[k]);if(col)clr.push(col.r,col.g,col.b);}
+        for(let k=0;k<4;k++){const q=FACE_QUADS[f][k];pos.push((L[i]+q[0])*s,(L[i+1]+q[1]*hy)*s,(L[i+2]+q[2])*s);nor.push(...n);uv.push(FACE_UV[k][0],f===2||f===3?FACE_UV[k][1]:FACE_UV[k][1]*hy);if(col)clr.push(col.r,col.g,col.b);}
         idx.push(vtx,vtx+1,vtx+2,vtx,vtx+2,vtx+3);vtx+=4;}
       if(multi&&idx.length>start)geo.addGroup(start,idx.length-start,f);});
     if(!vtx)continue;

@@ -2488,11 +2488,11 @@ export const MAP_VISUALS = {
     ]
   },
   "grove": {
-    "url": "assets/maps/grove-b798af48.bin",
+    "url": "assets/maps/grove-c3f29fb8.bin",
     "voxel": 1,
     "plane": "meadow",
     "sky": "mist",
-    "desc": "Sân tròn, tế đàn, đá cổ",
+    "desc": "Sân tròn, tế đàn cao giữa sân",
     "torches": [
       [
         -3.5,
@@ -2524,11 +2524,11 @@ export const MAP_VISUALS = {
     ]
   },
   "keep": {
-    "url": "assets/maps/keep-4495f97a.bin",
+    "url": "assets/maps/keep-128d69e3.bin",
     "voxel": 1,
     "plane": "meadow",
     "sky": "dusk",
-    "desc": "Sân hẹp và dài, hai hàng cột",
+    "desc": "Sân hẹp và dài, bệ cao giữa sân",
     "torches": [
       [
         -2.5,

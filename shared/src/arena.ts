@@ -1,16 +1,29 @@
 // Va chạm với map: người đấu là hình tròn trên mặt phẳng, map là lưới ô vuông (ô đặc = tường, cột, đá...). Xem MapData trong data.ts.
-import type { MapData } from './data.ts';
+import { TERRAIN, type MapData } from './data.ts';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-const grids = new WeakMap<MapData, Uint8Array>();
-function bits(m: MapData): Uint8Array {
-  let g = grids.get(m); if (g) return g;
-  const s = m.solid.replace(/=+$/, ''), out = new Uint8Array(Math.floor(s.length * 3 / 4));
+function unb64(b: string): Uint8Array {
+  const s = b.replace(/=+$/, ''), out = new Uint8Array(Math.floor(s.length * 3 / 4));
   let acc = 0, n = 0, o = 0;
   for (const ch of s) { acc = (acc << 6) | B64.indexOf(ch); n += 6; if (n >= 8) { n -= 8; out[o++] = (acc >> n) & 255; } }
-  grids.set(m, g = out); return g;
+  return out;
 }
+const grids = new WeakMap<MapData, Uint8Array>(), levels = new WeakMap<MapData, Uint8Array>();
+function bits(m: MapData): Uint8Array { let g = grids.get(m); if (!g) grids.set(m, g = unb64(m.solid)); return g; }
+
+/** Độ cao mặt đất (mét) của ô (i, j). Map phẳng hoặc ngoài lưới: 0. */
+export function floorCell(m: MapData, i: number, j: number): number {
+  if (!m.height) return 0;
+  const x = i - m.x0, z = j - m.z0;
+  if (x < 0 || z < 0 || x >= m.w || z >= m.h) return 0;
+  let g = levels.get(m); if (!g) levels.set(m, g = unb64(m.height));
+  return (g[z * m.w + x] ?? 0) * TERRAIN.level;
+}
+/** Độ cao mặt đất (mét) tại điểm (x, z). */
+export const floorAt = (m: MapData, x: number, z: number) => floorCell(m, Math.floor(x / m.cell), Math.floor(z / m.cell));
+/** Người có chân ở độ cao y có đi vào được điểm (x, z) không: ô không đặc và mặt đất không cao hơn chân quá một bậc. */
+export const passableAt = (m: MapData, x: number, z: number, y: number) => !blockedAt(m, x, z) && floorAt(m, x, z) <= y + TERRAIN.step;
 
 /** Ô (i, j) theo toạ độ lưới thế giới (ô chứa điểm x = i·cell) có bị chặn không. Ngoài lưới: có. */
 export function blockedCell(m: MapData, i: number, j: number): boolean {
@@ -22,14 +35,15 @@ export function blockedCell(m: MapData, i: number, j: number): boolean {
 /** Điểm (x, z) mét có nằm trong ô bị chặn không. */
 export const blockedAt = (m: MapData, x: number, z: number) => blockedCell(m, Math.floor(x / m.cell), Math.floor(z / m.cell));
 
-/** Đẩy một hình tròn (x, z, bán kính r) ra khỏi các ô đặc của map. Sửa trực tiếp p. */
-export function collideArena(p: { x: number; z: number }, r: number, m: MapData): void {
+/** Đẩy một hình tròn (x, z, bán kính r, chân ở độ cao y) ra khỏi các ô đặc của map và các ô cao hơn chân quá một bậc. Sửa trực tiếp p. */
+export function collideArena(p: { x: number; z: number }, r: number, m: MapData, y = 0): void {
+  const top = y + TERRAIN.step;
   const s = m.cell;
   for (let pass = 0; pass < 2; pass++) { // lượt hai gỡ trường hợp bị đẩy từ ô này vào ô bên cạnh (góc tường)
     const i0 = Math.floor((p.x - r) / s), i1 = Math.floor((p.x + r) / s), j0 = Math.floor((p.z - r) / s), j1 = Math.floor((p.z + r) / s);
     let moved = false;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      if (!blockedCell(m, i, j)) continue;
+      if (!blockedCell(m, i, j) && floorCell(m, i, j) <= top) continue;
       const ax = i * s, az = j * s, bx = ax + s, bz = az + s;
       const nx = clamp(p.x, ax, bx), nz = clamp(p.z, az, bz), dx = p.x - nx, dz = p.z - nz, d = Math.hypot(dx, dz);
       if (d >= r) continue;

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { SKILL, characterById } from '@dtk/shared';
 import { holdOf } from './holds.js';
+import { airOf } from '../core.js';
 
 const HOLD_SET = { two: 'two', shield: 'one', dagger: 'one', dual: 'dual' };
 const FADE = 14; // tốc độ trộn giữa hai clip (1/giây): ~0,1 giây
@@ -105,7 +106,7 @@ function pick(k, f) {
       const u = f.t < D.wind ? .12 * f.t / D.wind : .12 + .88 * clamp01((f.t - D.wind) / D.dash);
       return { c, t: u * c.dur }; }
   }
-  if ((f.pos?.y ?? 0) > .08 && C.jump && f.state === 'idle') return { c: C.jump, t: null }; // đang nhảy
+  if (airOf(f) > .08 && C.jump && f.state === 'idle') return { c: C.jump, t: null }; // đang nhảy
   if ((k.landT ?? 9) < LAND_T && C.land && f.state === 'idle' && Math.hypot(f.vel?.x ?? 0, f.vel?.z ?? 0) < 1.2) return { c: C.land, t: k.landT / LAND_T * C.land.dur * .7 }; // khuỵu gối khi chạm đất
   // đứng / di chuyển: theo vận tốc trong khung của người đấu
   const vx = f.vel?.x ?? 0, vz = f.vel?.z ?? 0, sp = Math.hypot(vx, vz), s = Math.sin(f.yaw ?? 0), c = Math.cos(f.yaw ?? 0);
@@ -135,7 +136,7 @@ function locoMix(k, { fwd, side, sp }) {
 export function updateMotion(k, f, dt) {
   if (!k.mixer) return;
   dt = Math.max(0, Math.min(.1, dt || 0));
-  const air = (f.pos?.y ?? 0) > .02; if (k.wasAir && !air) k.landT = 0; k.wasAir = air; k.landT = (k.landT ?? 9) + dt; // vừa tiếp đất
+  const air = airOf(f) > .02; if (k.wasAir && !air) k.landT = 0; k.wasAir = air; k.landT = (k.landT ?? 9) + dt; // vừa tiếp đất
   driveMixer(k, f, dt);
   // thân hình không nghiêng / hạ theo kiểu tự tính (clip ngã tự lo)
   k.g.rotation.x = 0; k.g.rotation.z = 0; k.g.position.y = 0; k.g.rotation.y -= k.yawOff || 0;

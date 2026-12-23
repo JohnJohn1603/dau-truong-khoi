@@ -34,7 +34,16 @@ Map mẫu: `content/maps/arena` (Đấu trường cổ, sân vuông có cột) v
 - Bất kỳ khối nào nằm từ mặt sàn lên tới ngang đầu (1,9 m) đều chặn người: tường, cột, đá, thùng…
 - Khối cao hơn mức đó không chặn: mái, cành cây, cờ treo cao.
 - Muốn khối thấp mà đi xuyên được (cỏ cao, bụi hoa), cho màu đó vào `"pass"`.
-- Lõi game hiện chỉ có mặt phẳng: chưa có bậc thang hay chỗ cao thấp. Nhảy chỉ nâng người lên rồi rơi về sàn, không đứng lên khối được.
+- Mặc định mọi khối thấp đều chặn như tường. Muốn có chỗ cao thấp thì xem mục dưới.
+
+**Địa hình cao thấp (bệ, bậc thang)** — cần `"voxel": 1`.
+- Màu trong `"floor"`: khối đứng lên được, mỗi khối cao 1 m. Chồng hai khối là bệ cao 2 m.
+- Màu trong `"slab"`: khối nửa, vẽ nửa dưới, cao 0,5 m. Dùng làm bậc thang. Khối nửa phải nằm trên cùng của chồng.
+- Mặt đất của một ô = chồng khối `floor` / `slab` liền nhau tính từ mặt sàn lên. Phía trên phải trống ít nhất 1,9 m, không thì ô đó vẫn là tường.
+- Đi bộ bước lên được bậc 0,5 m. Đang nhảy thì lên được bệ cao hơn chỗ đứng 1 m. Bước khỏi mép thì rơi xuống.
+- Đứng cao hơn đối thủ từ 0,4 m thì đòn mạnh hơn 10%. Chênh nhau quá 1,1 m thì đòn không chạm.
+- Chỗ cao hơn ô bên cạnh quá 1 m thì không lên được từ ô đó. Bộ kiểm tra tính điều này khi xét các chỗ xuất phát có đi tới nhau được không.
+- Ví dụ: tế đàn giữa map `grove` (mặt 4×4 cao 1 m, vòng bậc 0,5 m) và bệ giữa map `keep`.
 
 **Tường bao:** luôn dựng tường kín quanh vùng đánh nhau. Thiếu tường thì người chơi bị chặn bởi bức tường vô hình ở mép map, và bộ kiểm tra cảnh báo `MAP_OPEN`.
 
@@ -83,6 +92,7 @@ Texture có sẵn:
 | `sky` | Không khí: `"dusk"` (hoàng hôn, mặc định), `"day"` (trưa nắng), `"mist"` (sương mù, tầm nhìn ~40 m). |
 | `plane` | `"meadow"`: đồng cỏ vô tận bao quanh map. `null` (mặc định): không có, chỉ thấy bầu trời phía dưới mép map. |
 | `banners` | Cờ treo, ví dụ `{ "at": [x, y, z], "rot": 90, "style": 0 }`. Toạ độ tính bằng mét; `rot` là độ xoay quanh trục đứng; `style` 0 là cờ đỏ, 1 là cờ xanh. |
+| `floor`, `slab` | Màu khối đứng lên được (cao 1 m) và khối nửa làm bậc (0,5 m). Xem "Địa hình cao thấp". |
 | `source` | Giấy phép như vũ khí và nhân vật. Map tự dựng ghi `"license": "OWN"`. |
 
 ## Giới hạn
@@ -107,3 +117,4 @@ Texture có sẵn:
 | `MAP_SIZE` | Vùng đi được quá nhỏ (lỗi) hoặc quá rộng (cảnh báo). |
 | `MAP_OPEN` | (Cảnh báo) Vùng đi được chạm mép map, hoặc có chỗ thiếu sàn. |
 | `MAP_BUDGET` | Quá nhiều khối hoặc quá nhiều đuốc. |
+| `MAP_TERRAIN` | Dùng `floor` / `slab` khi `voxel` khác 1. |

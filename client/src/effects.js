@@ -1,14 +1,14 @@
 // Âm thanh tự tạo, hạt (máu, tia lửa) và HUD
 import * as THREE from 'three';
 import { $, ATK_NAME, CFG, KEY_OF, S, lerp, rand } from './config.js';
-import { bot, bots, brainOf, byId, fighters, phase, player, relAngle } from './core.js';
+import { airOf, bot, bots, brainOf, byId, fighters, phase, player, relAngle, sim } from './core.js';
 import { viewOf } from './main.js';
 import { endMatch, onRoundStart, syncScore } from './match.js';
 import { clearReplay, queueReplay } from './replay.js';
 import { G } from './state.js';
 import { lessonEvent, trainResult } from './training.js';
 import { camera, scene } from './world.js';
-import { SKILL, characterById } from '@dtk/shared';
+import { SKILL, characterById, floorAt } from '@dtk/shared';
 import { knights } from './models.js';
 import { blockJolt } from './rig/motion.js';
 import { bloodPool } from './wounds.js';
@@ -62,7 +62,7 @@ export const blood=(p,n)=>emit(p,n,'blood'),sparks=(p,n)=>emit(p,n,'spark');
 export const dust=(f,n)=>emit(new THREE.Vector3(f.pos.x,.08,f.pos.z),n,'dust');
 // bước chân: mỗi ~1,1 m quãng đường (f.walk) trên mặt đất, nhỏ dần theo khoảng cách tới người chơi
 const stepAt=new WeakMap();
-function footsteps(){if(!AC||!smpBuf.size)return;for(const f of fighters){if(f.state==='dead'||(f.pos.y||0)>0){stepAt.set(f,f.walk);continue;}
+function footsteps(){if(!AC||!smpBuf.size)return;for(const f of fighters){if(f.state==='dead'||airOf(f)>.02){stepAt.set(f,f.walk);continue;}
   const last=stepAt.get(f);if(last===undefined||f.walk<last){stepAt.set(f,f.walk);continue;}
   if(f.walk-last>=1.1){stepAt.set(f,f.walk);const d=f===player?0:Math.hypot(f.pos.x-player.pos.x,f.pos.z-player.pos.z);if(d<18)smp(['step0','step1','step2','step3','step4'],(f===player?.22:.3)/(1+d/4));}}}
 export function updateParts(dt){footsteps();for(const p of parts){if(p.life<=0)continue;p.life-=dt;p.v.y-=9.8*dt;p.m.position.addScaledVector(p.v,dt);if(p.m.position.y<.03){p.m.position.y=.03;p.v.set(0,0,0);}if(p.life<=0)p.m.visible=false;}}
@@ -183,7 +183,7 @@ export function handleEvents(evts){
 }
 // blood, hit stop, shake, damage numbers and the player's hit / taken counts for one landed blow
 export function bleed(att,def,dmg,tr){
-  const st=G.stats;SFX.hit();blood(midpoint(att,def),tr?8:14);G.hitstop=S.hitstop/1000;if(!tr)bloodPool(def.pos.x,def.pos.z,Math.min(1,(dmg||20)/45));
+  const st=G.stats;SFX.hit();blood(midpoint(att,def),tr?8:14);G.hitstop=S.hitstop/1000;if(!tr)bloodPool(def.pos.x,def.pos.z,Math.min(1,(dmg||20)/45),floorAt(sim.map,def.pos.x,def.pos.z));
   if(tr){if(def===player){G.hurt=.5;G.shake=Math.max(G.shake,.2);}else dmgNum(def,'trúng');return;}
   if(att===player){if(st){st.hits++;st.dmg+=dmg;}dmgNum(def,Math.round(dmg));G.shake=Math.max(G.shake,.1);}
   if(def===player){if(st)st.taken++;G.shake=Math.max(G.shake,.4);G.hurt=1;}

@@ -1,10 +1,12 @@
 {
   "name": "Sân thành",
-  "desc": "Sân hẹp và dài, hai hàng cột",
+  "desc": "Sân hẹp và dài, bệ cao giữa sân",
   "order": 30,
   "file": "map.vox",
   "voxel": 1,
-  "materials": { "#8b8e92": "cobble", "#9a968c": "brick", "#85878a": "stone", "#654a2c": "log", "#6e6a62": "stone" },
+  "materials": { "#8b8e92": "cobble", "#9a968c": "brick", "#85878a": "stone", "#654a2c": "log", "#6e6a62": "stone", "#8c8a84": "cobble", "#97948c": "stone" },
+  "floor": ["#8c8a84"],
+  "slab": ["#97948c"],
   "markers": { "spawn": "#ff00ff", "duel": "#00ffff", "torch": "#ffb050" },
   "plane": "meadow",
   "sky": "dusk",
@@ -14,5 +16,5 @@
     { "at": [-0.5, 3, 12.98], "rot": 180, "style": 0 }, { "at": [-0.5, 3, -12.98], "rot": 0, "style": 1 }
   ],
   "source": { "license": "OWN", "author": "Đấu Trường Khối" },
-  "note": "Map tay đôi: sân 12×26 m trong tường gạch cao, hai hàng cột chia ba lối dọc, hai rào gỗ thấp giữa sân (đối xứng tâm). Hai người xuất phát ở hai đầu sân, phải tiến dọc lối giữa hoặc vòng qua lối bên."
+  "note": "Map tay đôi: sân 12×26 m trong tường gạch cao, hai hàng cột chia ba lối dọc, hai rào gỗ thấp giữa sân (đối xứng tâm), bệ 4×2 cao 1 m giữa lối giữa với bậc 0,5 m hai đầu. Hai người xuất phát ở hai đầu sân, phải tiến dọc lối giữa hoặc vòng qua lối bên."
 }

@@ -58,11 +58,11 @@ function initPools() {
   }
 }
 /** Vũng máu mới dưới chân người bị chém (x, z); amount 0..1 theo sát thương. */
-export function bloodPool(x, z, amount = .5) {
+export function bloodPool(x, z, amount = .5, y = 0) {
   if (!pools.length) initPools();
   const p = pools[poolI++ % POOL_N];
   p.age = 0; p.size = .35 + amount * .55 + Math.random() * .15;
-  p.m.position.set(x + (Math.random() - .5) * .5, .015 + (poolI % 5) * .001, z + (Math.random() - .5) * .5);
+  p.m.position.set(x + (Math.random() - .5) * .5, y + .015 + (poolI % 5) * .001, z + (Math.random() - .5) * .5);
   p.m.rotation.y = Math.random() * Math.PI * 2; p.m.visible = true;
 }
 export function updatePools(dt) {

@@ -22,6 +22,8 @@ export let acc=0;
 export const GHOST_KEYS=['state','t','dur','atkType','riposte','morphed','yaw','st','hp','walk','flash','deadT','killType','dodgeSide','mom','armor','skSide','hand'];
 export function recordHistory(){if(S.ping<=0)return;for(const b of bots){const h=b.hist||(b.hist=[]);const s={at:now,x:b.pos.x,z:b.pos.z,vx:b.vel.x,vz:b.vel.z};for(const k of GHOST_KEYS)s[k]=b[k];s.y=b.pos.y;h.push(s);if(h.length>90)h.shift();}}
 const hudEl=document.getElementById('hud');
+/** Độ cao vẽ: bám theo độ cao thật, bước lên bậc 0,5 m thì trượt lên trong ~0,1 s thay vì nhảy phắt (nhảy, rơi: bám sát). */
+function smoothY(cur,y,dt){if(cur===undefined||Math.abs(y-cur)>1.2)return y;return y<cur?Math.max(y,cur-dt*9):cur+(y-cur)*(1-Math.exp(-22*dt));}
 export function viewOf(b){
   const online=G.mode==='net';
   if((!online&&S.ping<=0)||!inMatch()||!b.hist||!b.hist.length)return b;
@@ -69,7 +71,7 @@ export function step(t){
   // knights (other fighters, as this player sees them); xem lại pha hạ gục thì dựng theo khung đã ghi
   const rst=inMatch()?replayNow(G.rt,player):null;
   knights.forEach((k,i)=>{const b=bots[i];if(!b)return;const v=phase==='attract'?b:rst?replayView(rst,b):viewOf(b);const g=k.g;g.position.set(v.pos.x,0,v.pos.z);g.rotation.y=v.yaw;
-    const kd=rst?rdt*.5:dt;updateKnight(k,v,poseFor(v,kd,k),kd);g.position.y+=v.pos.y||0; // nhảy
+    const kd=rst?rdt*.5:dt;updateKnight(k,v,poseFor(v,kd,k),kd);k.yS=smoothY(k.yS,v.pos.y||0,rdt);g.position.y+=k.yS; // nhảy, bước lên bậc
     updateWounds(k,v.hp,rdt);
     const fl=v.flash,sg=updateSkillFx(k,v,t/1000);for(const m of k.mats)m.emissive.setRGB(Math.max(fl*.6,sg?sg.r:0),Math.max(fl*.08,sg?sg.g:0),Math.max(fl*.05,sg?sg.b:0));});
   if(rst){const k=rst.pk,v=replayView(rst,player);k.g.visible=true;k.g.position.set(v.pos.x,0,v.pos.z);k.g.rotation.y=v.yaw;
@@ -91,7 +93,7 @@ export function step(t){
       if(ty==='stab'){pitchAdd=1.1*k;back=.45*k;roll=.15*k;}else if(ty==='slash'){roll=1.25*k;pitchAdd=-.15*k;}else{pitchAdd=-.55*k;roll=.35*k;}}
     if(player.state==='stun')roll=Math.sin(now*14)*.03;
     if(player.state==='dodge'){const k=1-player.t/player.dur;roll-=(player.dodgeSide||0)*.07*k;eye-=.07*k;}
-    camera.position.set(player.pos.x+Math.sin(G.camYaw)*back+rand(-sh,sh),eye+(player.pos.y||0)+rand(-sh,sh),player.pos.z+Math.cos(G.camYaw)*back+rand(-sh,sh));
+    camera.position.set(player.pos.x+Math.sin(G.camYaw)*back+rand(-sh,sh),eye+(G.eyeY=smoothY(G.eyeY,player.pos.y||0,rdt))+rand(-sh,sh),player.pos.z+Math.cos(G.camYaw)*back+rand(-sh,sh));
     camera.rotation.set(clamp(G.camPitch+pitchAdd,-1.5,1.5)+rand(-sh,sh)*.4,G.camYaw,roll);
   }else{const a=performance.now()/1000*.12;camera.position.set(Math.sin(a)*9,3.2,Math.cos(a)*9);camera.lookAt(0,1.4,0);}
   if(rst)replayCamera(rst,camera,id=>fighters.find(f=>f.id===id));

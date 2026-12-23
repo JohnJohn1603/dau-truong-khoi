@@ -61,7 +61,11 @@ export function characterById(id: unknown): CharacterInfo {
 
 /** Map dựng bằng MagicaVoxel (content/maps, quy ước: docs/maps.md). Lõi chỉ cần lưới va chạm và chỗ xuất phát; hình nằm ở client.
  *  Ô (i, j) của lưới là hình vuông [(x0 + i)·cell, (x0 + i + 1)·cell] × [(z0 + j)·cell, …] mét; solid: bit (j·w + i), base64. Ngoài lưới coi như tường. */
-export interface MapData { id: string; name: string; order: number; cell: number; x0: number; z0: number; w: number; h: number; solid: string; spawns: [number, number][]; duel: [number, number][]; }
+export interface MapData { id: string; name: string; order: number; cell: number; x0: number; z0: number; w: number; h: number; solid: string; spawns: [number, number][]; duel: [number, number][]; height?: string; }
+/** Địa hình cao thấp. MapData.height (nếu có): mỗi ô một byte, độ cao mặt đất = byte × level mét, cùng thứ tự với solid, base64.
+ *  step: bậc cao nhất bước lên được không cần nhảy (khối nửa 0,5 m); đang nhảy thì cũng cộng step nên nhảy lên được bệ 1 m.
+ *  reach: chênh độ cao tối đa mà đòn còn chạm; high, highMul: đứng cao hơn từ high mét thì đòn mạnh hơn highMul. */
+export const TERRAIN = { level: .5, step: .55, reach: 1.1, high: .4, highMul: 1.1 };
 export const DEFAULT_MAP = 'arena';
 export const MAP_LIST: MapData[] = MAP_DATA;
 const MAP_BY_ID = new Map<string, MapData>(MAP_DATA.map(m => [m.id, m]));
