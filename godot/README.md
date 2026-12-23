@@ -45,6 +45,12 @@ Bản web (`client/`, `server/`, `shared/`) không bị đụng tới.
   - menu chọn chế độ (tay đôi, đánh tự do 4 người, phòng tập), nhân vật, vũ khí, map, độ khó bot;
   - chỉ có góc nhìn thứ nhất. Tay cầm (`scripts/viewmodel.gd`) là hai cánh tay KayKit của chính nhân vật (IK theo chuôi), vũ khí voxel như bản web (`scripts/weapon_model.gd`); thân thật chỉ còn đổ bóng nên thế đỡ không che màn hình;
   - tay lắc theo chuột, nhún theo bước chân, thở, dồn xuống khi tiếp đất;
+  - bốn bộ tư thế riêng: kiếm (cả kiếm khiên, song đao), rìu / chuỳ, giáo, dao găm cầm ngược. Mỗi tư thế đặt bằng vị trí tay và điểm mũi vũ khí nhắm tới; lúc chạm, mũi nằm đúng tâm ngắm;
+  - mỗi đòn đi theo đường cong qua ba điểm (lấy đà → chạm → kết thúc), có nhịp dồn lực cuối lấy đà và vung quá đà khi hồi;
+  - cầm hai tay: tay trái ôm cán đúng chỗ của từng vũ khí; giáo trượt qua tay khi đâm; rìu / chuỳ tay trên nắm sát đầu lúc lấy đà rồi trượt xuống khi bổ (cả khi nhìn đối thủ);
+  - camera theo đòn: chém xoay người theo lưỡi, đập ngẩng lên rồi gập xuống, đâm ngả ra rồi lao tới; tay khựng khi nhử hoặc đổi đòn;
+  - đạp: thấy chân mình đá ra từ mép dưới màn hình;
+  - tay cầm vẽ đè lên cảnh (shader ép độ sâu), nên đứng sát tường hay sát đối thủ không bị xuyên / che;
   - mức đồ hoạ Cao / Vừa / Thấp (mặc định Vừa: bỏ SSIL và sương thể tích, card đồ hoạ tích hợp chạy dư 60 khung/giây);
   - tạm dừng bằng Esc.
 
@@ -98,6 +104,7 @@ godot --path godot -- --auto --shot /tmp/a.png --at 10.5,13,18
 
 - Đổi trận bằng `--map arena`, `--mode ffa`, `--char kaykit-rogue`, `--weapon dagger`.
 - Chụp menu: chỉ cần `--shot`, bỏ `--auto`.
+- Lưới tay cầm góc nhìn thứ nhất: thêm `fp` sau toạ độ camera, ví dụ `godot --path godot res://tests/poses.tscn -- /tmp/fp.png kaykit-knight spear 0 0 fp`. Cột: cuối lấy đà, giữa ra đòn, chạm xong, vung quá đà, đỡ. Biến môi trường `KICK=1` thêm hàng đạp, `WALL=1` đặt tường sát mặt.
 - `--when parry` (hoặc trạng thái khác): chụp lúc người chơi ở trạng thái đó. `--gfx low|med|high`: mức đồ hoạ.
 - Đo thời gian khung: `godot --path godot -- --auto --bench 40` in thời gian khung trung bình / tệ nhất, thời gian card đồ hoạ, và từng khung chậm kèm sự kiện vừa xảy ra.
 

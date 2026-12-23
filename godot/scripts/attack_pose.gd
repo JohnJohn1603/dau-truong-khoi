@@ -31,6 +31,11 @@ var view                     # FighterView
 var bones := {}
 var blade_local := Vector3(0, 1, 0)   # hướng lưỡi trong không gian xương handslot.r
 var two_hand := true
+var grip_l := Vector3(0, -.18, 0)   # chỗ tay trái nắm (không gian vũ khí)
+var wkind := ""
+var wnode: Node3D
+# vũ khí trượt dọc tay phải [lấy đà, kết thúc] (đơn vị vũ khí): giáo đẩy qua tay khi đâm; rìu / chuỳ tay trên trượt xuống khi bổ
+const SLIDE := { "spear": { "stab": [-.06, .3], "over": [0.0, .14] }, "axe": { "over": [-.18, 0.0], "slash": [-.08, 0.0] }, "mace": { "over": [-.18, 0.0], "slash": [-.08, 0.0] } }
 var w := 0.0                 # độ đậm của lớp
 var fp := false              # người chơi trên máy này (góc nhìn thứ nhất)
 var pitch := 0.0             # người chơi: cúi / ngẩng (rad) để tay theo tầm nhìn
@@ -38,7 +43,8 @@ var last := [Vector3.ZERO, Vector3.FORWARD, 0.0, 0.0]
 
 func setup(v, skel: Skeleton3D, wp: Dictionary, two: bool) -> void:
 	view = v; two_hand = two
-	for n in ["head", "spine", "chest", "upperarm.r", "lowerarm.r", "wrist.r", "hand.r", "handslot.r", "upperarm.l", "lowerarm.l", "hand.l"]:
+	grip_l = wp.grip_l; wkind = wp.kind; wnode = wp.w
+	for n in ["head", "spine", "chest", "upperarm.r", "lowerarm.r", "wrist.r", "hand.r", "handslot.r", "upperarm.l", "lowerarm.l", "hand.l", "handslot.l"]:
 		bones[n] = skel.find_bone(n)
 	# khung vũ khí gắn thẳng vào handslot.r: lưỡi theo +Y (dao găm cầm ngược: −Y)
 	blade_local = Vector3(0, -1, 0) if wp.len < 0 else Vector3(0, 1, 0)
@@ -111,12 +117,31 @@ func _process_modification_with_delta(delta: float) -> void:
 	var want_dir := now_dir.slerp(chest_rot * blade, w)
 	if now_dir.dot(want_dir) < .9999: _rot_bone(sk, bones["hand.r"], arc(now_dir, want_dir))
 	if OS.has_environment("POSE_DEBUG"): print(f.state, " ", f.atk_type, " w=", snappedf(w, .01), " tgt=", target.snappedf(.01), " hand=", sk.get_bone_global_pose(bones["hand.r"]).origin.snappedf(.01), " want=", want_dir.snappedf(.01), " got=", (sk.get_bone_global_pose(bones["handslot.r"]).basis * blade_local).normalized().snappedf(.01), " bl=", blade_local.snappedf(.01))
-	# vũ khí hai tay: tay trái nắm chuôi dưới tay phải
+	# vũ khí hai tay: tay trái nắm đúng chỗ trên cán (theo từng vũ khí), bàn tay ôm cán từ phía đối diện
+	var sl := _slide(f)
+	if wnode: wnode.position = Vector3(0, sl * WSCALE, 0)
 	if two_hand and bones["hand.l"] >= 0:
-		var h := sk.get_bone_global_pose(bones["hand.r"]).origin
-		var b2 := (sk.get_bone_global_pose(bones["handslot.r"]).basis * blade_local).normalized()
-		var cur_l := sk.get_bone_global_pose(bones["hand.l"]).origin
-		_ik(sk, bones["upperarm.l"], bones["lowerarm.l"], bones["hand.l"], cur_l.lerp(h - b2 * .2, w), Vector3(.4, -1, -.6))
+		var hs2 := sk.get_bone_global_pose(bones["handslot.r"])
+		var want_slot := Transform3D(hs2.basis.orthonormalized() * Basis(Vector3.UP, PI), hs2 * ((grip_l + Vector3(0, sl, 0)) * WSCALE))
+		var want_hand := want_slot * sk.get_bone_rest(bones["handslot.l"]).affine_inverse()
+		var cur_l := sk.get_bone_global_pose(bones["hand.l"])
+		_ik(sk, bones["upperarm.l"], bones["lowerarm.l"], bones["hand.l"], cur_l.origin.lerp(want_hand.origin, w), Vector3(.4, -1, -.6))
+		var now_l := sk.get_bone_global_pose(bones["hand.l"])
+		var q := now_l.basis.get_rotation_quaternion().slerp(want_hand.basis.get_rotation_quaternion(), w)
+		sk.set_bone_global_pose(bones["hand.l"], Transform3D(Basis(q).scaled(now_l.basis.get_scale()), now_l.origin))
+
+const WSCALE := 1.2 / .7825   # FighterView.WPN / SCALE: vũ khí trong không gian xương
+
+func _slide(f) -> float:
+	var t: Dictionary = SLIDE.get(wkind, {})
+	if f.atk_type == null or not t.has(f.atk_type): return 0.0
+	var v: Array = t[f.atk_type]
+	var p := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
+	match f.state:
+		"windup": return v[0] * _ease_out(minf(1, p / .7))
+		"release": return lerpf(v[0], v[1], _smooth(p))
+		"recovery": return lerpf(v[1], 0, _smooth(p))
+	return 0.0
 
 # ------------------------------------------------------------------ phản ứng: trúng đòn, đỡ trúng, bị bật đòn
 var react_kind := ""

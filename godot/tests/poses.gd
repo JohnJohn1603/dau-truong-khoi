@@ -18,22 +18,34 @@ func _ready() -> void:
 	var fpv := a.size() > 5 and a[5] == "fp"
 	var vm: ViewModel = null
 	if fpv: v.make_first_person(); vm = ViewModel.new(); cam.add_child(vm); vm.setup(f)
+	if fpv and OS.has_environment("WALL"): # tường sát mặt: tay cầm không được bị che
+		var box := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(4, 4, .2); box.mesh = bm; add_child(box)
+		box.global_position = v.eye_pos() + Vector3(0, 0, -.45)
 	var cols := [["windup", .5], ["windup", .95], ["release", .4], ["release", .9]]
-	if fpv: cols = [["windup", .95], ["release", .4], ["release", .9], ["parry", .5]]
+	if fpv: cols = [["windup", .95], ["release", .45], ["release", 1.0], ["recovery", .2], ["parry", .5]]
 	var tiles := []
 	for type in ["slash", "stab", "over"]:
 		for c in cols:
 			var atk: Dictionary = f.weapon[type]
-			f.atk_type = type; f.atk = atk; f.state = c[0]; f.dur = atk.wind if c[0] == "windup" else atk.rel if c[0] == "release" else 1.0
+			f.atk_type = type; f.atk = atk; f.state = c[0]; f.dur = atk.wind if c[0] == "windup" else atk.rel if c[0] == "release" else atk.rec if c[0] == "recovery" else 1.0
 			v.update(.5) # đổi clip
 			for i in 8:
 				f.t = f.dur * c[1] * (i + 1) / 8.0
+				if c[0] == "recovery" and i < 7: f.state = "release"; f.dur = atk.rel; f.t = atk.rel * (i + 1) / 7.0
+				elif c[0] == "recovery": f.state = "recovery"; f.dur = atk.rec; f.t = atk.rec * c[1]
 				v.update(1.0 / 60)
 				if fpv: cam.fov = 85; cam.global_position = v.eye_pos() + Vector3(0, .02, -.06); cam.rotation = Vector3(0, 0, 0); vm.update(1.0 / 60, 0, 0)
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			var img := get_viewport().get_texture().get_image(); img.resize(480, 270)
 			tiles.append(img)
-	var M := Image.create(480 * 4, 270 * 3, false, tiles[0].get_format())
-	for i in tiles.size(): M.blit_rect(tiles[i], Rect2i(0, 0, 480, 270), Vector2i(i % 4 * 480, i / 4 * 270))
+	if fpv and OS.has_environment("KICK"): # thêm hàng đạp
+		for k in [.2, .4, .52, .62, .85]:
+			f.state = "kick"; f.dur = .87; f.atk_type = null
+			for i in 4: f.t = .87 * k * (i + 1) / 4.0; v.update(1.0 / 60); cam.global_position = v.eye_pos() + Vector3(0, .02, -.06); vm.update(1.0 / 60, 0, 0); await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image(); img.resize(480, 270); tiles.append(img)
+	var nc := cols.size()
+	var M := Image.create(480 * nc, 270 * ceili(tiles.size() / float(nc)), false, tiles[0].get_format())
+	for i in tiles.size(): M.blit_rect(tiles[i], Rect2i(0, 0, 480, 270), Vector2i(i % nc * 480, i / nc * 270))
 	M.save_png(out); print("đã chụp ", out); get_tree().quit()

@@ -177,7 +177,7 @@ func _process(dt: float) -> void:
 		if sim.now >= bench:
 			var ft := bench_ft.slice(30); ft.sort()
 			var avg: float = ft.reduce(func(a, b): return a + b, 0.0) / ft.size()
-			var g := bench_gpu.slice(30); g.sort()
+			var g := bench_gpu.slice(30).filter(func(x): return x > 0 and x < 1000); g.sort()
 			print("card đồ hoạ: trung bình %.1f ms, 95%% %.1f ms, tệ nhất %.1f ms" % [g.reduce(func(a, b): return a + b, 0.0) / g.size(), g[int(g.size() * .95)], g[-1]])
 			print("khung: trung bình %.1f ms, 99%% %.1f ms, tệ nhất %.1f ms, %d khung > 25 ms" % [avg, ft[int(ft.size() * .99)], ft[-1], ft.filter(func(x): return x > 25).size()])
 			get_tree().quit()
@@ -226,7 +226,8 @@ func _camera(dt: float) -> void:
 	cam.position = eye + jitter
 	var roll := clampf(me.dead_t / .8, 0, 1) * .5 if me.state == "dead" else 0.0
 	hurt_roll = lerpf(hurt_roll, 0, 1 - exp(-6 * dt)); cam_kick = lerpf(cam_kick, 0, 1 - exp(-12 * dt))
-	cam.rotation = Vector3(pitch + cam_kick, me.yaw, roll + hurt_roll)
+	cam.rotation = Vector3(pitch + cam_kick + vm.cam_rot.x, me.yaw + vm.cam_rot.y, roll + hurt_roll + vm.cam_rot.z)
+	cam.position += cam.basis * vm.cam_pos
 
 func _footsteps() -> void:
 	for f in sim.fighters:

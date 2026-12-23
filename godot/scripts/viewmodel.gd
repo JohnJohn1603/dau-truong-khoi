@@ -8,17 +8,88 @@
 class_name ViewModel
 extends Node3D
 
-const IDLE := [Vector3(.24, -.3, -.52), Vector3(-.22, .9, -.38), Vector3(.9, .2, .3)]
-const KEYS := {
-	"slash": [[Vector3(.5, -.1, -.42), Vector3(.6, .55, -.55), Vector3(0, 1, 0)], [Vector3(-.42, -.28, -.5), Vector3(-.9, .05, -.45), Vector3(0, 1, 0)]],
-	"stab": [[Vector3(.26, -.3, -.32), Vector3(-.32, .32, -1), Vector3(1, .2, 0)], [Vector3(.08, -.24, -.78), Vector3(-.2, .22, -1), Vector3(1, .2, 0)]],
-	"over": [[Vector3(.26, .04, -.36), Vector3(-.2, .92, .3), Vector3(1, 0, 0)], [Vector3(.06, -.34, -.62), Vector3(-.05, -.32, -1), Vector3(1, 0, 0)]],
+# Bộ tư thế theo kiểu vũ khí. Mỗi tư thế [vị trí tay phải, điểm mũi vũ khí nhắm tới, pháp tuyến] trong không gian camera
+# (x phải, y lên, −z trước); hướng lưỡi = mũi − tay. Lúc chạm, mũi nhắm đúng tâm ngắm nên lưỡi hiện thành một đường
+# từ góc dưới vào giữa màn hình. Pháp tuyến: kiếm / dao = mặt phẳng lưỡi (lưỡi sắc hai bên); rìu / chuỳ = ngược hướng
+# lưỡi rìu (đầu rìu ở phía −pháp tuyến).
+# Đòn: [lấy đà, chạm, kết thúc], đi theo đường cong qua ba điểm. "slide": vũ khí trượt dọc tay phải ở [lấy đà, kết thúc]
+# (giáo đẩy qua tay khi đâm; rìu / chuỳ: tay trên nắm sát đầu lúc lấy đà rồi trượt xuống khi bổ).
+const SETS := {
+	"blade": {
+		"idle": [Vector3(.26, -.3, -.5), Vector3(.05, .3, -.95), Vector3(.9, .2, .3)],
+		"guard": [Vector3(-.2, -.14, -.5), Vector3(.62, .1, -.62), Vector3(0, 0, 1)],
+		"stun": [Vector3(.46, -.5, -.4), Vector3(.75, -.05, -.9), Vector3(1, 0, 0)],
+		"slash": [[Vector3(.5, -.04, -.4), Vector3(1.15, .32, -.8), Vector3(0, 1, 0)],
+			[Vector3(.14, -.18, -.6), Vector3(-.3, -.02, -1.4), Vector3(0, 1, 0)],
+			[Vector3(-.38, -.28, -.48), Vector3(-1.2, -.32, -.8), Vector3(0, 1, 0)]],
+		"stab": [[Vector3(.34, -.3, -.28), Vector3(.08, -.02, -1.1), Vector3(1, .2, 0)],
+			[Vector3(.27, -.25, -.55), Vector3(0, 0, -1.4), Vector3(1, .2, 0)],
+			[Vector3(.24, -.23, -.7), Vector3(0, 0, -1.55), Vector3(1, .2, 0)]],
+		"over": [[Vector3(.24, .04, -.42), Vector3(.18, .92, -.32), Vector3(1, 0, 0)],
+			[Vector3(.16, -.04, -.6), Vector3(0, .45, -1.3), Vector3(1, 0, 0)],
+			[Vector3(.1, -.13, -.62), Vector3(-.55, -.6, -.9), Vector3(1, 0, 0)]],
+	},
+	"heavy": {
+		"idle": [Vector3(.22, -.34, -.46), Vector3(.12, .45, -.75), Vector3(.9, 0, .4)],
+		"guard": [Vector3(-.12, -.16, -.46), Vector3(.62, .05, -.5), Vector3(0, -1, 0)],
+		"stun": [Vector3(.44, -.52, -.38), Vector3(.65, .05, -.85), Vector3(1, 0, 0)],
+		"slash": [[Vector3(.46, -.1, -.36), Vector3(1.0, .32, -.7), Vector3(.7, 0, .7)],
+			[Vector3(.14, -.2, -.58), Vector3(-.2, -.04, -1.3), Vector3(1, 0, -.35)],
+			[Vector3(-.36, -.32, -.48), Vector3(-1.1, -.4, -.75), Vector3(.3, 0, -.95)]],
+		"stab": [[Vector3(.32, -.3, -.28), Vector3(.1, 0, -1.0), Vector3(1, 0, 0)],
+			[Vector3(.26, -.25, -.55), Vector3(0, 0, -1.3), Vector3(1, 0, 0)],
+			[Vector3(.22, -.23, -.68), Vector3(0, 0, -1.4), Vector3(1, 0, 0)]],
+		"over": [[Vector3(.2, .08, -.34), Vector3(.16, .85, -.05), Vector3(0, -.4, .9)],
+			[Vector3(.14, -.06, -.58), Vector3(0, .45, -1.15), Vector3(0, .8, .55)],
+			[Vector3(.1, -.14, -.6), Vector3(-.5, -.6, -.95), Vector3(0, .78, -.62)]],
+		"slide": { "over": [-.16, 0.0], "slash": [-.08, 0.0] },
+	},
+	"spear": {
+		"idle": [Vector3(.24, -.32, -.5), Vector3(.0, .05, -1.8), Vector3(1, 0, 0)],
+		"guard": [Vector3(-.08, -.2, -.48), Vector3(.95, .45, -.9), Vector3(0, 0, 1)],
+		"stun": [Vector3(.42, -.5, -.4), Vector3(.75, .5, -1.4), Vector3(1, 0, 0)],
+		"slash": [[Vector3(.44, -.18, -.42), Vector3(1.4, .3, -1.2), Vector3(0, 1, 0)],
+			[Vector3(.16, -.22, -.58), Vector3(-.35, -.02, -1.9), Vector3(0, 1, 0)],
+			[Vector3(-.3, -.3, -.5), Vector3(-1.5, -.2, -1.0), Vector3(0, 1, 0)]],
+		"stab": [[Vector3(.34, -.3, -.24), Vector3(.05, -.02, -1.5), Vector3(1, 0, 0)],
+			[Vector3(.27, -.25, -.48), Vector3(0, 0, -1.9), Vector3(1, 0, 0)],
+			[Vector3(.25, -.24, -.58), Vector3(0, 0, -2.1), Vector3(1, 0, 0)]],
+		"over": [[Vector3(.24, .02, -.36), Vector3(.1, 1.0, -1.1), Vector3(1, 0, 0)],
+			[Vector3(.15, -.1, -.58), Vector3(0, .35, -1.9), Vector3(1, 0, 0)],
+			[Vector3(.1, -.16, -.58), Vector3(-.1, -.6, -1.9), Vector3(1, 0, 0)]],
+		"slide": { "stab": [-.06, .26], "over": [0.0, .12] },
+	},
+	"dagger": { # cầm ngược: lưỡi chìa ra dưới nắm tay, nằm ngang sang trái để không bị nắm tay che
+		"idle": [Vector3(.24, -.22, -.45), Vector3(-.04, -.32, -.56), Vector3(0, 1, 0)],
+		"guard": [Vector3(.06, -.1, -.42), Vector3(-.28, .0, -.46), Vector3(0, 0, 1)],
+		"stun": [Vector3(.44, -.46, -.4), Vector3(.3, -.62, -.5), Vector3(0, 1, 0)],
+		"slash": [[Vector3(.46, -.04, -.38), Vector3(.42, -.36, -.44), Vector3(1, 0, 0)],
+			[Vector3(.1, -.12, -.5), Vector3(-.2, -.2, -.62), Vector3(0, 1, 0)],
+			[Vector3(-.3, -.24, -.44), Vector3(-.56, -.3, -.38), Vector3(0, 1, 0)]],
+		"stab": [[Vector3(.32, -.18, -.28), Vector3(.06, -.24, -.34), Vector3(0, 1, 0)],
+			[Vector3(.22, -.1, -.55), Vector3(-.08, -.18, -.62), Vector3(0, 1, 0)],
+			[Vector3(.2, -.08, -.68), Vector3(-.1, -.16, -.76), Vector3(0, 1, 0)]],
+		"over": [[Vector3(.22, .14, -.36), Vector3(0, .06, -.5), Vector3(0, 1, 0)],
+			[Vector3(.14, -.02, -.52), Vector3(-.08, -.22, -.64), Vector3(1, 0, 0)],
+			[Vector3(.1, -.18, -.56), Vector3(-.06, -.48, -.62), Vector3(1, 0, 0)]],
+	},
 }
-const GUARD := [Vector3(.14, -.17, -.5), Vector3(-1, .26, -.06), Vector3(0, 0, 1)]
-const STUN := [Vector3(.46, -.5, -.4), Vector3(.4, .55, -.7), Vector3(1, 0, 0)]
+
+## Đổi [tay, mũi, pháp tuyến] → [tay, hướng lưỡi, pháp tuyến].
+static func _prep(src: Dictionary) -> Dictionary:
+	var out := {}
+	for k in src:
+		var v = src[k]
+		if k == "slide": out[k] = v; continue
+		if v[0] is Array: out[k] = v.map(func(q): return [q[0], (q[1] - q[0]).normalized(), q[2]])
+		else: out[k] = [v[0], (v[1] - v[0]).normalized(), v[2]]
+	return out
+
 const ARC_C := Vector3(0, -.25, -.05)   # tâm cung quét (vai)
 const SHIELD_IDLE := Vector3(-.34, -.36, -.5)
-const SHIELD_GUARD := Vector3(-.06, -.14, -.42)
+const SHIELD_GUARD := Vector3(-.2, -.22, -.46)   # mép trên khiên ngang tâm ngắm, không che đối thủ
+var P: Dictionary          # bộ tư thế đang dùng
+var IDLE: Array
 
 var f
 var wp: Dictionary
@@ -30,10 +101,10 @@ var body: Node3D           # bản sao model nhân vật, chỉ hiện hai cánh
 var sk: Skeleton3D
 var B := {}                # chỉ số xương
 var reach := 0.0           # chiều dài cánh tay (không gian xương)
-const BODY_S := .6
+const BODY_S := .52
 const BODY_BASE := Vector3(0, -1.02, .04)
 var two_hand := false
-var cur := IDLE.duplicate()
+var cur: Array
 var cur_off := [Vector3(-.24, -.3, -.52), Vector3(.22, .9, -.38), Vector3(-.9, .2, .3)]
 var sway := Vector2.ZERO
 var last_yaw := 0.0
@@ -41,6 +112,9 @@ var last_pitch := 0.0
 var jolt := Vector3.ZERO     # dội (vị trí) đang tắt dần
 var jolt_r := Vector3.ZERO   # dội (góc)
 var land := 0.0
+var shield_t := Transform3D(Basis(), SHIELD_IDLE)
+var slide := 0.0
+const LEFT_FLIP := Basis(Vector3.UP, PI)   # tay trái ôm chuôi từ phía đối diện           # vũ khí trượt dọc tay phải (đơn vị không gian tay cầm)
 var was_air := false
 
 func setup(fighter) -> void:
@@ -49,6 +123,8 @@ func setup(fighter) -> void:
 	grip = Node3D.new(); add_child(grip)
 	wp.w.scale = Vector3.ONE * .78; grip.add_child(wp.w)
 	two_hand = not (wp.kind in ["shield", "dual", "dagger"])
+	P = _prep(SETS[{ "axe": "heavy", "mace": "heavy", "spear": "spear", "dagger": "dagger" }.get(wp.kind, "blade")])
+	IDLE = P.idle; cur = IDLE.duplicate()
 	var c: Dictionary = Data.character(f.character)
 	var arm: Dictionary = c.get("fpArm", {}) if c.get("fpArm") else { sleeve = "cloth:#5a5a6a", cuff = "leather:#6b4a2e", glove = "leather:#4a3020" }
 	_kaykit_arms(c.id)
@@ -56,6 +132,49 @@ func setup(fighter) -> void:
 	off_grip = Node3D.new(); add_child(off_grip)
 	if wp.off: wp.off.scale = Vector3.ONE * .72; off_grip.add_child(wp.off)
 	for n in find_children("*", "GeometryInstance3D", true, false): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fp_materials(self)
+
+# Tay cầm vẽ đè lên cảnh: độ sâu ép sát camera nên không bao giờ xuyên tường / bị đối thủ đứng sát che.
+const FP_SHADER := """
+shader_type spatial;
+uniform vec4 albedo : source_color = vec4(1.0);
+uniform sampler2D tex : source_color, filter_linear_mipmap;
+uniform bool use_tex = false;
+uniform float rough = 0.8;
+uniform float metal = 0.0;
+void vertex() {
+	POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
+	POSITION.z = mix(POSITION.z, POSITION.w, 0.9);
+}
+void fragment() {
+	vec3 c = albedo.rgb;
+	if (use_tex) c *= texture(tex, UV).rgb;
+	ALBEDO = c; ROUGHNESS = rough; METALLIC = metal;
+}
+"""
+static var _fp_shader: Shader
+static var _fp_cache := {}
+
+static func _fp_mat(m: Material) -> Material:
+	if not m is BaseMaterial3D: return m
+	if _fp_cache.has(m): return _fp_cache[m]
+	if _fp_shader == null: _fp_shader = Shader.new(); _fp_shader.code = FP_SHADER
+	var b := m as BaseMaterial3D
+	var sm := ShaderMaterial.new(); sm.shader = _fp_shader
+	sm.set_shader_parameter("albedo", b.albedo_color)
+	if b.albedo_texture: sm.set_shader_parameter("tex", b.albedo_texture); sm.set_shader_parameter("use_tex", true)
+	sm.set_shader_parameter("rough", b.roughness); sm.set_shader_parameter("metal", b.metallic)
+	_fp_cache[m] = sm
+	return sm
+
+static func _fp_materials(root: Node) -> void:
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.material_override: mi.material_override = _fp_mat(mi.material_override); continue
+		if mi.mesh == null: continue
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i)
+			if m: mi.set_surface_override_material(i, _fp_mat(m))
 
 func _kaykit_arms(id: String) -> void:
 	var m: Node3D = load("res://assets/characters/%s.glb" % id).instantiate()
@@ -149,32 +268,60 @@ func _lerp_pose(a: Array, b: Array, t: float, arc := true) -> Array:
 static func _mirror(p: Array) -> Array:
 	return [Vector3(-p[0].x, p[0].y, p[0].z), Vector3(-p[1].x, p[1].y, p[1].z), Vector3(-p[2].x, p[2].y, p[2].z)]
 
-## Tư thế đích cho tay đang ra đòn; snap: theo ngay không làm mượt (ra đòn phải gắt).
+## Đường cong qua ba tư thế a → m → b (m ở giữa), u ∈ [0, 1]; quá 1: vung quá đà theo đà cuối.
+static func _path(k: Array, u: float) -> Array:
+	var A: Array = k[0]; var M: Array = k[1]; var B: Array = k[2]
+	var C: Vector3 = M[0] * 2 - (A[0] + B[0]) / 2  # điểm điều khiển để đường cong đi qua M ở u = .5
+	var uu := minf(u, 1.0)
+	var p: Vector3 = A[0] * (1 - uu) * (1 - uu) + C * 2 * (1 - uu) * uu + B[0] * uu * uu
+	var d: Vector3; var n: Vector3
+	if uu < .5: d = (A[1] as Vector3).normalized().slerp((M[1] as Vector3).normalized(), uu * 2); n = (A[2] as Vector3).lerp(M[2], uu * 2)
+	else: d = (M[1] as Vector3).normalized().slerp((B[1] as Vector3).normalized(), uu * 2 - 1); n = (M[2] as Vector3).lerp(B[2], uu * 2 - 1)
+	if u > 1: # quá đà: tiếp tục theo hướng M → B
+		var e := u - 1
+		p += (B[0] - M[0]) * e; d = d.slerp((B[1] - M[1] * .5).normalized(), clampf(e, 0, 1))
+	return [p, d, n]
+
+## Tư thế đích; snap: theo ngay, không làm mượt (ra đòn phải gắt). Trả [tư thế, snap, trượt cán].
 func _target() -> Array:
 	var p := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
 	var ty = f.atk_type
+	var sl: Dictionary = P.get("slide", {})
+	var slide: Array = sl.get(ty, [0.0, 0.0]) if ty else [0.0, 0.0]
 	match f.state:
 		"windup":
-			var k: Array = KEYS[ty]
-			return [_lerp_pose(IDLE, k[0], 1 - pow(1 - minf(1, p / .7), 2)), false]
+			var k: Array = P[ty]
+			# tới thế lấy đà trong 70% đầu, rồi dồn thêm chút (căng như lò xo) và rung nhẹ trước khi tung
+			var r := 1 - pow(1 - minf(1, p / .7), 2)
+			var pose := _lerp_pose(IDLE, k[0], r)
+			if p > .7:
+				var c := (p - .7) / .3
+				pose[0] += (k[0][0] - k[1][0]).normalized() * .03 * c + Vector3(sin(f.t * 70), cos(f.t * 63), 0) * .002 * c
+			return [pose, false, slide[0] * r]
 		"release":
-			var k: Array = KEYS[ty]
-			var q := p * p * (3 - 2 * p) if ty == "slash" else 1 - pow(1 - p, 3)
-			return [_lerp_pose(k[0], k[1], q), true]
+			var k: Array = P[ty]
+			# nhanh dần tới điểm chạm (~45%) rồi chậm lại
+			var q := pow(p, 1.35) * (3 - 2 * pow(p, 1.35))
+			return [_path(k, q), true, lerpf(slide[0], slide[1], q)]
 		"recovery":
-			if ty == null or not KEYS.has(ty): return [IDLE, false]
-			return [_lerp_pose(KEYS[ty][1], IDLE, p * p * (3 - 2 * p)), true]
-		"parry", "wall", "stance": return [GUARD, false]
-		"stun", "recoil": return [STUN, false]
+			if ty == null or not P.has(ty): return [IDLE, false, 0.0]
+			# vung quá đà 25% đầu, rồi thu về
+			var o := .18 * sin(minf(p / .25, 1) * PI / 2)
+			var back := smoothstep(.2, 1, p)
+			return [_lerp_pose(_path(P[ty], 1 + o * (1 - back)), IDLE, back), true, lerpf(slide[1], 0, back)]
+		"parry", "wall", "stance": return [P.guard, false, 0.0]
+		"stun", "recoil": return [P.stun, false, 0.0]
+		"feint": return [_lerp_pose(P.guard, IDLE, .6), false, 0.0]
 		"lunge":
-			var k: Array = KEYS["stab"]
-			return [_lerp_pose(k[0], k[1], clampf((f.t - .45) / .3, 0, 1)), true]
+			var k: Array = P["stab"]
+			return [_path(k, clampf((f.t - .45) / .3, 0, 1)), true, (P.get("slide", {}).get("stab", [0.0, 0.0]) as Array)[1] * clampf((f.t - .45) / .3, 0, 1)]
 		"spin":
-			var k: Array = KEYS["slash"]
-			return [k[0] if f.t < .45 else _lerp_pose(k[0], k[1], clampf((f.t - .45) / .35, 0, 1)), f.t >= .45]
-		"kick", "dash", "dodge": return [_lerp_pose(IDLE, STUN, .35, false), false]
-		"dead": return [[Vector3(.3, -.9, -.4), Vector3(.5, .3, -.6), Vector3(1, 0, 0)], false]
-	return [IDLE, false]
+			var k: Array = P["slash"]
+			return [k[0] if f.t < .45 else _path(k, clampf((f.t - .45) / .35, 0, 1.2)), f.t >= .45, 0.0]
+		"kick": return [_lerp_pose(IDLE, P.guard, .35, false), false, 0.0]
+		"dash", "dodge": return [_lerp_pose(IDLE, P.stun, .3, false), false, 0.0]
+		"dead": return [[Vector3(.3, -.9, -.4), Vector3(.5, .3, -.6), Vector3(1, 0, 0)], false, 0.0]
+	return [IDLE, false, 0.0]
 
 ## Đỡ trúng / bị đánh / đòn bị bật: dội tay cầm.
 func kick(kind: String) -> void:
@@ -185,14 +332,54 @@ func kick(kind: String) -> void:
 		"bounced": jolt += Vector3(.12, .02, .1); jolt_r += Vector3(.2, .4, -.4)
 		"connect": jolt += Vector3(-.01, .015, .03); jolt_r += Vector3(.08, 0, 0)
 
+# ------------------------------------------------------------------ camera theo đòn, khựng khi nhử / đổi đòn
+var cam_rot := Vector3.ZERO     # (cúi / ngẩng, xoay, nghiêng) cộng vào camera
+var cam_pos := Vector3.ZERO     # dời camera (không gian camera)
+var last_state := ""
+var last_type = null
+
+## Đích camera theo đòn: chém xoay người theo lưỡi, đập ngẩng rồi gập xuống, đâm ngả ra rồi lao tới.
+func _cam_target() -> Array:
+	var p := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
+	var ty = f.atk_type
+	var r := Vector3.ZERO; var t := Vector3.ZERO
+	var side := -1.0 if wp.kind == "dual" and f.hand == 1 else 1.0 # song đao tay trái: chém ngược chiều
+	var w := 0.0
+	match f.state:
+		"windup": w = 1 - pow(1 - minf(1, p / .7), 2)
+		"release": w = 1 - 2 * smoothstep(0, 1, p)   # 1 → −1: đi từ thế lấy đà qua phía bên kia
+		"recovery": w = -1 + smoothstep(0, 1, p)
+		_: return [r, t]
+	match ty:
+		"slash": r = Vector3(0, -.035 * side, .018 * side) * w
+		"over": r = Vector3(.03 * w if w > 0 else .05 * w, 0, 0)
+		"stab": t = Vector3(0, 0, .035 * w if w > 0 else .07 * w)
+	return [r, t]
+
+func _events() -> void:
+	if f.state != last_state:
+		if f.state == "feint": jolt += Vector3(.02, -.035, .08); jolt_r += Vector3(-.25, .1, .15)
+		if f.state == "kick": jolt += Vector3(0, -.05, .06)
+		last_state = f.state
+	if f.state == "windup" and last_type != null and f.atk_type != last_type: jolt += Vector3(-.02, .02, .05); jolt_r += Vector3(.1, -.2, 0) # đổi đòn
+	last_type = f.atk_type
+
 func update(dt: float, yaw: float, pitch: float) -> void:
+	_events()
+	var ct := _cam_target()
+	var snap: float = 1 - exp(-(26.0 if f.state == "release" else 12.0) * dt)
+	cam_rot = cam_rot.lerp(ct[0], snap); cam_pos = cam_pos.lerp(ct[1], snap)
+	_kick_leg(dt)
 	# đòn của tay nào: song đao nhát hai (hand = 1) chém bằng tay trái
 	var left: bool = wp.kind == "dual" and f.hand == 1 and f.state in ["windup", "release", "recovery"]
 	var tg := _target()
 	var pose: Array = tg[0]
 	var main_t: Array = IDLE if left else pose
 	var off_t: Array = _mirror(pose) if left else _mirror(IDLE)
+	if wp.kind == "dagger": off_t = [Vector3(-.32, -.46, -.5), Vector3(.2, .9, -.3), Vector3(-.9, .2, .3)] # tay không: hạ thấp
+	if wp.kind == "shield" and f.state in ["parry", "wall", "stance"]: main_t = _lerp_pose(IDLE, P.stun, .25, false) # khiên đỡ, kiếm thu về
 	var k := 1.0 if tg[1] else 1 - exp(-22 * dt)
+	slide = lerpf(slide, tg[2], 1.0 if tg[1] else 1 - exp(-22 * dt))
 	_trail.call_deferred(dt, left)
 	cur = _lerp_pose(cur, main_t, k, false) if not left else _lerp_pose(cur, IDLE, 1 - exp(-16 * dt), false)
 	cur_off = _lerp_pose(cur_off, off_t, k if left else 1 - exp(-16 * dt), false)
@@ -210,18 +397,20 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	jolt = jolt.lerp(Vector3.ZERO, 1 - exp(-9 * dt)); jolt_r = jolt_r.lerp(Vector3.ZERO, 1 - exp(-9 * dt))
 	var bl: Vector3 = cur[1] if wp.len >= 0 else -cur[1] # dao găm cầm ngược: lưỡi theo −Y
 	grip.transform = Transform3D(Basis.from_euler(jolt_r) * _basis(bl, cur[2]), cur[0] + extra)
+	wp.w.position = Vector3(0, slide, 0)
 	off_grip.transform = Transform3D(Basis.from_euler(Vector3(jolt_r.x, -jolt_r.y, -jolt_r.z)) * _basis(cur_off[1], cur_off[2]), cur_off[0] + Vector3(-extra.x, extra.y, extra.z))
 	if wp.kind == "shield":
 		var guard: bool = f.state in ["parry", "wall", "stance"]
 		var at := SHIELD_GUARD if guard else SHIELD_IDLE
 		var sh_b := Basis.from_euler(Vector3(.05, .35 if not guard else .1, 0)) # mặt khiên (−Z của khiên) quay ra trước
-		off_grip.transform = off_grip.transform.interpolate_with(Transform3D(sh_b, at + Vector3(-extra.x, extra.y, extra.z)), 1 - exp(-18 * dt))
+		shield_t = shield_t.interpolate_with(Transform3D(sh_b, at), 1 - exp(-18 * dt))
+		off_grip.transform = Transform3D(Basis.from_euler(Vector3(jolt_r.x, -jolt_r.y, -jolt_r.z)) * shield_t.basis, shield_t.origin + Vector3(-extra.x, extra.y, extra.z))
 	if body:
 		var lt: Transform3D
-		if two_hand: lt = Transform3D(grip.transform.basis, grip.transform * (wp.grip_l * .78))
+		if two_hand: lt = Transform3D(grip.transform.basis * LEFT_FLIP, grip.transform * (wp.grip_l * .78 + Vector3(0, slide, 0)))
 		elif wp.kind == "shield": lt = Transform3D(off_grip.transform.basis, off_grip.transform * Vector3(0, 0, .02))
 		else: lt = off_grip.transform
-		_place_kaykit(grip.transform, lt, wp.kind == "dual")
+		_place_kaykit(grip.transform, lt, wp.kind == "dual" or two_hand)
 		visible = f.state != "dead" or f.dead_t < .5
 		return
 	# cánh tay khối: khuỷu ở góc dưới màn hình
@@ -262,3 +451,50 @@ func _trail(dt: float, left: bool) -> void:
 		im.surface_set_color(Color(c.r, c.g, c.b, 0)); im.surface_add_vertex(p[0])
 		im.surface_set_color(Color(c.lerp(Color.WHITE, .5), a)); im.surface_add_vertex(p[1])
 	im.surface_end()
+
+
+# ------------------------------------------------------------------ chân đạp (skill Đạp): một bản sao chỉ hiện chân phải
+var leg: Node3D
+var leg_sk: Skeleton3D
+var leg_b := {}
+var leg_reach := 0.0
+const LEG_S := 1.05    # chân chibi rất ngắn: phóng to để ủng với được vào khung hình
+const HIP := Vector3(.18, -.58, .02)
+
+func _kick_leg(_dt: float) -> void:
+	var on: bool = f.state == "kick"
+	if leg == null:
+		if not on or body == null: return
+		var m: Node3D = load("res://assets/characters/%s.glb" % f.character).instantiate()
+		var found := false
+		for n in m.find_children("*", "MeshInstance3D", true, false):
+			n.visible = n.name.ends_with("_LegRight") and not n.get_parent() is BoneAttachment3D; found = found or n.visible
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for ap in m.find_children("*", "AnimationPlayer", true, false): ap.active = false
+		if not found: m.free(); return
+		_fp_materials(m)
+		leg = m; leg.scale = Vector3.ONE * LEG_S; leg.rotation.y = PI; add_child(leg)
+		leg_sk = leg.find_children("*", "Skeleton3D", true, false)[0]
+		for n in ["upperleg.r", "lowerleg.r", "foot.r"]: leg_b[n] = leg_sk.find_bone(n)
+		var a := leg_sk.get_bone_global_rest(leg_b["upperleg.r"]).origin; var b := leg_sk.get_bone_global_rest(leg_b["lowerleg.r"]).origin
+		var c := leg_sk.get_bone_global_rest(leg_b["foot.r"]).origin
+		leg_reach = (a.distance_to(b) + b.distance_to(c)) * LEG_S
+	leg.visible = on
+	if not on: return
+	# đá: co gối (30%), duỗi thẳng ra trước tới ngang tầm hông đối thủ (30–60%), thu về
+	var p := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
+	var ext := smoothstep(.15, .45, p) * (1 - smoothstep(.65, .95, p))
+	var lift := smoothstep(0, .3, p) * (1 - smoothstep(.7, 1, p))
+	var foot := HIP + Vector3(-.04, -leg_reach * .9 + lift * leg_reach * .5, -.1 - lift * .15).lerp(Vector3(.0, leg_reach * .68, -leg_reach * .72), ext)
+	# đặt hông (gốc model) sao cho xương đùi ở HIP
+	var hip_m := leg_sk.get_bone_global_rest(leg_b["upperleg.r"]).origin
+	var rel := Transform3D(); var nn: Node = leg_sk
+	while nn != leg: rel = (nn as Node3D).transform * rel; nn = nn.get_parent()
+	leg.position = HIP - (Basis(Vector3.UP, PI).scaled(Vector3.ONE * LEG_S) * (rel * hip_m))
+	leg_sk.reset_bone_poses()
+	var to_sk := (leg.transform * rel).affine_inverse()
+	AttackPose.ik_bones(leg_sk, leg_b["upperleg.r"], leg_b["lowerleg.r"], leg_b["foot.r"], to_sk * foot, Vector3(0, .3, 1))
+	# bàn chân: mũi hướng ra trước, hếch lên khi duỗi (đạp bằng đế) — không để đế giày quay vào camera
+	var fr := leg_sk.get_bone_global_rest(leg_b["foot.r"]).basis
+	var cur := leg_sk.get_bone_global_pose(leg_b["foot.r"])
+	leg_sk.set_bone_global_pose(leg_b["foot.r"], Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-35) * ext) * fr, cur.origin))
