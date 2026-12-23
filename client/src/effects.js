@@ -133,6 +133,8 @@ export function handleEvents(evts){
       case'backstab':SFX.breakG();G.hitstop=S.hitstop*2/1000;G.shake=Math.max(G.shake,.3);
         if(def===player)popup('Bị đâm sau lưng','bad');else if(att===player)popup('Đâm lưng!','good');else popup(`${att.name} đâm lưng ${def.name}`,'info');break;
       case'skillFail':if(f===player){popup('Chưa đủ khí thế','warn');const w=$('moPw');w.classList.add('fail');setTimeout(()=>w.classList.remove('fail'),400);}break;
+      case'fall':{dust(f,16);if(!smp(['thud1','thud2'],.8,.7))tone(90,.2,'sine',.4,40);const by=e.att!=null?byId(e.att):null;
+        if(f===player){G.shake=Math.max(G.shake,.3);popup(by?'Bị hất khỏi bệ':'Ngã khỏi bệ','bad');}else if(by===player)popup('Hất ngã khỏi bệ','good');break;}
       case'kick':
         if(e.broke){SFX.breakG();sparks(midpoint(att,def),10);G.shake=Math.max(G.shake,def===player?.35:.15);if(def===player)popup('Bị đạp vỡ thế','bad');else if(att===player)popup('Đạp vỡ thế','good');}
         else{SFX.thud();if(def===player){popup('Bị đạp lùi','info');G.shake=Math.max(G.shake,.15);}}break;

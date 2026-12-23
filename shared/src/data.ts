@@ -65,7 +65,9 @@ export interface MapData { id: string; name: string; order: number; cell: number
 /** Địa hình cao thấp. MapData.height (nếu có): mỗi ô một byte, độ cao mặt đất = byte × level mét, cùng thứ tự với solid, base64.
  *  step: bậc cao nhất bước lên được không cần nhảy (khối nửa 0,5 m); đang nhảy thì cũng cộng step nên nhảy lên được bệ 1 m.
  *  reach: chênh độ cao tối đa mà đòn còn chạm; high, highMul: đứng cao hơn từ high mét thì đòn mạnh hơn highMul. */
-export const TERRAIN = { level: .5, step: .55, reach: 1.1, high: .4, highMul: 1.1 };
+export const TERRAIN = { level: .5, step: .55, reach: 1.1, high: .4, highMul: 1.1,
+  // bị đạp / đập / xông tới trên map có bệ: trượt xa hơn trong shove giây; rơi từ fall mét trở lên lúc đó thì choáng fallStun giây, mất fallDmg máu
+  shove: .45, shoveDrag: 3, fall: .9, fallStun: .7, fallDmg: 6 };
 export const DEFAULT_MAP = 'arena';
 export const MAP_LIST: MapData[] = MAP_DATA;
 const MAP_BY_ID = new Map<string, MapData>(MAP_DATA.map(m => [m.id, m]));

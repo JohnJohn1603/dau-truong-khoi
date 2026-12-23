@@ -42,6 +42,7 @@ Map mẫu: `content/maps/arena` (Đấu trường cổ, sân vuông có cột) v
 - Mặt đất của một ô = chồng khối `floor` / `slab` liền nhau tính từ mặt sàn lên. Phía trên phải trống ít nhất 1,9 m, không thì ô đó vẫn là tường.
 - Đi bộ bước lên được bậc 0,5 m. Đang nhảy thì lên được bệ cao hơn chỗ đứng 1 m. Bước khỏi mép thì rơi xuống.
 - Đứng cao hơn đối thủ từ 0,4 m thì đòn mạnh hơn 10%. Chênh nhau quá 1,1 m thì đòn không chạm.
+- Bị Đạp khiên, Xông tới hay đòn đập trúng trên map có bệ thì trượt xa hơn. Văng khỏi chỗ cao từ 0,9 m trở lên lúc đó thì ngã choáng 0,7 s, mất 6 máu. Bệ có vòng bậc thì an toàn hơn, bệ vách đứng thì nguy hiểm hơn.
 - Chỗ cao hơn ô bên cạnh quá 1 m thì không lên được từ ô đó. Bộ kiểm tra tính điều này khi xét các chỗ xuất phát có đi tới nhau được không.
 - Ví dụ: tế đàn giữa map `grove` (mặt 4×4 cao 1 m, vòng bậc 0,5 m) và bệ giữa map `keep`.
 
