@@ -92,7 +92,7 @@ export type StyleId = 'default' | 'heavy' | 'swift' | 'caster';
 export const STYLE_IDS: StyleId[] = ['default', 'heavy', 'swift', 'caster'];
 export const STYLE: Record<StyleId, { name: string; wind: number; dmg: number }> = {
   default: { name: 'Cân bằng', wind: 1, dmg: 1 },
-  heavy: { name: 'Nặng', wind: 1.07, dmg: 1.03 },
+  heavy: { name: 'Nặng', wind: 1.07, dmg: 1.01 },
   swift: { name: 'Nhanh', wind: .93, dmg: .97 },
   caster: { name: 'Phép', wind: 1, dmg: 1 },
 };
@@ -104,13 +104,13 @@ export const SKILL = {
   /** Thế phản: bị đánh trong thế thì không mất máu và tự phản một nhát nhanh; không ai đánh thì kẹt lúc thu thế. */
   riposte: { name: 'Thế phản', desc: 'Đỡ rồi tự phản đòn', cost: 50, enter: .15, hold: .4, rec: .45, dmgMul: .7, windMul: .5, recoil: .3 },
   /** Xông tới: gồng rồi lao thẳng 4 m, cuối đường là một nhát đâm. */
-  lunge: { name: 'Xông tới', desc: 'Lao 4 m và đâm', cost: 50, wind: .45, dash: .3, speed: 13.3, rec: .4, reach: 1.35, arc: 30, push: 4, dmgMul: .75 },
+  lunge: { name: 'Xông tới', desc: 'Lao 4 m và đâm', cost: 60, wind: .45, dash: .3, speed: 13.3, rec: .4, reach: 1.35, arc: 30, push: 4, dmgMul: .7 },
   /** Gồng sắt: trong lúc gồng, đòn của mình không bị ngắt (vẫn mất máu đủ). */
   armor: { name: 'Gồng sắt', desc: 'Đòn không bị ngắt', cost: 100, dur: 1 },
   /** Tường khiên: đỡ mọi hướng, đòn bị đỡ bật kẻ tấn công ra (đủ lâu để phản), tốn ít thể lực hơn đỡ thường. Ra đòn được ngay từ thế. */
   wall: { name: 'Tường khiên', desc: 'Đỡ mọi hướng, đẩy bật đòn', cost: 50, enter: .15, hold: 1.2, costMul: .85, recoil: .65 },
   /** Lướt chém: lướt vòng sang bên, trong lúc lướt né được mọi đòn; đòn kế tiếp ra nhanh hơn. */
-  dash: { name: 'Lướt chém', desc: 'Lướt né đòn, đòn sau nhanh hơn', cost: 75, wind: .25, dash: .25, speed: 10, quick: .8, quickMul: .55 },
+  dash: { name: 'Lướt chém', desc: 'Lướt né đòn, đòn sau nhanh hơn', cost: 65, wind: .25, dash: .25, speed: 10, quick: .8, quickMul: .55 },
   /** Chém lốc: lấy đà rồi xoay một vòng, chém mọi người quanh mình (như chém ngang: đỡ, phản, nhảy qua được). */
   spin: { name: 'Chém lốc', desc: 'Xoay một vòng, chém mọi phía', cost: 50, wind: .45, act: .35, rec: .5, range: 2.3, dmgMul: .8 },
 } as const;

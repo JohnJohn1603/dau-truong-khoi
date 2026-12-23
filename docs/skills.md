@@ -42,8 +42,8 @@ Nằm dưới thanh thể lực của mình. Đối thủ cũng thấy thanh kh�
 Khí thế không tự hồi theo thời gian. Muốn có phải đánh nhau, không thể đứng chờ.
 
 ### 2.3 Giá
-- **Skill nhẹ: 50.** Đạp khiên, Thế phản, Xông tới, Tường khiên.
-- **Skill nặng: 100.** Gồng sắt, Lướt chém.
+- **Skill nhẹ: 50–60.** Đạp khiên, Thế phản, Tường khiên, Chém lốc (50), Xông tới (60).
+- **Skill nặng: 65–100.** Gồng sắt (100), Lướt chém (65).
 
 ### 2.4 Trạng thái
 Mỗi skill là một trạng thái mới của nhân vật trong `shared/src/sim.ts`, chạy giống đòn đánh: gồng → hiệu lực → thu. Trong lúc dùng skill không chém, không đỡ, không lách được, trừ khi skill ghi khác.
@@ -74,10 +74,10 @@ Cả sáu là nhân vật KayKit (CC0) cùng một khung xương, dùng chung cl
 **Nội tại: Lắt léo.** Nhử (Q) tốn ít thể lực hơn 30%.
 
 ### Sát Thủ (`kaykit-rogue-hooded`): áp sát
-**Skill: Xông tới** (giá 50)
+**Skill: Xông tới** (giá 60)
 - Gồng 450 ms (hạ thấp người, giáo/kiếm chĩa thẳng), rồi lao thẳng 4 m trong 0,3 s, cuối đường lao là một nhát đâm.
 - Không đổi hướng được sau khi đã lao.
-- Trúng: sát thương như đòn đâm của vũ khí, đẩy lùi 1,5 m.
+- Trúng: 70% sát thương đòn đâm của vũ khí, đẩy lùi 1,5 m.
 - **Thua:** lách ngang, đỡ đúng hướng đâm, hoặc Thế phản. Lao trượt thì kẹt 0,4 s ở cuối đường lao.
 
 **Nội tại: Nhanh chân.** Chạy nhanh hơn 8%.
@@ -100,7 +100,7 @@ Cả sáu là nhân vật KayKit (CC0) cùng một khung xương, dùng chung cl
 **Nội tại: Sức bền.** Hồi thể lực nhanh hơn 20%.
 
 ### Đạo Tặc (`kaykit-rogue`): cơ động
-**Skill: Lướt chém** (giá 75)
+**Skill: Lướt chém** (giá 65)
 - Gồng 250 ms, rồi lướt vòng cung 2,5 m theo hướng A/D đang bấm (mặc định sang phải), vẫn quay mặt vào đối thủ gần nhất.
 - Trong 0,8 s sau khi lướt, đòn chém tiếp theo ra nhanh hơn 45%.
 - Trong 0,25 s đang lướt, **né được mọi đòn** (lúc gồng 0,25 s trước đó thì chưa).
@@ -127,7 +127,7 @@ Mỗi nhân vật có một lối đánh: đổi clip vung và nhịp mọi đò
 | Lối | Nhân vật | Clip | Nhịp |
 |---|---|---|---|
 | Cân bằng | Hiệp Sĩ, Hồn Xương | theo cách cầm vũ khí | như vũ khí |
-| Nặng | Chiến Binh Man | chém chéo từ vai, bổ hai tay | lấy đà chậm hơn 7%, sát thương +3% |
+| Nặng | Chiến Binh Man | chém chéo từ vai, bổ hai tay | lấy đà chậm hơn 7%, sát thương +1% |
 | Nhanh | Đạo Tặc, Sát Thủ | đòn một tay gọn | lấy đà nhanh hơn 7%, sát thương −3% |
 | Phép | Pháp Sư, Pháp Sư Xương | chém quét hai tay giơ cao | như vũ khí |
 
@@ -214,7 +214,7 @@ Những chỗ đã đổi so với mục 2–3 sau khi cho bot Khó đấu nhau:
 
 Kết quả đo gần nhất (50 trận mỗi cặp, cùng kiếm): Hiệp Sĩ Xám 47%, Kiếm Sư Đỏ 49%, Lính Gác Rơm 62%, Lính Khối 57%, Vệ Binh 42%, Hiệp Sĩ KayKit 46%, trước hai lần giảm cuối cho Xông tới và Gồng sắt. Bot chơi khác người: số này chỉ để bắt chỗ lệch lớn, cảm giác thật phải chơi thử.
 
-Lần đo mới nhất (100 trận mỗi cặp, bot Khó, sau khi thêm nhảy, Lướt chém né đòn và Hồn Xương): nhân vật 46–55% (Hiệp Sĩ 47, Chiến Binh Man 55, Đạo Tặc 46, Sát Thủ 54, Pháp Sư 51, Pháp Sư Xương 47, Hồn Xương 52); vũ khí 46–55%.
+Lần đo mới nhất (100 trận mỗi cặp, bot Khó, sau khi thêm lối đánh riêng và chỉnh lại số): nhân vật 47–55% (Hiệp Sĩ 49, Chiến Binh Man 52, Đạo Tặc 48, Sát Thủ 55, Pháp Sư 51, Pháp Sư Xương 47, Hồn Xương 49); vũ khí 48–52% (Kiếm dài 50, Rìu 49, Chùy 52, Giáo 49, Kiếm khiên 51, Song đao 52, Dao găm 49).
 
 **Chưa làm:** Lướt chém chưa tự xoay mặt người chơi về phía đối thủ (người chơi tự xoay chuột); đối thủ thấy thanh khí thế của nhau (câu hỏi mục 8 đang chọn "có").
 

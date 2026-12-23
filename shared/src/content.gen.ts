@@ -2,7 +2,7 @@
 import type { MapData, PassiveId, SkillId, StyleId, Weapon } from './data.ts';
 
 /** Phiên bản nội dung gameplay (băm số liệu). Trang game và máy chủ phải trùng giá trị này. */
-export const CONTENT_VERSION = '985eab4b950a';
+export const CONTENT_VERSION = 'b39645496f10';
 
 /** Vũ khí theo thứ tự hiển thị. */
 export const WEAPON_DATA: Weapon[] = [
@@ -28,7 +28,7 @@ export const WEAPON_DATA: Weapon[] = [
       wind: 0.57,
       rel: 0.15,
       rec: 0.42,
-      dmg: 33,
+      dmg: 31,
       range: 2.75,
       arc: 14,
       cost: 11
@@ -66,7 +66,7 @@ export const WEAPON_DATA: Weapon[] = [
       wind: 0.54,
       rel: 0.16,
       rec: 0.42,
-      dmg: 22,
+      dmg: 25,
       range: 2.3,
       arc: 14,
       cost: 11
@@ -173,7 +173,7 @@ export const WEAPON_DATA: Weapon[] = [
       wind: 0.47,
       rel: 0.2,
       rec: 0.32,
-      dmg: 24,
+      dmg: 23,
       range: 2.15,
       arc: 100,
       cost: 11
@@ -182,7 +182,7 @@ export const WEAPON_DATA: Weapon[] = [
       wind: 0.48,
       rel: 0.14,
       rec: 0.36,
-      dmg: 27,
+      dmg: 25,
       range: 2.2,
       arc: 14,
       cost: 10
@@ -212,7 +212,7 @@ export const WEAPON_DATA: Weapon[] = [
       wind: 0.4,
       rel: 0.18,
       rec: 0.26,
-      dmg: 21,
+      dmg: 20,
       range: 2.15,
       arc: 120,
       cost: 10
@@ -230,7 +230,7 @@ export const WEAPON_DATA: Weapon[] = [
       wind: 0.52,
       rel: 0.18,
       rec: 0.36,
-      dmg: 28,
+      dmg: 27,
       range: 2.1,
       arc: 30,
       cost: 13,
@@ -244,7 +244,7 @@ export const WEAPON_DATA: Weapon[] = [
     class: "sword",
     heavy: false,
     order: 70,
-    blockCost: 1.25,
+    blockCost: 1.15,
     drainMul: 0.7,
     dodgeMul: 0.6,
     moveMul: 1.06,
@@ -253,7 +253,7 @@ export const WEAPON_DATA: Weapon[] = [
       wind: 0.34,
       rel: 0.14,
       rec: 0.24,
-      dmg: 24,
+      dmg: 26,
       range: 1.7,
       arc: 100,
       cost: 8

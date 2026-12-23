@@ -9,7 +9,7 @@
   "drainMul": 1.0,
   "attacks": {
     "slash": { "wind": 0.56, "rel": 0.23, "rec": 0.38, "dmg": 28, "range": 2.4, "arc": 110, "cost": 13 },
-    "stab":  { "wind": 0.57, "rel": 0.15, "rec": 0.42, "dmg": 33, "range": 2.75, "arc": 14,  "cost": 11 },
+    "stab":  { "wind": 0.57, "rel": 0.15, "rec": 0.42, "dmg": 31, "range": 2.75, "arc": 14,  "cost": 11 },
     "over":  { "wind": 0.70, "rel": 0.21, "rec": 0.50, "dmg": 40, "range": 2.35, "arc": 30,  "cost": 17, "stun": 0.45 }
   }
 }
