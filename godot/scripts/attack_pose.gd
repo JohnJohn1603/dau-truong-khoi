@@ -12,39 +12,44 @@ extends SkeletonModifier3D
 
 const CENTER := Vector3(0, 1.1, 0)   # tâm ngực: tay đi theo cung quanh điểm này
 # loại đòn → [tư thế cuối lấy đà, tư thế cuối ra đòn]; mỗi tư thế: tay, hướng lưỡi, xoay thân (độ, quanh trục đứng), ngả thân (độ)
-const KEYS := {
+const KEYS_3P := {
 	"slash": [[Vector3(-.62, 1.16, -.06), Vector3(-1, -.08, -.1), -40.0, -4.0], [Vector3(.48, 1.02, .4), Vector3(1, -.05, .45), 34.0, 6.0]],
 	"stab": [[Vector3(-.4, 1.02, -.28), Vector3(.28, .04, 1), -24.0, -12.0], [Vector3(-.12, 1.08, .7), Vector3(0, -.02, 1), 16.0, 14.0]],
 	"over": [[Vector3(-.4, 1.55, -.02), Vector3(-.12, 1, -.12), -6.0, -14.0], [Vector3(-.12, .78, .5), Vector3(0, -.7, .7), 4.0, 22.0]],
 }
-const GUARD := [Vector3(-.08, 1.42, .42), Vector3(1, .18, .1), -6.0, 0.0]
+const GUARD_3P := [Vector3(-.08, 1.42, .42), Vector3(1, .18, .1), -6.0, 0.0]
+# góc nhìn thứ nhất: thế đỡ thấp, lưỡi chéo từ dưới phải lên trên trái, tay không giơ ngang mắt (không che màn hình)
+const GUARD_FP := [Vector3(-.1, 1.26, .46), Vector3(1, .32, .25), -4.0, 0.0]
+# góc nhìn thứ nhất: tay ngang tầm ngực, lưỡi luôn trong khung hình phía dưới bên phải; không giơ lên sát mặt
+const KEYS_FP := {
+	"slash": [[Vector3(-.5, 1.3, .22), Vector3(-.9, .45, .35), -28.0, -2.0], [Vector3(.36, 1.14, .4), Vector3(1, -.1, .55), 26.0, 4.0]],
+	"stab": [[Vector3(-.32, 1.12, .12), Vector3(.12, .12, 1), -16.0, -6.0], [Vector3(-.12, 1.22, .5), Vector3(0, .02, 1), 10.0, 6.0]],
+	"over": [[Vector3(-.36, 1.48, .22), Vector3(-.15, 1, .25), -4.0, -4.0], [Vector3(-.12, .98, .48), Vector3(0, -.75, .65), 4.0, 12.0]],
+}
 
 var view                     # FighterView
 var bones := {}
 var blade_local := Vector3(0, 1, 0)   # hướng lưỡi trong không gian xương handslot.r
-var blade_axis := Vector3(0, 1, 0)    # hướng lưỡi trong không gian của mesh vũ khí
-var blade_len := 1.0
 var two_hand := true
 var w := 0.0                 # độ đậm của lớp
+var fp := false              # người chơi trên máy này (góc nhìn thứ nhất)
 var pitch := 0.0             # người chơi: cúi / ngẩng (rad) để tay theo tầm nhìn
 var last := [Vector3.ZERO, Vector3.FORWARD, 0.0, 0.0]
 
-func setup(v, skel: Skeleton3D, blade_mesh: MeshInstance3D, two: bool) -> void:
+func setup(v, skel: Skeleton3D, wp: Dictionary, two: bool) -> void:
 	view = v; two_hand = two
-	for n in ["spine", "chest", "upperarm.r", "lowerarm.r", "wrist.r", "hand.r", "handslot.r", "upperarm.l", "lowerarm.l", "hand.l"]:
+	for n in ["head", "spine", "chest", "upperarm.r", "lowerarm.r", "wrist.r", "hand.r", "handslot.r", "upperarm.l", "lowerarm.l", "hand.l"]:
 		bones[n] = skel.find_bone(n)
-	if blade_mesh:
-		var bb := blade_mesh.get_aabb(); var ax := 0
-		for k in 3: if bb.size[k] > bb.size[ax]: ax = k
-		var dir := Vector3.ZERO; dir[ax] = 1.0 if absf(bb.end[ax]) >= absf(bb.position[ax]) else -1.0
-		blade_local = (blade_mesh.transform.basis * dir).normalized()
-		blade_axis = dir; blade_len = maxf(absf(bb.end[ax]), absf(bb.position[ax]))
+	# khung vũ khí gắn thẳng vào handslot.r: lưỡi theo +Y (dao găm cầm ngược: −Y)
+	blade_local = Vector3(0, -1, 0) if wp.len < 0 else Vector3(0, 1, 0)
 
 static func _ease_out(x: float) -> float: return 1 - (1 - x) * (1 - x)
 static func _smooth(x: float) -> float: return x * x * (3 - 2 * x)
 
 ## Tư thế đích lúc này và độ đậm mong muốn, theo trạng thái lõi.
 func _target(f) -> Array:
+	var KEYS: Dictionary = KEYS_FP if fp else KEYS_3P
+	var GUARD: Array = GUARD_FP if fp else GUARD_3P
 	var p := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
 	var ty = f.atk_type
 	match f.state:
@@ -79,6 +84,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var sk := get_skeleton()
 	if sk == null or view == null or view.f == null: return
 	var f = view.f
+	_react(sk, delta)
 	var tg := _target(f)
 	var want: float = tg[1]
 	if f.state == "dead": want = 0.0
@@ -112,6 +118,43 @@ func _process_modification_with_delta(delta: float) -> void:
 		var cur_l := sk.get_bone_global_pose(bones["hand.l"]).origin
 		_ik(sk, bones["upperarm.l"], bones["lowerarm.l"], bones["hand.l"], cur_l.lerp(h - b2 * .2, w), Vector3(.4, -1, -.6))
 
+# ------------------------------------------------------------------ phản ứng: trúng đòn, đỡ trúng, bị bật đòn
+var react_kind := ""
+var react_t := 9.0
+var react_dir := Vector3.FORWARD   # hướng nhát đánh trong không gian xương (từ kẻ đánh tới người bị đánh)
+var react_amt := 1.0
+const REACT_T := { "hit": .36, "heavy": .5, "block": .26, "bounce": .42 }
+
+## Gọi từ FighterView khi có sự kiện. dir_model: hướng đẩy (không gian xương), amt: độ mạnh (1 = đòn thường).
+func react(kind: String, dir_model: Vector3, amt := 1.0) -> void:
+	react_kind = kind; react_t = 0; react_dir = Vector3(dir_model.x, 0, dir_model.z).normalized(); react_amt = clampf(amt, .4, 1.8)
+
+func _react(sk: Skeleton3D, delta: float) -> void:
+	var f = view.f
+	if f.state == "dead": react_t = 9; return
+	react_t += delta
+	# choáng: người lảo đảo nhẹ suốt thời gian choáng
+	if f.state == "stun":
+		var wob := sin(f.t * 11) * deg_to_rad(5) * (1 - clampf(f.t / maxf(f.dur, .01), 0, 1))
+		_rot_bone(sk, bones["spine"], Quaternion(Vector3.FORWARD, wob) * Quaternion(Vector3.RIGHT, deg_to_rad(8)))
+	if not REACT_T.has(react_kind) or react_t >= REACT_T[react_kind]: return
+	var u: float = react_t / REACT_T[react_kind]
+	# giật nhanh (đỉnh ở ~20% thời gian) rồi về chậm
+	var k := sin(minf(u / .2, 1) * PI / 2) * (1 - smoothstep(.2, 1, u)) if u > .0 else 0.0
+	var ax := Vector3.UP.cross(react_dir).normalized()
+	if ax.length() < .1: return
+	var deg := 0.0; var head := 0.0; var down := 0.0
+	match react_kind:
+		"hit": deg = 20; head = 16
+		"heavy": deg = 30; head = 22; down = 14   # đòn đập: gập người xuống
+		"block": deg = 7; head = 4
+		"bounce": deg = 16; head = 12              # đòn bị đỡ / phản: bật ngửa ra sau
+	deg *= react_amt * k; head *= react_amt * k; down *= react_amt * k
+	var q := Quaternion(ax, deg_to_rad(deg))
+	_rot_bone(sk, bones["spine"], Quaternion(ax, deg_to_rad(deg) * .4) * Quaternion(Vector3.RIGHT, deg_to_rad(down)))
+	_rot_bone(sk, bones["chest"], Quaternion(ax, deg_to_rad(deg) * .6))
+	if bones["head"] >= 0: _rot_bone(sk, bones["head"], Quaternion(ax, deg_to_rad(head)) * Quaternion(Vector3.FORWARD, deg_to_rad(head) * .3 * signf(ax.z + .001)))
+
 ## Phép xoay ngắn nhất đưa hướng a tới hướng b; a gần ngược b thì xoay nửa vòng quanh một trục vuông góc.
 static func arc(a: Vector3, b: Vector3) -> Quaternion:
 	var d := a.dot(b)
@@ -122,6 +165,10 @@ static func arc(a: Vector3, b: Vector3) -> Quaternion:
 		return Quaternion(ax.normalized(), PI)
 	var ax := a.cross(b).normalized()
 	return Quaternion(ax, acos(clampf(d, -1, 1)))
+
+## IK hai đoạn dùng chung (tay cầm góc nhìn thứ nhất).
+static func ik_bones(sk: Skeleton3D, a: int, b: int, c: int, target: Vector3, pole: Vector3) -> void:
+	var tmp := AttackPose.new(); tmp._ik(sk, a, b, c, target, pole); tmp.free()
 
 ## Xoay xương i quanh gốc của nó bằng q (trong không gian model); con cháu đi theo.
 func _rot_bone(sk: Skeleton3D, i: int, q: Quaternion) -> void:

@@ -23,17 +23,29 @@ Bản web (`client/`, `server/`, `shared/`) không bị đụng tới.
     - đâm: rút tay về, mũi chĩa thẳng tới, người ngả ra sau;
     - đập: vũ khí dựng thẳng đứng trên đầu.
   - Nhịp: lấy đà rõ, ra đòn nhanh, thu về chậm.
-  - Thêm tia loé ở mũi vũ khí lúc bắt đầu lấy đà, vệt lưỡi khi ra đòn, cùng màu theo loại đòn (chém vàng, đâm xanh, đập đỏ).
+  - Thêm tia loé ở mũi vũ khí lúc bắt đầu lấy đà, vệt lưỡi hai lớp (mép ngoài sáng) khi ra đòn, cùng màu theo loại đòn (chém vàng, đâm xanh, đập đỏ). Đòn của chính mình cũng có vệt.
   - Thêm tiếng báo riêng từng loại đòn (như bản web).
   - Góc phải trên màn hình ghi tên đòn đối thủ đang lấy đà.
-- **Cảnh hạ gục** (`scripts/ragdoll.gd`):
-  - thân người ngã vật lý (ragdoll, Jolt), bị hất theo hướng nhát cuối;
+- **Trúng đòn** (`scripts/combat_fx.gd`, `fighter_view.gd`, `attack_pose.gd`):
+  - người bị trúng nháy trắng rồi đỏ (chỉ thân, không tô vũ khí);
+  - số sát thương bay lên trên đầu (đòn nặng màu cam, to hơn); chữ "Chặn / Đỡ chuẩn! / Phản đòn! / Vỡ thế / Lách" trên đầu đối thủ;
+  - thân giật ngược hướng nhát đánh (đòn đập gập người), lảo đảo khi choáng; kẻ bị đỡ chuẩn / phản thì bật ngửa;
+  - máu phun ra từ đúng chỗ lưỡi chạm, theo hướng lưỡi đi; tia lửa ở chỗ hai lưỡi chạm khi đỡ; vũng máu dưới đất;
+  - khựng hình theo độ nặng đòn.
+- **Phản hồi cho người chơi**:
+  - đòn mình trúng: dấu chéo quanh tâm ngắm (đỏ khi hạ gục), camera giật nhẹ, tay rung;
+  - bị trúng: viền đỏ màn hình, camera nghiêng về phía bị đánh, tay bị đẩy; máu thấp thì viền đỏ mờ thường trực;
+  - đỡ: tay cầm khựng lại (đỡ chuẩn mạnh hơn), bị phản thì tay bật ra.
+- **Cảnh hạ gục**:
+  - dùng clip ngã của KayKit (hai kiểu, ngẫu nhiên) và trượt theo hướng nhát cuối. Ngã vật lý thuần (`scripts/ragdoll.gd`) làm nhân vật chibi mũ lớn chống đầu dựng ngược nên tắt; bật lại bằng `RAGDOLL=1`;
   - chậm hình ở nhát kết thúc;
   - máu văng; camera của người bị hạ gục rơi xuống và nghiêng.
 - **Âm thanh** (`scripts/audio.gd`): 24 tiếng thật của bản web, cộng tiếng tự tạo (báo đòn, chuông, đếm ngược, skill).
 - **Màn chơi** (`scripts/main.gd`):
   - menu chọn chế độ (tay đôi, đánh tự do 4 người, phòng tập), nhân vật, vũ khí, map, độ khó bot;
-  - chỉ có góc nhìn thứ nhất, bằng chính thân nhân vật; tay cầm vũ khí ngẩng / cúi theo hướng nhìn;
+  - chỉ có góc nhìn thứ nhất. Tay cầm (`scripts/viewmodel.gd`) là hai cánh tay KayKit của chính nhân vật (IK theo chuôi), vũ khí voxel như bản web (`scripts/weapon_model.gd`); thân thật chỉ còn đổ bóng nên thế đỡ không che màn hình;
+  - tay lắc theo chuột, nhún theo bước chân, thở, dồn xuống khi tiếp đất;
+  - mức đồ hoạ Cao / Vừa / Thấp (mặc định Vừa: bỏ SSIL và sương thể tích, card đồ hoạ tích hợp chạy dư 60 khung/giây);
   - tạm dừng bằng Esc.
 
 Số liệu không nhân đôi. `npm run godot:export` (`tools/godot/export.mts`) đọc `content/` và `shared/src`, rồi:
@@ -86,6 +98,8 @@ godot --path godot -- --auto --shot /tmp/a.png --at 10.5,13,18
 
 - Đổi trận bằng `--map arena`, `--mode ffa`, `--char kaykit-rogue`, `--weapon dagger`.
 - Chụp menu: chỉ cần `--shot`, bỏ `--auto`.
+- `--when parry` (hoặc trạng thái khác): chụp lúc người chơi ở trạng thái đó. `--gfx low|med|high`: mức đồ hoạ.
+- Đo thời gian khung: `godot --path godot -- --auto --bench 40` in thời gian khung trung bình / tệ nhất, thời gian card đồ hoạ, và từng khung chậm kèm sự kiện vừa xảy ra.
 
 Chụp tư thế ra đòn của một nhân vật, nhìn từ phía đối thủ. Lưới ảnh: hàng là chém / đâm / đập; cột là giữa lấy đà, cuối lấy đà, giữa ra đòn, cuối ra đòn.
 

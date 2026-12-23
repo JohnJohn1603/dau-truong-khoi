@@ -22,11 +22,18 @@ const chars = S.CHARACTER_LIST.map(c => {
   const man = JSON.parse(readFileSync(join(root, 'content/characters', c.id, 'manifest.json'), 'utf8'));
   // "motion": mượn clip (và hoạt ảnh) của nhân vật khác cùng khung xương
   const mo = man.motion ? JSON.parse(readFileSync(join(root, 'content/characters', man.motion, 'manifest.json'), 'utf8')) : null;
-  return { ...c, motion: man.motion ?? null, clips: man.clips ?? mo?.clips ?? null, scale: man.scale ?? null, facing: man.facing ?? null, height: man.height ?? null, eye: man.eye ?? null, hide: man.hide ?? [] };
+  return { ...c, motion: man.motion ?? null, clips: man.clips ?? mo?.clips ?? null, scale: man.scale ?? null, facing: man.facing ?? null, height: man.height ?? null, eye: man.eye ?? null, hide: man.hide ?? [], fpArm: man.fpArm ?? mo?.fpArm ?? null };
 });
+// hình vũ khí: voxel dựng sẵn (builtin, scripts/weapon_model.gd) hoặc GLB (chép sang godot/assets/weapons/<id>.glb)
+const wvis: Record<string, any> = {};
+mkdirSync(join(root, 'godot/assets/weapons'), { recursive: true });
+for (const [id, v] of Object.entries(vis.WEAPON_VISUALS as Record<string, any>)) {
+  const { url, ...rest } = v; wvis[id] = rest;
+  if (url) { copyFileSync(join(root, 'client/public', url), join(root, 'godot/assets/weapons', id + '.glb')); wvis[id].glb = `res://assets/weapons/${id}.glb`; }
+}
 const out = {
   note: 'Sinh bởi tools/godot/export.mts từ content/ và shared/src. Đừng sửa tay.',
-  weapons: S.WEAPON_LIST, characters: chars, skill: S.SKILL, passive: S.PASSIVE, style: S.STYLE, mom: S.MOM,
+  weapons: S.WEAPON_LIST, weaponVisuals: wvis, characters: chars, skill: S.SKILL, passive: S.PASSIVE, style: S.STYLE, mom: S.MOM,
   jump: S.JUMP, terrain: S.TERRAIN, impactP: S.IMPACT_P, botCfg: S.BOT_CFG, tuning: S.DEFAULT_TUNING,
   consts: { TICK: S.TICK, WINS_TO_WIN: S.WINS_TO_WIN, COUNTDOWN_S: S.COUNTDOWN_S, ROUND_END_S: S.ROUND_END_S, TURN_CAP: S.TURN_CAP, DODGE_T: S.DODGE_T, COMBO_WIND: S.COMBO_WIND, COMBO_GRACE: S.COMBO_GRACE },
   maps,

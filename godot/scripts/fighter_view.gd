@@ -8,10 +8,7 @@ extends Node3D
 
 const FADE := 14.0
 const SCALE := .7825             # model KayKit cao 2,47 đơn vị → mắt ở 1,45 m như bản web
-const WEAPON_PROPS := {          # đồ cầm sẵn trong model KayKit, theo vũ khí
-	"sword": ["2H_Sword"], "sword-shield": ["1H_Sword", "Round_Shield"], "dual-blades": ["1H_Sword", "1H_Sword_Offhand"],
-	"dagger": ["1H_Sword"], "axe": ["2H_Axe", "2H_Sword"], "mace": ["2H_Sword"], "spear": ["2H_Sword"],
-}
+const WPN := 1.2                 # phóng vũ khí của bot cho dễ đọc từ xa (bản web cũng phóng: wpnScale)
 
 var f                            # Sim.Fighter
 var model: Node3D
@@ -34,10 +31,22 @@ var dead_seen := 9.0
 var head_meshes: Array = []
 var flash_mats: Array = []
 var pose: AttackPose
+var flash_mat: StandardMaterial3D   # lớp phủ nháy khi trúng đòn (trắng → đỏ), đặt lên mọi mesh thân
+var body_meshes: Array = []
+var last_flash := 0.0
+var nudge := Vector3.ZERO           # bị đánh: thân lùi nhẹ (chỉ hình), tắt dần
+var tip_prev := Vector3.ZERO
+var tip_vel := Vector3.ZERO         # vận tốc mũi lưỡi (thế giới), cho hướng máu văng
 var ragdoll: Ragdoll
 var dead_push := Vector3.ZERO     # hướng nhát cuối (main.gd đặt khi có sự kiện kill)
 var ragdolling := false
-var blade: MeshInstance3D
+# Ngã: mặc định dùng clip ngã của KayKit (Death_A / Death_B) + trượt theo hướng nhát cuối. Nhân vật chibi đầu to / mũ lớn
+# ngã vật lý thuần hay chống đầu dựng ngược; bật lại ngã vật lý bằng biến môi trường RAGDOLL=1.
+static var USE_RAGDOLL := OS.has_environment("RAGDOLL")
+var death_off := Vector3.ZERO     # trượt theo hướng nhát cuối (người vẫn quay mặt về kẻ đánh nên clip ngã ngửa ra xa)
+var blade: Node3D              # gốc khung vũ khí (tay phải ở gốc, lưỡi theo +Y)
+var wp: Dictionary             # WeaponModel.build(...)
+var shield_at: Node3D           # khiên: theo vị trí tay trái, luôn quay mặt về phía trước (giơ lên giữa khi đỡ)
 var trail: MeshInstance3D
 var trail_pts: Array = []       # [gốc, mũi, tuổi]
 var glint: MeshInstance3D
@@ -60,19 +69,18 @@ func setup(fighter) -> void:
 		if ap.has_animation_library(""): ap.remove_animation_library("")
 		ap.add_animation_library("", lib)
 		src.free()
-	# đồ cầm: chỉ hiện đúng món của vũ khí đang dùng
-	var want: Array = WEAPON_PROPS.get(f.weapon.id, ["2H_Sword"])
-	var shown := false
+	# đồ cầm có sẵn trong model KayKit: ẩn hết; vũ khí dựng theo đúng vũ khí đã chọn (weapon_model.gd, như bản web)
 	for n in model.find_children("*", "MeshInstance3D", true, false):
-		if n.name in c.hide: n.visible = n.name in want; shown = shown or n.visible
+		if n.name in c.hide: n.visible = false
 		if n.name.contains("Head") or n.name.contains("Helmet") or n.name.contains("Hat") or n.name.contains("Hood"): head_meshes.append(n)
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	if not shown: # nhân vật không có món đúng vũ khí: cầm món hai tay của chính nó
-		for key in ["2H", "1H_Sword", "1H_Axe"]:
-			var hit := false
-			for n in model.find_children("*", "MeshInstance3D", true, false):
-				if n.name in c.hide and n.name.begins_with(key) and not n.name.contains("Offhand"): n.visible = true; hit = true; break
-			if hit: break
+	wp = WeaponModel.build(f.weapon.id)
+	var att_r := BoneAttachment3D.new(); att_r.bone_name = "handslot.r"; skel.add_child(att_r)
+	wp.w.scale = Vector3.ONE * WPN / SCALE; att_r.add_child(wp.w); blade = wp.w
+	if wp.off:
+		var att_l := BoneAttachment3D.new(); att_l.bone_name = "handslot.l"; skel.add_child(att_l)
+		wp.off.scale = Vector3.ONE * WPN / SCALE; att_l.add_child(wp.off)
+		if wp.kind == "shield": wp.off.top_level = true; wp.off.scale = Vector3.ONE * WPN; shield_at = att_l
 	hold = { "sword-shield": "one", "dual-blades": "dual", "dagger": "one" }.get(f.weapon.id, "two")
 	# ô clip từ manifest: "Tên" hoặc [tên, lúc bắt đầu vung, lúc vung xong]
 	for slot in c.clips:
@@ -84,10 +92,13 @@ func setup(fighter) -> void:
 		clips[slot] = { name = nm, dur = d, swing = (v[1] if v is Array else 0.0), end = (v[2] if v is Array else d) }
 	_build_tree()
 	# lớp tư thế ra đòn (attack_pose.gd), chạy sau hoạt ảnh
+	pose = AttackPose.new(); skel.add_child(pose); pose.setup(self, skel, wp, hold == "two")
+	flash_mat = StandardMaterial3D.new(); flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; flash_mat.albedo_color = Color(1, 0, 0, 0)
 	for n in model.find_children("*", "MeshInstance3D", true, false):
-		if n.visible and n.get_parent() is BoneAttachment3D and n.get_parent().bone_name == "handslot.r": blade = n
-	pose = AttackPose.new(); skel.add_child(pose); pose.setup(self, skel, blade, hold == "two")
+		if n.visible and not wp.w.is_ancestor_of(n) and not (wp.off and wp.off.is_ancestor_of(n)): body_meshes.append(n)
 	ragdoll = Ragdoll.new(skel)
+	if USE_RAGDOLL: _warm_ragdoll()
 	# vệt lưỡi khi ra đòn và tia loé ở mũi lúc bắt đầu lấy đà, màu theo loại đòn (chém vàng, đâm xanh, đập đỏ)
 	trail = MeshInstance3D.new(); trail.mesh = ImmediateMesh.new(); trail.top_level = true
 	var tm := StandardMaterial3D.new(); tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; tm.vertex_color_use_as_albedo = true
@@ -154,12 +165,19 @@ func _pick(_dt: float) -> Variant:
 
 func update(dt: float) -> void:
 	# chết: sau 0,12 giây khựng theo clip ngã thì thả thân vật lý
-	if f.state == "dead" and not ragdolling and f.dead_t > .12:
+	if USE_RAGDOLL and f.state == "dead" and not ragdolling and f.dead_t > .12:
 		ragdolling = true; ragdoll.start(dead_push)
 	elif f.state != "dead" and ragdolling:
 		ragdolling = false; ragdoll.stop()
+	_flash(dt)
 	if ragdolling: return
-	position = f.pos; rotation.y = f.yaw + PI
+	nudge = nudge.lerp(Vector3.ZERO, 1 - exp(-10 * dt))
+	if f.state == "dead":
+		var flat := Vector3(dead_push.x, 0, dead_push.z)
+		death_off += flat * .55 * exp(-4.5 * f.dead_t) * dt
+	else:
+		death_off = Vector3.ZERO
+	position = f.pos + nudge + death_off; rotation.y = f.yaw + PI
 	var air: bool = f.vel.y != 0
 	if was_air and not air: land_t = 0
 	was_air = air; land_t += dt
@@ -194,6 +212,21 @@ func update(dt: float) -> void:
 	tree.set("parameters/seek_b/seek_request", old_t)
 	tree.set("parameters/blend/blend_amount", blend)
 	_fx(dt)
+	if shield_at:
+		var guard: bool = f.state in ["parry", "wall", "stance"]
+		var fwd := Vector3(-sin(f.yaw), 0, -cos(f.yaw)); var right := Vector3(cos(f.yaw), 0, -sin(f.yaw))
+		var at := shield_at.global_position + fwd * .08
+		if guard: at = at.lerp(f.pos + Vector3(0, 1.0, 0) + fwd * .45 - right * .05, .7)
+		wp.off.global_transform = Transform3D(Basis.looking_at(fwd, Vector3.UP).scaled(Vector3.ONE * WPN), at) # khung khiên: mặt theo −Z
+
+## Bật rồi tắt ngã vật lý một lần lúc dựng (Jolt khởi tạo thân / khớp lần đầu rất chậm: giật ~100 ms đúng lúc hạ gục).
+func _warm_ragdoll() -> void:
+	await get_tree().physics_frame
+	if ragdolling: return
+	ragdoll.start(Vector3.ZERO)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if not ragdolling: ragdoll.stop()
 
 static var _star: ImageTexture
 static func _star_tex() -> ImageTexture:
@@ -209,11 +242,41 @@ static func _star_tex() -> ImageTexture:
 ## Gốc và mũi lưỡi (toạ độ thế giới) theo mesh vũ khí đang cầm.
 func blade_ends() -> Array:
 	if not blade: return []
-	var g := blade.global_transform
-	return [g * (pose.blade_axis * pose.blade_len * .2), g * (pose.blade_axis * pose.blade_len)]
+	var g := blade.global_transform; var L: float = wp.len
+	return [g * Vector3(0, L * .3, 0), g * Vector3(0, L, 0)]
+
+## Nháy khi trúng đòn: trắng ngay lúc chạm (1–2 khung) rồi đỏ, tắt trong ~0,25 giây (f.flash do lõi đặt 1 và giảm dần).
+func _flash(dt: float) -> void:
+	var fl: float = f.flash
+	if fl > last_flash + .3: _set_overlay(true)
+	last_flash = fl
+	if fl <= .01:
+		if body_meshes.size() and body_meshes[0].material_overlay: _set_overlay(false)
+		return
+	var white := clampf((fl - .86) / .14, 0, 1)
+	flash_mat.albedo_color = Color(1, lerpf(.12, 1, white), lerpf(.1, 1, white), lerpf(.42, .8, white) * clampf(fl * 1.8, 0, 1))
+
+func _set_overlay(on: bool) -> void:
+	for n in body_meshes: n.material_overlay = flash_mat if on else null
+
+## Phản ứng thân (attack_pose.gd) theo hướng thế giới.
+func react(kind: String, world_dir: Vector3, amt := 1.0) -> void:
+	var d := skel.global_transform.basis.inverse() * world_dir
+	pose.react(kind, d.normalized(), amt)
+	if kind == "hit" or kind == "heavy": nudge += Vector3(world_dir.x, 0, world_dir.z).normalized() * (.1 if kind == "hit" else .16) * amt
+
+## Điểm trên lưỡi gần p nhất (thế giới).
+func blade_point_near(p: Vector3) -> Vector3:
+	var e := blade_ends()
+	if e.is_empty(): return p
+	var a: Vector3 = e[0]; var b: Vector3 = e[1]; var ab := b - a
+	return a + ab * clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0, 1)
 
 func _fx(dt: float) -> void:
 	if not blade: return
+	var ends0 := blade_ends()
+	if ends0.size():
+		tip_vel = tip_vel.lerp((ends0[1] - tip_prev) / maxf(dt, 1e-3), .6); tip_prev = ends0[1]
 	var ty = f.atk_type
 	var col: Color = TYPE_COL.get(ty, Color.WHITE) if ty else Color.WHITE
 	# tia loé: mỗi đòn mới (cả đổi đòn), 0,3 giây đầu của lấy đà
@@ -225,24 +288,44 @@ func _fx(dt: float) -> void:
 		var k := glint_t / .32
 		glint.global_position = ends[1]; glint.scale = Vector3.ONE * (.4 + sin(k * PI) * 1.1)
 		(glint.material_override as StandardMaterial3D).albedo_color = Color(col.r, col.g, col.b, sin(k * PI))
-	# vệt lưỡi: lưu vị trí lưỡi khi đang ra đòn, mờ dần trong 0,18 giây
+	# vệt lưỡi: lưu vị trí lưỡi khi đang ra đòn, mờ dần trong TRAIL_LIFE; mép ngoài sáng gần trắng, vào trong ngả màu loại đòn
 	var swinging: bool = f.state == "release" or (f.state in ["spin", "lunge"] and f.t > .4)
 	for p in trail_pts: p[2] += dt
-	trail_pts = trail_pts.filter(func(p): return p[2] < .18)
-	if swinging and ends.size(): trail_pts.append([ends[0], ends[1], 0.0, col])
+	trail_pts = trail_pts.filter(func(p): return p[2] < TRAIL_LIFE)
+	if swinging and ends.size():
+		var base: Vector3 = ends[0].lerp(ends[1], .25)
+		var tip: Vector3 = ends[1] + (ends[1] - ends[0]).normalized() * .06
+		# chèn điểm giữa nếu lưỡi đi xa trong một khung (vệt mượt khi chém nhanh)
+		if trail_pts.size() and trail_pts[-1][2] == 0.0 and trail_pts[-1][1].distance_to(tip) > .35:
+			var q = trail_pts[-1]
+			trail_pts.append([q[0].lerp(base, .5), q[1].lerp(tip, .5), 0.0, col])
+		trail_pts.append([base, tip, 0.0, col])
 	var im: ImmediateMesh = trail.mesh; im.clear_surfaces()
 	if trail_pts.size() >= 2:
 		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		for p in trail_pts:
-			var a := clampf(1 - p[2] / .18, 0, 1) * .55; var c: Color = p[3]
+			var a := pow(clampf(1 - p[2] / TRAIL_LIFE, 0, 1), 1.5) * .8; var c: Color = p[3]
 			im.surface_set_color(Color(c.r, c.g, c.b, 0)); im.surface_add_vertex(p[0])
-			im.surface_set_color(Color(c.r, c.g, c.b, a)); im.surface_add_vertex(p[1])
+			im.surface_set_color(Color(c.r, c.g, c.b, a * .7)); im.surface_add_vertex(p[0].lerp(p[1], .8))
+		im.surface_end()
+		im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for p in trail_pts:
+			var a := pow(clampf(1 - p[2] / TRAIL_LIFE, 0, 1), 1.5); var c: Color = p[3].lerp(Color.WHITE, .6)
+			im.surface_set_color(Color(c.r, c.g, c.b, a * .7)); im.surface_add_vertex(p[0].lerp(p[1], .8))
+			im.surface_set_color(Color(1, 1, 1, a)); im.surface_add_vertex(p[1])
 		im.surface_end()
 
+const TRAIL_LIFE := .26
 var visible_to_camera := true
 
 func set_head_visible(v: bool) -> void:
 	for n in head_meshes: n.visible = v
+
+## Người chơi trên máy này: thân (cả vũ khí) chỉ còn đổ bóng xuống đất; hình góc nhìn thứ nhất do ViewModel vẽ.
+func make_first_person() -> void:
+	for n in find_children("*", "GeometryInstance3D", true, false):
+		if n != trail and n != glint: n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	trail.visible = false; visible_to_camera = false
 
 ## Vị trí mắt (đỉnh đầu hạ xuống chút) trong toạ độ thế giới.
 func eye_pos() -> Vector3:

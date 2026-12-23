@@ -15,16 +15,21 @@ func _ready() -> void:
 	var cam := Camera3D.new(); cam.fov = 70; add_child(cam); var cp := Vector3(.3, 1.5, -2.6)
 	if a.size() > 3: cp = Vector3(float(a[3]), 1.6, float(a[4]))
 	cam.look_at_from_position(cp, Vector3(0, 1.0, 0))
+	var fpv := a.size() > 5 and a[5] == "fp"
+	var vm: ViewModel = null
+	if fpv: v.make_first_person(); vm = ViewModel.new(); cam.add_child(vm); vm.setup(f)
 	var cols := [["windup", .5], ["windup", .95], ["release", .4], ["release", .9]]
+	if fpv: cols = [["windup", .95], ["release", .4], ["release", .9], ["parry", .5]]
 	var tiles := []
 	for type in ["slash", "stab", "over"]:
 		for c in cols:
 			var atk: Dictionary = f.weapon[type]
-			f.atk_type = type; f.atk = atk; f.state = c[0]; f.dur = atk.wind if c[0] == "windup" else atk.rel
+			f.atk_type = type; f.atk = atk; f.state = c[0]; f.dur = atk.wind if c[0] == "windup" else atk.rel if c[0] == "release" else 1.0
 			v.update(.5) # đổi clip
 			for i in 8:
 				f.t = f.dur * c[1] * (i + 1) / 8.0
 				v.update(1.0 / 60)
+				if fpv: cam.fov = 85; cam.global_position = v.eye_pos() + Vector3(0, .02, -.06); cam.rotation = Vector3(0, 0, 0); vm.update(1.0 / 60, 0, 0)
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			var img := get_viewport().get_texture().get_image(); img.resize(480, 270)

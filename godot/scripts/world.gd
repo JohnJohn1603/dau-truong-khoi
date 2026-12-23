@@ -18,6 +18,7 @@ const FACE_QUADS := [
 	[[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]]]
 const FACE_UV := [[0, 0], [1, 0], [1, 1], [0, 1]]
 
+var quality := "med"
 var sun: DirectionalLight3D
 var env: WorldEnvironment
 var torches: Array = []
@@ -207,6 +208,18 @@ func _apply_sky(name: String, bounds: Array) -> void:
 	e.volumetric_fog_enabled = true; e.volumetric_fog_density = .006 if name != "mist" else .03; e.volumetric_fog_albedo = hexc(s.mid)
 	e.volumetric_fog_length = 48; e.volumetric_fog_anisotropy = .5
 	e.adjustment_enabled = true; e.adjustment_saturation = 1.08; e.adjustment_contrast = 1.04
+	var off := OS.get_environment("GFX_OFF").split(",")
+	# mức đồ hoạ (menu): cao: mọi hiệu ứng; vừa: bỏ SSIL, sương thể tích; thấp: bỏ thêm SSAO, glow, MSAA, bóng nhỏ
+	if quality != "high": off.append_array(["ssil", "vol"])
+	if quality == "low": off.append_array(["ssao", "glow", "msaa", "shadow"])
+	get_viewport().msaa_3d = Viewport.MSAA_2X
+	RenderingServer.directional_shadow_atlas_set_size(4096, true)
+	if "ssil" in off: e.ssil_enabled = false
+	if "ssao" in off: e.ssao_enabled = false
+	if "vol" in off: e.volumetric_fog_enabled = false
+	if "glow" in off: e.glow_enabled = false
+	if "msaa" in off: get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+	if "shadow" in off: RenderingServer.directional_shadow_atlas_set_size(2048, true)
 	if env == null: env = WorldEnvironment.new(); get_parent().add_child.call_deferred(env)
 	env.environment = e
 	if sun == null: sun = DirectionalLight3D.new(); get_parent().add_child.call_deferred(sun)

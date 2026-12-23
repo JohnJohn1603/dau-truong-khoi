@@ -16,12 +16,25 @@ func _ready() -> void:
 		if n.ends_with(".mp3") and not samples.has(n.get_basename()): samples[n.get_basename()] = load("res://assets/sfx/" + n)
 	for i in 24:
 		var p := AudioStreamPlayer.new(); add_child(p); pool.append(p)
+	prebuild()
+
+## Dựng sẵn mọi tiếng tự tạo lúc mở game (tính lần đầu khi đang đánh thì giật 30–60 ms).
+var muted := false
+func prebuild() -> void:
+	muted = true
+	for h in [true, false]: whoosh(h, false); clang(h); dodge(h)
+	block(); hit(); break_guard(); boom(); bell(); tick(); thud(); feint()
+	for s in ["kick", "riposte", "lunge", "armor", "wall", "dash", "spin"]: skill(s, false)
+	for t in ["slash", "stab", "over"]: tell(t, true)
+	muted = false
 
 func _play(stream: AudioStream, gain: float, pitch := 1.0) -> void:
+	if muted: return
 	var p: AudioStreamPlayer = pool[next_i]; next_i = (next_i + 1) % pool.size()
 	p.stream = stream; p.volume_db = linear_to_db(maxf(gain, .0001)); p.pitch_scale = pitch; p.play()
 
 func smp(names: Array, gain: float, rate := 1.0) -> bool:
+	if muted: return true
 	var ok := names.filter(func(n): return samples.has(n))
 	if ok.is_empty(): return false
 	_play(samples[ok[randi() % ok.size()]], gain, rate * randf_range(.93, 1.07)); return true

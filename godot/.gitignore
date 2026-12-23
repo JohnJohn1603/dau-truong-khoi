@@ -3,3 +3,4 @@
 # sinh bởi npm run godot:export (model chép từ content/characters, không lưu hai lần)
 assets/characters/
 assets/sfx/
+assets/weapons/

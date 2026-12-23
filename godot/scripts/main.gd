@@ -23,7 +23,7 @@ var shot_at: Array = []
 var shot_i := 0
 var acc := 0.0
 var shake := 0.0
-var cfg := { mode = "duel", char = "kaykit-knight", weapon = "sword", map = "fort", diff = "med" }
+var cfg := { mode = "duel", char = "kaykit-knight", weapon = "sword", map = "fort", diff = "med", gfx = "med" }
 var last_tap := { code = 0, t = 0 }
 var rmb := false
 var fkey := false
@@ -36,6 +36,17 @@ var slowmo := 0.0
 var in_match := false
 var steps := {}
 var cam_y := 0.0
+var vm: ViewModel           # tay cầm góc nhìn thứ nhất
+var fx: CombatFx
+var hurt := 0.0             # viền đỏ khi bị đánh
+var hurt_roll := 0.0
+var cam_kick := 0.0         # camera giật nhẹ khi đòn mình trúng
+var marker_t := 9.0         # dấu trúng ở tâm ngắm
+var marker_kill := false
+var bench := 0.0           # kiểm tra: chạy N giây rồi in thời gian khung (trung bình, tệ nhất)
+var bench_ft: Array = []
+var bench_gpu: Array = []
+var shot_when := ""         # kiểm tra: chỉ chụp khi người chơi đang ở trạng thái này (vd. parry)
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -48,12 +59,16 @@ func _ready() -> void:
 			"--char": i += 1; cfg.char = a[i]
 			"--mode": i += 1; cfg.mode = a[i]
 			"--diff": i += 1; cfg.diff = a[i]
+			"--gfx": i += 1; cfg.gfx = a[i]
 			"--shot": i += 1; shot_path = a[i]
 			"--at": i += 1; shot_at = Array(a[i].split(",")).map(func(x): return float(x))
+			"--when": i += 1; shot_when = a[i]
+			"--bench": i += 1; bench = float(a[i])
 		i += 1
 	process_mode = Node.PROCESS_MODE_ALWAYS # Esc vẫn nhận khi tạm dừng
-	world = World.new(); add_child(world)
+	world = World.new(); add_child(world); world.quality = cfg.gfx
 	sfx = Sfx.new(); add_child(sfx)
+	fx = CombatFx.new(); add_child(fx)
 	cam = Camera3D.new(); cam.fov = 85; cam.near = .03; add_child(cam)
 	_build_hud()
 	_build_menu()
@@ -82,7 +97,9 @@ func _start(seed: int) -> void:
 	world.build_map(Data.maps[cfg.map])
 	for f in sim.fighters:
 		var v := FighterView.new(); add_child(v); v.setup(f); views.append(v)
-	views[0].set_head_visible(false)
+	views[0].make_first_person()
+	if vm: vm.queue_free()
+	vm = ViewModel.new(); cam.add_child(vm); vm.setup(me)
 	sim.start_match()
 	pitch = 0; steps.clear(); cam_y = me.pos.y + 1.5
 	in_match = true
@@ -152,6 +169,18 @@ func _read_move() -> void:
 # ------------------------------------------------------------------ vòng lặp
 func _process(dt: float) -> void:
 	if not in_match or get_tree().paused: return
+	if bench > 0:
+		if bench_ft.is_empty(): RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+		bench_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()))
+		bench_ft.append(dt * 1000)
+		if dt > .025 and bench_ft.size() > 30: print("chậm %.0f ms lúc %.2f s, sự kiện gần nhất: %s" % [dt * 1000, sim.now, last_ev])
+		if sim.now >= bench:
+			var ft := bench_ft.slice(30); ft.sort()
+			var avg: float = ft.reduce(func(a, b): return a + b, 0.0) / ft.size()
+			var g := bench_gpu.slice(30); g.sort()
+			print("card đồ hoạ: trung bình %.1f ms, 95%% %.1f ms, tệ nhất %.1f ms" % [g.reduce(func(a, b): return a + b, 0.0) / g.size(), g[int(g.size() * .95)], g[-1]])
+			print("khung: trung bình %.1f ms, 99%% %.1f ms, tệ nhất %.1f ms, %d khung > 25 ms" % [avg, ft[int(ft.size() * .99)], ft[-1], ft.filter(func(x): return x > 25).size()])
+			get_tree().quit()
 	dt = minf(dt, .1)
 	if shot_path != "": dt = 1.0 / 60 # chụp ảnh: chạy đúng nhịp lõi, không phụ thuộc tốc độ máy
 	_read_move()
@@ -167,12 +196,12 @@ func _process(dt: float) -> void:
 		sim.step(1.0 / 60)
 		for e in sim.drain(): _on_event(e)
 	if auto: pitch = lerpf(pitch, -.1, .1)
-	views[0].pose.pitch = pitch
 	for v in views: v.update(dt)
+	vm.update(dt, me.yaw, pitch)
 	_footsteps()
 	_camera(dt)
 	_update_hud(dt)
-	if shot_path != "" and shot_i < shot_at.size() and sim.now >= shot_at[shot_i]:
+	if shot_path != "" and shot_i < shot_at.size() and sim.now >= shot_at[shot_i] and (shot_when == "" or me.state == shot_when or sim.now > shot_at[shot_i] + 20):
 		var path := shot_path.replace(".png", "_%d.png" % shot_i) if shot_at.size() > 1 else shot_path
 		shot_i += 1
 		await RenderingServer.frame_post_draw
@@ -190,13 +219,14 @@ func _camera(dt: float) -> void:
 		# lên bậc: mắt đi lên mượt thay vì giật
 		cam_y = lerpf(cam_y, eye.y, 1 - exp(-14 * dt)) if absf(cam_y - eye.y) < 1.5 else eye.y
 		eye.y = cam_y
-		eye += Vector3(-sin(me.yaw), 0, -cos(me.yaw)) * .18 + Vector3(0, .04, 0)
+		eye += Vector3(-sin(me.yaw), 0, -cos(me.yaw)) * .06 + Vector3(0, .02, 0)
 	if me.state == "dead":
 		# bị hạ gục: mắt rơi xuống sát đất, nghiêng đầu
 		eye = eye.lerp(me.pos + Vector3(0, .35, 0), clampf(me.dead_t / .8, 0, 1) * .25)
 	cam.position = eye + jitter
 	var roll := clampf(me.dead_t / .8, 0, 1) * .5 if me.state == "dead" else 0.0
-	cam.rotation = Vector3(pitch, me.yaw, roll)
+	hurt_roll = lerpf(hurt_roll, 0, 1 - exp(-6 * dt)); cam_kick = lerpf(cam_kick, 0, 1 - exp(-12 * dt))
+	cam.rotation = Vector3(pitch + cam_kick, me.yaw, roll + hurt_roll)
 
 func _footsteps() -> void:
 	for f in sim.fighters:
@@ -211,15 +241,34 @@ func _footsteps() -> void:
 # ------------------------------------------------------------------ sự kiện: tiếng, hiệu ứng, chữ
 func _is_me(id) -> bool: return id == me.id
 
+func _view(id) -> FighterView: return views[sim.fighters.find(sim.by_id(id))]
+func _chest(f) -> Vector3: return f.pos + Vector3(0, 1.05, 0)
+func _dir(att, def) -> Vector3: return Vector3(def.pos.x - att.pos.x, 0, def.pos.z - att.pos.z).normalized()
+
+## Điểm chạm thật: chỗ trên lưỡi kẻ đánh gần ngực người bị đánh nhất.
+func _contact(e: Dictionary) -> Vector3:
+	var a: Sim.Fighter = sim.by_id(e.att); var d: Sim.Fighter = sim.by_id(e.def)
+	var p := _view(e.att).blade_point_near(_chest(d))
+	if p.distance_to(_chest(d)) > 1.2: p = _chest(d) - _dir(a, d) * .3 # lưỡi đã đi quá xa (đòn trúng đầu khung): lấy mép thân
+	return p
+
+## Hướng lưỡi đi lúc chạm (máu phun theo hướng này).
+func _swing_dir(e: Dictionary) -> Vector3:
+	var v := _view(e.att).tip_vel
+	var a: Sim.Fighter = sim.by_id(e.att); var d: Sim.Fighter = sim.by_id(e.def)
+	return (v.normalized() * .7 + _dir(a, d) * .5).normalized() if v.length() > 1 else _dir(a, d)
+
+var last_ev: Array = []
 func _on_event(e: Dictionary) -> void:
+	if bench > 0: last_ev.append(e.k); if last_ev.size() > 4: last_ev.pop_front()
 	match e.k:
 		"swing", "morph": sfx.tell(e.type, not _is_me(e.f))
 		"release": sfx.whoosh(e.heavy, not _is_me(e.f))
 		"feint":
 			sfx.feint()
 			if _is_me(e.f) and e.baited: _say("Nhử trúng")
-		"dodge": sfx.dodge(not _is_me(e.f)); _dust(sim.by_id(e.f).pos)
-		"land": _dust(sim.by_id(e.f).pos)
+		"dodge": sfx.dodge(not _is_me(e.f)); fx.dust(sim.by_id(e.f).pos, 6)
+		"land": fx.dust(sim.by_id(e.f).pos, 5)
 		"skill":
 			sfx.skill(e.s, not _is_me(e.f))
 			if _is_me(e.f): _say(Data.J.skill[e.s].name)
@@ -227,47 +276,78 @@ func _on_event(e: Dictionary) -> void:
 		"skillFail": if _is_me(e.f): _say("Chưa đủ khí thế")
 		"noStamina": if _is_me(e.f): _say("Hết thể lực")
 		"hit":
-			var d: Sim.Fighter = sim.by_id(e.def)
+			var a: Sim.Fighter = sim.by_id(e.att); var d: Sim.Fighter = sim.by_id(e.def)
+			var heavy: bool = e.type == "over" or e.dmg >= 30
 			sfx.hit()
-			_burst(d.pos + Vector3(0, 1.2, 0), Color(.6, .04, .03), 16, 3.0)
-			if _is_me(e.def): shake = .9
-			if e.type == "over": hitstop = .07
+			var at := _contact(e)
+			fx.blood_hit(at, _swing_dir(e), e.dmg, not _is_me(e.att))
+			_view(e.def).react("heavy" if heavy else "hit", _dir(a, d), e.dmg / 25.0)
+			if e.dmg > 0 and not _is_me(e.def):
+				fx.number(d.pos + Vector3(0, 1.85, 0), str(roundi(e.dmg)), Color(1, .62, .25) if heavy else Color(1, 1, 1), 1.25 if heavy else 1.0)
+			if e.dmg > 0 and randf() < .5: fx.pool(Vector3(d.pos.x, d.pos.y, d.pos.z) + _dir(a, d) * .3, .35 + e.dmg / 80.0)
+			hitstop = maxf(hitstop, .035 + e.dmg / 700.0 + (.03 if heavy else 0.0)) # khựng theo độ nặng
+			if _is_me(e.def):
+				shake = maxf(shake, .7 + e.dmg / 50.0); hurt = 1.0; vm.kick("hit"); _hurt_from(a)
+			elif _is_me(e.att):
+				marker_t = 0; marker_kill = false; cam_kick = .018 + e.dmg / 2500.0; vm.kick("connect")
 		"backstab":
 			sfx.break_guard(); hitstop = .1
+			fx.number(sim.by_id(e.def).pos + Vector3(0, 2.25, 0), "ĐÂM LƯNG", Color(1, .3, .25), .8)
 			if _is_me(e.att): _say("Đâm lưng!")
 		"kick":
-			if e.broke: sfx.break_guard(); _burst(_between(e), Color(1, .8, .4), 10, 4.0)
+			var a: Sim.Fighter = sim.by_id(e.att); var d: Sim.Fighter = sim.by_id(e.def)
+			_view(e.def).react("hit" if e.broke else "block", _dir(a, d), 1.2)
+			if e.broke: sfx.break_guard(); fx.sparks(_chest(d), -_dir(a, d), true); fx.number(d.pos + Vector3(0, 2.1, 0), "VỠ THẾ", Color(1, .55, .2), .8)
 			else: sfx.thud()
-			if _is_me(e.def): _say("Bị đạp vỡ thế" if e.broke else "Bị đạp lùi")
+			if _is_me(e.def): _say("Bị đạp vỡ thế" if e.broke else "Bị đạp lùi"); vm.kick("hit"); shake = maxf(shake, .5)
 			elif _is_me(e.att) and e.broke: _say("Đạp vỡ thế")
-		"block": sfx.block(); _burst(_between(e), Color(1, .8, .4), 8, 4.0)
-		"perfect":
-			sfx.clang(true); _burst(_between(e), Color(1, .95, .7), 22, 6.0); hitstop = .06
-			if _is_me(e.def): _say("Đỡ chuẩn!")
-		"counter":
-			sfx.clang(true); _burst(_between(e), Color(.7, .9, 1), 18, 5.0); hitstop = .06
-			if _is_me(e.def): _say("Phản đòn!")
-			elif _is_me(e.att): _say("Bị phản đòn")
-		"stanceCounter":
-			sfx.clang(true); _burst(_between(e), Color(.7, .9, 1), 18, 5.0)
-			if _is_me(e.def): _say("Thế phản!")
+		"block", "perfect", "counter", "stanceCounter":
+			var a: Sim.Fighter = sim.by_id(e.att); var d: Sim.Fighter = sim.by_id(e.def)
+			var strong: bool = e.k != "block"
+			var at := _view(e.def).blade_point_near(_view(e.att).blade_ends()[1] if _view(e.att).blade_ends().size() else _chest(d))
+			if at.distance_to(_chest(d)) > 1.3: at = (_chest(a) + _chest(d)) / 2
+			fx.sparks(at, -_dir(a, d) + Vector3(0, .4, 0), strong)
+			if strong: sfx.clang(true); hitstop = maxf(hitstop, .07)
+			else: sfx.block(); hitstop = maxf(hitstop, .03)
+			_view(e.def).react("block", _dir(a, d), 1.0)
+			if strong: _view(e.att).react("bounce", -_dir(a, d), 1.0)
+			var label: String = { "block": "Chặn", "perfect": "Đỡ chuẩn!", "counter": "Phản đòn!", "stanceCounter": "Thế phản!" }[e.k]
+			var col: Color = { "block": Color(.8, .85, .9), "perfect": Color(1, .85, .3), "counter": Color(.55, .85, 1), "stanceCounter": Color(.55, .85, 1) }[e.k]
+			if not _is_me(e.def): fx.number(d.pos + Vector3(0, 2.0, 0), label, col, .7)
+			if _is_me(e.def):
+				vm.kick("block" if e.k == "block" else "perfect")
+				if strong: _say(label)
+			elif _is_me(e.att):
+				if strong: vm.kick("bounced"); _say("Bị phản đòn" if e.k != "perfect" else "Bị đỡ chuẩn"); shake = maxf(shake, .3)
+				else: vm.kick("block")
 		"guardBreak":
 			sfx.break_guard()
-			if _is_me(e.def): _say("Vỡ thế đỡ!")
-		"dodgeOut": if _is_me(e.def): _say("Nhảy qua" if e.get("how") == "jump" else "Lướt qua" if e.get("how") == "dash" else "Lách được")
+			var d: Sim.Fighter = sim.by_id(e.def)
+			if not _is_me(e.def): fx.number(d.pos + Vector3(0, 2.2, 0), "VỠ THẾ ĐỠ", Color(1, .55, .2), .8)
+			else: _say("Vỡ thế đỡ!")
+		"dodgeOut":
+			var d: Sim.Fighter = sim.by_id(e.def)
+			var txt: String = "Nhảy qua" if e.get("how") == "jump" else "Lướt qua" if e.get("how") == "dash" else "Lách"
+			if _is_me(e.def): _say(txt)
+			else: fx.number(d.pos + Vector3(0, 2.0, 0), txt, Color(.75, 1, .75), .65)
+		"whiff": if _is_me(e.att): pass
 		"interrupt": if _is_me(e.att): _say("Ngắt đòn")
 		"fall": if _is_me(e.f): _say("Ngã khỏi bệ")
-		"countdown": _say(str(e.n), 1.0); sfx.tick()
+		"countdown":
+			_say(str(e.n), 1.0); sfx.tick()
+			if e.n == 3 and sim.round_n == 1: fx.warm(cam)
 		"fight": _say("Hiệp %d" % e.round, .8); sfx.bell()
-		"roundStart": _score()
+		"roundStart": _score(); fx.clear()
 		"kill":
 			sfx.boom()
 			var a: Sim.Fighter = sim.by_id(e.att); var d: Sim.Fighter = sim.by_id(e.def)
-			var dir := Vector3(d.pos.x - a.pos.x, 0, d.pos.z - a.pos.z).normalized()
+			var dir := _dir(a, d)
 			var side := Vector3(-dir.z, 0, dir.x) * (1.0 if e.type == "slash" else 0.0)
-			views[sim.fighters.find(d)].dead_push = dir * (5.5 if e.type == "over" else 4.0) + side * 2.5 + Vector3(0, -1.5 if e.type == "over" else .1, 0)
-			_burst(d.pos + Vector3(0, 1.1, 0), Color(.6, .04, .03), 40, 4.5)
-			if _is_me(e.att): _say("Hạ gục %s!" % d.name, 1.6)
+			_view(e.def).dead_push = dir * (5.0 if e.type == "over" else 3.6) + side * 2.0 + Vector3(0, -1.5 if e.type == "over" else .1, 0)
+			fx.blood_hit(_chest(d), dir, 45)
+			fx.pool(d.pos + dir * .6, 1.3)
+			if not _is_me(e.def): fx.number(d.pos + Vector3(0, 2.3, 0), "HẠ GỤC", Color(1, .25, .2), 1.1)
+			if _is_me(e.att): _say("Hạ gục %s!" % d.name, 1.6); marker_t = 0; marker_kill = true
 			elif _is_me(e.def): _say("Bị %s hạ gục" % a.name, 2.0)
 			# chậm hình ở nhát kết thúc hiệp, hoặc khi chính mình hạ gục / bị hạ gục
 			if _is_me(e.att) or _is_me(e.def) or sim.phase == "roundEnd": slowmo = .9
@@ -275,31 +355,10 @@ func _on_event(e: Dictionary) -> void:
 		"matchEnd":
 			_say(("THẮNG TRẬN" if _is_me(e.winner) else "THUA TRẬN") + "\nEnter: đấu lại · Esc: menu", 99.0)
 
-func _between(e: Dictionary) -> Vector3:
-	var a: Sim.Fighter = sim.by_id(e.att); var b: Sim.Fighter = sim.by_id(e.def)
-	return (a.pos + b.pos) / 2 + Vector3(0, 1.3, 0)
-
-## Mảnh khối văng ra (máu / tia lửa).
-func _burst(at: Vector3, col: Color, n: int, sp: float) -> void:
-	var p := GPUParticles3D.new(); p.one_shot = true; p.amount = n; p.lifetime = .7; p.explosiveness = 1
-	var pm := ParticleProcessMaterial.new(); pm.direction = Vector3.UP; pm.spread = 80
-	pm.initial_velocity_min = sp * .4; pm.initial_velocity_max = sp; pm.gravity = Vector3(0, -12, 0)
-	pm.scale_min = .6; pm.scale_max = 1.3
-	p.process_material = pm
-	var m := StandardMaterial3D.new(); m.albedo_color = col; m.roughness = .4
-	if col.r > .9: m.emission_enabled = true; m.emission = col; m.emission_energy_multiplier = 4
-	var bm := BoxMesh.new(); bm.size = Vector3(.06, .06, .06); bm.material = m; p.draw_pass_1 = bm
-	p.position = at; add_child(p); p.emitting = true
-	get_tree().create_timer(1.4, true, false, true).timeout.connect(p.queue_free)
-
-func _dust(at: Vector3) -> void:
-	var p := GPUParticles3D.new(); p.one_shot = true; p.amount = 8; p.lifetime = .5; p.explosiveness = .9
-	var pm := ParticleProcessMaterial.new(); pm.direction = Vector3.UP; pm.spread = 70; pm.initial_velocity_min = .5; pm.initial_velocity_max = 1.5
-	pm.gravity = Vector3(0, -1, 0); pm.scale_min = 1.2; pm.scale_max = 2.2; p.process_material = pm
-	var m := StandardMaterial3D.new(); m.albedo_color = Color(.66, .6, .51)
-	var bm := BoxMesh.new(); bm.size = Vector3(.07, .07, .07); bm.material = m; p.draw_pass_1 = bm
-	p.position = at + Vector3(0, .08, 0); add_child(p); p.emitting = true
-	get_tree().create_timer(1.0, true, false, true).timeout.connect(p.queue_free)
+## Bị đánh: camera nghiêng về phía bị đánh, viền đỏ.
+func _hurt_from(a) -> void:
+	var r := Sim.rel_angle(me, a.pos)
+	hurt_roll = clampf(-r.ang, -1, 1) * .06
 
 # ------------------------------------------------------------------ HUD, menu
 func _bar(parent: Control, col: Color, pos: Vector2, w: float, h := 14) -> ProgressBar:
@@ -335,7 +394,19 @@ func _build_hud() -> void:
 	hud.round = _label(top, 20, Vector2(-300, 14), 600, HORIZONTAL_ALIGNMENT_CENTER)
 	var mid := _anchor(root, Control.PRESET_CENTER)
 	hud.msg = _label(mid, 34, Vector2(-400, 60), 800, HORIZONTAL_ALIGNMENT_CENTER)
-	var dot := ColorRect.new(); dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; dot.color = Color(1, 1, 1, .8); dot.size = Vector2(4, 4); dot.position = Vector2(-2, -2); mid.add_child(dot)
+	# dấu trúng: bốn vạch chéo quanh tâm ngắm
+	hud.marker = []
+	for i in 4:
+		var holder := Control.new(); holder.mouse_filter = Control.MOUSE_FILTER_IGNORE; holder.rotation = PI / 4 + i * PI / 2; mid.add_child(holder)
+		var m := ColorRect.new(); m.mouse_filter = Control.MOUSE_FILTER_IGNORE; m.size = Vector2(12, 3); m.position = Vector2(7, -1.5); m.visible = false
+		holder.add_child(m); hud.marker.append(m)
+	# viền đỏ khi bị đánh
+	var vg := TextureRect.new(); vg.mouse_filter = Control.MOUSE_FILTER_IGNORE; vg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var gt := GradientTexture2D.new(); gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(.5, .5); gt.fill_to = Vector2(1.05, .5)
+	var gr := Gradient.new(); gr.set_color(0, Color(.6, 0, 0, 0)); gr.set_color(1, Color(.6, 0, 0, .75)); gr.add_point(.55, Color(.6, 0, 0, 0)); gt.gradient = gr
+	vg.texture = gt; vg.stretch_mode = TextureRect.STRETCH_SCALE; vg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; vg.modulate.a = 0
+	root.add_child(vg); root.move_child(vg, 0); hud.vignette = vg
+	var dot := ColorRect.new(); dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; dot.color = Color(1, 1, 1, .8); dot.size = Vector2(4, 4); dot.position = Vector2(-2, -2); mid.add_child(dot); hud.dot = dot
 	var bottom := _anchor(root, Control.PRESET_BOTTOM_LEFT)
 	hud.help = _label(bottom, 14, Vector2(24, -40), 1400)
 	hud.help.text = "Chuột trái chém · E đâm · R đập · chuột phải / F đỡ · Q nhử · Space nhảy · bấm đúp A/D lách · V skill · Esc tạm dừng"
@@ -384,6 +455,7 @@ func _build_menu() -> void:
 	_option(vb, "Vũ khí", _sorted(Data.weapons), cfg.weapon, func(v): cfg.weapon = v)
 	_option(vb, "Map", _sorted(Data.maps), cfg.map, func(v): cfg.map = v)
 	_option(vb, "Bot", ["easy", "med", "hard"].map(func(k): return [k, Data.J.botCfg[k].name]), cfg.diff, func(v): cfg.diff = v)
+	_option(vb, "Đồ hoạ", [["high", "Cao (máy mạnh)"], ["med", "Vừa"], ["low", "Thấp (máy yếu)"]], cfg.gfx, func(v): cfg.gfx = v; world.quality = v; world.build_map(Data.maps[cfg.map]))
 	var info := Label.new(); info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; info.add_theme_font_size_override("font_size", 16); info.modulate = Color(1, 1, 1, .8)
 	vb.add_child(info); menu.set_meta("info", info)
 	_button(vb, "Vào trận", func(): _show_menu(false); _start(int(Time.get_unix_time_from_system())))
@@ -404,6 +476,7 @@ func _show_menu(v: bool) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		for x in views: x.queue_free()
 		views.clear()
+		if vm: vm.queue_free(); vm = null
 		world.build_map(Data.maps[cfg.map])
 		cam.rotation = Vector3.ZERO
 		cam.look_at_from_position(Vector3(13, 8, 13), Vector3.ZERO)
@@ -440,3 +513,10 @@ func _update_hud(dt: float) -> void:
 		hud.foe_atk.modulate = FighterView.TYPE_COL[foe.atk_type]
 	else: hud.foe_atk.text = ""
 	msg_t -= dt; hud.msg.modulate.a = clampf(msg_t * 3, 0, 1)
+	hurt = maxf(0, hurt - dt * 1.8); hud.vignette.modulate.a = maxf(.003, hurt * .9 + (1 - me.hp / 100.0) * .25 * (1 if me.state != "dead" else 0)) # luôn vẽ (không dịch shader lúc bị đánh lần đầu)
+	marker_t += dt
+	for m in hud.marker:
+		m.visible = marker_t < .28
+		m.color = Color(1, .25, .2) if marker_kill else Color(1, 1, 1)
+		m.position = Vector2(7 + marker_t * 20, -1.5) # nở ra
+	hud.dot.visible = marker_t >= .28
