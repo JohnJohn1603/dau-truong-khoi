@@ -27,7 +27,7 @@ func _ready() -> void:
 	for type in ["slash", "stab", "over"]:
 		for c in cols:
 			var atk: Dictionary = f.weapon[type]
-			f.atk_type = type; f.atk = atk; f.state = c[0]; f.dur = atk.wind if c[0] == "windup" else atk.rel if c[0] == "release" else atk.rec if c[0] == "recovery" else 1.0
+			f.atk_type = type; f.atk = atk; f.hand = int(OS.get_environment("HAND")) if OS.has_environment("HAND") else 0; f.state = c[0]; f.dur = atk.wind if c[0] == "windup" else atk.rel if c[0] == "release" else atk.rec if c[0] == "recovery" else 1.0
 			v.update(.5) # đổi clip
 			for i in 8:
 				f.t = f.dur * c[1] * (i + 1) / 8.0

@@ -15,7 +15,8 @@ const CENTER := Vector3(0, 1.1, 0)   # tâm ngực: tay đi theo cung quanh đi�
 const KEYS_3P := {
 	"slash": [[Vector3(-.62, 1.16, -.06), Vector3(-1, -.08, -.1), -40.0, -4.0], [Vector3(.48, 1.02, .4), Vector3(1, -.05, .45), 34.0, 6.0]],
 	"stab": [[Vector3(-.4, 1.02, -.28), Vector3(.28, .04, 1), -24.0, -12.0], [Vector3(-.12, 1.08, .7), Vector3(0, -.02, 1), 16.0, 14.0]],
-	"over": [[Vector3(-.4, 1.55, -.02), Vector3(-.12, 1, -.12), -6.0, -14.0], [Vector3(-.12, .78, .5), Vector3(0, -.7, .7), 4.0, 22.0]],
+	# chặt: tay và lưỡi trong một mặt phẳng đứng (x không đổi) nên nhìn từ phía đối thủ là một nét dọc thẳng
+	"over": [[Vector3(-.24, 1.58, -.02), Vector3(0, 1, -.15), -4.0, -14.0], [Vector3(-.24, .8, .5), Vector3(0, -.7, .7), 0.0, 22.0]],
 }
 const GUARD_3P := [Vector3(-.08, 1.42, .42), Vector3(1, .18, .1), -6.0, 0.0]
 # góc nhìn thứ nhất: thế đỡ thấp, lưỡi chéo từ dưới phải lên trên trái, tay không giơ ngang mắt (không che màn hình)
