@@ -8,6 +8,7 @@ export type ClientMsg =
   | { t: 'join'; code: string; name: string; weapon?: WeaponId; character?: string }
   /** fill: lấp chỗ trống bằng bot (mặc định có); không lấp thì phòng vẫn cần ít nhất 2 người đấu. */
   | { t: 'start'; diff: Diff; fill?: boolean; map?: string }
+  | { t: 'opt'; diff: Diff; fill?: boolean; map?: string } // chủ phòng đổi tuỳ chọn trong phòng chờ: mọi người thấy ngay
   | { t: 'leave' }
   | { t: 'ping'; ct: number }
   /** Di chuyển và hướng nhìn, gửi ~30 lần/giây. rtt: độ trễ khứ hồi client đo được (giây); interp: client đang hiển thị người khác chậm bao nhiêu (giây). */

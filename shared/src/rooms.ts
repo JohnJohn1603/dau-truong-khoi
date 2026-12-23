@@ -144,8 +144,11 @@ export class RoomHub {
         if (room.clients.length >= ROOM_SIZE) { c.send({ t: 'error', msg: `Phòng đã đủ ${ROOM_SIZE} người.` }); break; }
         this.leave(c); c.name = cleanName(m.name); c.weapon = weaponById(m.weapon).id; c.character = characterById(m.character).id; room.clients.push(c); c.room = room; this.lobby(room); break;
       }
-      case 'start':
-        if (r && r.host === c && !r.sim) { if (['easy', 'med', 'hard'].includes(m.diff)) r.diff = m.diff; if (typeof m.fill === 'boolean') r.fill = m.fill; if (m.map !== undefined) r.map = mapById(m.map).id; this.startRoom(r); }
+      case 'opt': case 'start':
+        if (r && r.host === c && !r.sim) {
+          if (['easy', 'med', 'hard'].includes(m.diff)) r.diff = m.diff; if (typeof m.fill === 'boolean') r.fill = m.fill; if (m.map !== undefined) r.map = mapById(m.map).id;
+          if (m.t === 'start') this.startRoom(r); else this.lobby(r);
+        }
         break;
       case 'leave': this.leave(c); break;
       case 'in': {

@@ -178,7 +178,9 @@ function onMsg(m) {
   switch (m.t) {
     case 'error': status(m.msg, 'warn'); break;
     case 'pong': net.rtt = net.rtt * .7 + ((performance.now() - m.ct) / 1000) * .3; $('netPing').textContent = Math.round(net.rtt * 1000) + ' ms'; break;
-    case 'lobby': net.code = m.code; net.pid = m.you; net.players = m.players; net.diff = m.diff; net.size = m.size || 3; net.fill = m.fill !== false; net.host = m.players.some(p => p.pid === m.you && p.host); net.map = net.host ? (net.map || CFG.map) : m.map; renderLobby(); break;
+    case 'lobby': { const fresh = net.code !== m.code; net.code = m.code; net.pid = m.you; net.players = m.players; net.diff = m.diff; net.size = m.size || 3; net.fill = m.fill !== false; net.host = m.players.some(p => p.pid === m.you && p.host); net.map = m.map;
+      if (fresh && net.host && CFG.map !== m.map) { net.map = CFG.map; sendOpt(); } // phòng mới: dùng map đang chọn ở menu
+      renderLobby(); break; }
     case 'start': onStart(m); reportNear(false); break;
     case 'snap': applySnap(m); break;
     case 'ended': break; // the end screen comes from the matchEnd event; the lobby follows
@@ -246,9 +248,11 @@ function joinCode(code) { connect(() => { teardown(); net.joinMsg = { t: 'join',
 $('netJoin').onclick = () => { const code = $('netCode').value.trim().toUpperCase(); if (code.length !== 4) { status('Mã phòng gồm 4 ký tự.', 'warn'); return; } joinCode(code); };
 $('netLeave').onclick = () => { sendMsg({ t: 'leave' }); teardown(); net.code = null; showLobby(false); status('Đã rời phòng.'); };
 $('netStart').onclick = () => sendMsg({ t: 'start', diff: net.diff, fill: net.fill, map: net.map });
-document.querySelectorAll('#netMap').forEach(seg => seg.onclick = e => { const b = e.target.closest('button'); if (b) { net.map = b.dataset.v; renderLobby(); } });
-document.querySelectorAll('#netDiff button').forEach(b => b.onclick = () => { net.diff = b.dataset.v; renderLobby(); });
-document.querySelectorAll('#netFill button').forEach(b => b.onclick = () => { net.fill = b.dataset.v === '1'; renderLobby(); });
+// chủ phòng đổi tuỳ chọn: báo máy chủ để người trong phòng thấy, và để lần báo phòng chờ sau (có người vào) không đặt lại
+const sendOpt = () => sendMsg({ t: 'opt', diff: net.diff, fill: net.fill, map: net.map });
+document.querySelectorAll('#netMap').forEach(seg => seg.onclick = e => { const b = e.target.closest('button'); if (b) { net.map = b.dataset.v; renderLobby(); sendOpt(); } });
+document.querySelectorAll('#netDiff button').forEach(b => b.onclick = () => { net.diff = b.dataset.v; renderLobby(); sendOpt(); });
+document.querySelectorAll('#netFill button').forEach(b => b.onclick = () => { net.fill = b.dataset.v === '1'; renderLobby(); sendOpt(); });
 $('netCopy').onclick = () => { try { navigator.clipboard.writeText(net.code).then(() => status('Đã sao chép mã phòng.', 'ok'), () => {}); } catch (e) { } };
 
 /* ---------------- match ---------------- */
