@@ -7,7 +7,7 @@ Mỗi map là một thư mục trong `content/maps/<id>/` gồm file `.vox` (lư
 
 Sửa map xong chỉ cần lưu file `.vox` rồi chạy lại lệnh, va chạm tự đúng theo hình.
 
-Map mẫu: `content/maps/arena` (Đấu trường cổ, sân vuông có cột) và `content/maps/grove` (Rừng thiêng, sân tròn có vật cản đối xứng), `content/maps/keep` (Sân thành, sân hẹp cho tay đôi). Mở `map.vox` trong MagicaVoxel để xem cách đặt.
+Map mẫu: `content/maps/arena` (Đấu trường cổ, sân vuông có cột) và `content/maps/grove` (Rừng thiêng, sân tròn có vật cản đối xứng), `content/maps/keep` (Sân thành, sân hẹp cho tay đôi), `content/maps/fort` (Pháo đài, dựng quanh chỗ cao thấp; dựng bằng script `tools/maps/fort.mjs`). Mở `map.vox` trong MagicaVoxel để xem cách đặt.
 
 ## Tạo map mới
 
@@ -44,7 +44,7 @@ Map mẫu: `content/maps/arena` (Đấu trường cổ, sân vuông có cột) v
 - Đứng cao hơn đối thủ từ 0,4 m thì đòn mạnh hơn 10%. Chênh nhau quá 1,1 m thì đòn không chạm.
 - Bị Đạp khiên, Xông tới hay đòn đập trúng trên map có bệ thì trượt xa hơn. Văng khỏi chỗ cao từ 0,9 m trở lên lúc đó thì ngã choáng 0,7 s, mất 6 máu. Bệ có vòng bậc thì an toàn hơn, bệ vách đứng thì nguy hiểm hơn.
 - Chỗ cao hơn ô bên cạnh quá 1 m thì không lên được từ ô đó. Bộ kiểm tra tính điều này khi xét các chỗ xuất phát có đi tới nhau được không.
-- Ví dụ: tế đàn giữa map `grove` (mặt 4×4 cao 1 m, vòng bậc 0,5 m) và bệ giữa map `keep`.
+- Ví dụ: tế đàn giữa map `grove` (mặt 4×4 cao 1 m, vòng bậc 0,5 m) và bệ giữa map `keep`. Map `fort` có ụ và cầu vách đứng: đứng trên cao lợi hơn nhưng dễ bị hất ngã.
 
 **Tường bao:** luôn dựng tường kín quanh vùng đánh nhau. Thiếu tường thì người chơi bị chặn bởi bức tường vô hình ở mép map, và bộ kiểm tra cảnh báo `MAP_OPEN`.
 

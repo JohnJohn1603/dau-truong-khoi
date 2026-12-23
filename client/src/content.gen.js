@@ -2487,6 +2487,52 @@ export const MAP_VISUALS = {
       42
     ]
   },
+  "fort": {
+    "url": "assets/maps/fort-e66fd395.bin",
+    "voxel": 1,
+    "plane": "meadow",
+    "sky": "day",
+    "desc": "Hai ụ cao, cầu hẹp giữa sân",
+    "torches": [
+      [
+        -5.5,
+        1,
+        -10.5
+      ],
+      [
+        3.5,
+        3,
+        -7.5
+      ],
+      [
+        6.5,
+        3,
+        -3.5
+      ],
+      [
+        -6.5,
+        3,
+        3.5
+      ],
+      [
+        -3.5,
+        3,
+        7.5
+      ],
+      [
+        5.5,
+        1,
+        10.5
+      ]
+    ],
+    "banners": [],
+    "bounds": [
+      -12,
+      -12,
+      12,
+      12
+    ]
+  },
   "grove": {
     "url": "assets/maps/grove-c3f29fb8.bin",
     "voxel": 1,

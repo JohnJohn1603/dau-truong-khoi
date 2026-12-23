@@ -1,0 +1,16 @@
+{
+  "name": "Pháo đài",
+  "desc": "Hai ụ cao, cầu hẹp giữa sân",
+  "order": 40,
+  "file": "map.vox",
+  "voxel": 1,
+  "materials": { "#c2a66b": "sand", "#7a5535": "dirt", "#9a968c": "brick", "#8c8a84": "cobble", "#97948c": "stone", "#85878a": "stone", "#6e6a62": "stone" },
+  "floor": ["#8c8a84"],
+  "slab": ["#97948c"],
+  "markers": { "spawn": "#ff00ff", "duel": "#00ffff", "torch": "#ffb050" },
+  "plane": "meadow",
+  "sky": "day",
+  "banners": [],
+  "source": { "license": "OWN", "author": "Đấu Trường Khối" },
+  "note": "Map dựng quanh chỗ cao thấp, đối xứng tâm. Hai ụ 6×6 cao 1 m ở hai góc, mỗi ụ hai lối bậc, các cạnh khác là vách đứng. Giữa sân là cầu 2×12 cao 1 m, vách đứng hai bên, bậc hai đầu: đứng trên cầu đánh mạnh hơn nhưng dễ bị đạp văng xuống. Bốn cột đá có đuốc để nấp."
+}
