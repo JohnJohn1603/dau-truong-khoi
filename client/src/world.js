@@ -83,6 +83,12 @@ export const mapRoot=new THREE.Group();scene.add(mapRoot);
 export const torches=[];
 // màu phẳng: texture xám nhiễu nhẹ nhân với màu đỉnh, để khối cùng màu vẫn có chút vân
 const flatMat=new THREE.MeshLambertMaterial({map:mkTex(fill(0xffffff,.07)),vertexColors:true});
+// vật liệu của khối map: bản sao của MATS có màu đỉnh (đổ tối góc khối); MATS gốc giữ nguyên cho chỗ khác (preview.js)
+const vc=m=>{const c=m.clone();c.vertexColors=true;return c;};
+const MAP_MATS=Object.fromEntries(Object.entries(MATS).map(([k,m])=>[k,Array.isArray(m)?m.map(vc):vc(m)]));
+// độ sáng theo số khối che quanh một đỉnh (0: góc kẹt giữa hai khối … 3: thoáng)
+const AO_LV=[.52,.68,.84,1];
+const AXES=[[1,2],[1,2],[0,2],[0,2],[0,1],[0,1]]; // hai trục nằm trong mặt, theo thứ tự BOX_FACES
 const BOX_FACES=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]; // thứ tự mặt của BoxGeometry, khớp mảng 6 vật liệu (MATS.grass)
 // 4 góc của từng mặt (đơn vị khối, gốc ở góc nhỏ nhất), theo chiều ngược kim đồng hồ khi nhìn từ ngoài; uv kèm theo (v = 1 ở trên)
 const FACE_QUADS=[
@@ -105,19 +111,27 @@ function buildMapMeshes(groups,s){
   const out=[];
   for(const[gk,c]of groups){
     const half=gk.endsWith('~h'),key=half?gk.slice(0,-2):gk,hy=half?.5:1;
-    const multi=Array.isArray(MATS[key]),mat=MATS[key]||flatMat,col=MATS[key]?null:new THREE.Color(key);
+    const multi=Array.isArray(MAP_MATS[key]),mat=MAP_MATS[key]||flatMat,col=MAP_MATS[key]?null:new THREE.Color(key);
     const pos=[],nor=[],uv=[],clr=[],idx=[],byFace=[[],[],[],[],[],[]];
     for(let i=0;i<c.length;i+=3){const x=c[i],y=c[i+1],z=c[i+2];
       BOX_FACES.forEach((n,f)=>{if(!occ.has((x+n[0])+','+(y+n[1])+','+(z+n[2]))||(half&&f===2))byFace[f].push(x,y,z);});}
     const geo=new THREE.BufferGeometry();let vtx=0;
     byFace.forEach((L,f)=>{const start=idx.length,n=BOX_FACES[f];
+      const [ua,va]=AXES[f];
       for(let i=0;i<L.length;i+=3){
-        for(let k=0;k<4;k++){const q=FACE_QUADS[f][k];pos.push((L[i]+q[0])*s,(L[i+1]+q[1]*hy)*s,(L[i+2]+q[2])*s);nor.push(...n);uv.push(FACE_UV[k][0],f===2||f===3?FACE_UV[k][1]:FACE_UV[k][1]*hy);if(col)clr.push(col.r,col.g,col.b);}
-        idx.push(vtx,vtx+1,vtx+2,vtx,vtx+2,vtx+3);vtx+=4;}
+        const ao=[];
+        for(let k=0;k<4;k++){const q=FACE_QUADS[f][k];pos.push((L[i]+q[0])*s,(L[i+1]+q[1]*hy)*s,(L[i+2]+q[2])*s);nor.push(...n);uv.push(FACE_UV[k][0],f===2||f===3?FACE_UV[k][1]:FACE_UV[k][1]*hy);
+          // khối ở phía trước mặt, lệch về phía góc này theo hai trục trong mặt
+          const b=[L[i]+n[0],L[i+1]+n[1],L[i+2]+n[2]],du=[0,0,0],dv=[0,0,0];du[ua]=q[ua]?1:-1;dv[va]=q[va]?1:-1;
+          const has=(a,c)=>occ.has((b[0]+a[0]+c[0])+','+(b[1]+a[1]+c[1])+','+(b[2]+a[2]+c[2]));
+          const s1=has(du,[0,0,0]),s2=has(dv,[0,0,0]),cn=has(du,dv),lv=s1&&s2?0:3-(s1+s2+cn);ao.push(lv);
+          const br=AO_LV[lv];if(col)clr.push(col.r*br,col.g*br,col.b*br);else clr.push(br,br,br);}
+        // lật đường chéo của ô vuông theo độ tối để vệt tối không bị méo
+        if(ao[0]+ao[2]<ao[1]+ao[3])idx.push(vtx+1,vtx+2,vtx+3,vtx+1,vtx+3,vtx);else idx.push(vtx,vtx+1,vtx+2,vtx,vtx+2,vtx+3);vtx+=4;}
       if(multi&&idx.length>start)geo.addGroup(start,idx.length-start,f);});
     if(!vtx)continue;
     geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
-    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));if(col)geo.setAttribute('color',new THREE.Float32BufferAttribute(clr,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(clr,3));
     geo.setIndex(idx);geo.computeBoundingSphere();
     const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=key!=='sand'&&key!=='grass';mesh.receiveShadow=true;out.push(mesh);
   }
