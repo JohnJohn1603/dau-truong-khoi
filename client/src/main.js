@@ -1,15 +1,16 @@
 // Vòng lặp khung hình: chạy lõi chiến đấu theo bước cố định, rồi vẽ đấu trường, hiệp sĩ, góc nhìn thứ nhất và HUD.
+import * as THREE from 'three';
 import { $, CFG, S, angWrap, clamp, easeOut, lerp, rand } from './config.js';
 import { net, netViewTime, netTick } from './net.js';
 import { bot, bots, brains, committed, dodge, feint, fighters, inMatch, now, parryPress, parryRelease, phase, player, sim, startAttack, syncCore } from './core.js';
-import { handleEvents, updateHUD, updateParts } from './effects.js';
+import { handleEvents, pMat, updateHUD, updateParts } from './effects.js';
 import { readMove, turnKeys } from './input.js';
 import { setRoster } from './match.js';
-import { updatePools, updateWounds } from './wounds.js';
+import { updatePools, updateWounds, warmPools } from './wounds.js';
 import { recordFrame, replayCamera, replayNow, replayView } from './replay.js';
 import { knights, offPose, poseFor, preloadCharacters, setupKnight, setupViewmodel, updateKnight, updateViewArms, vm, vmRig, vmRoot } from './models.js';
 import { setResDocs } from './results.js';
-import { updateSkillFx } from './skillfx.js';
+import { updateSkillFx, warmSkillFx } from './skillfx.js';
 import { G } from './state.js';
 import { camera, renderer, scene, setMap, sky, torchI, torches, vmScene } from './world.js';
 import { TICK, TURN_CAP, weaponById } from '@dtk/shared';
@@ -114,6 +115,9 @@ export function step(t){
 preloadCharacters(); // imported character models are small: fetch them while the player is still in the menu
 sim.setMap(CFG.map);setMap(CFG.map);setRoster(1);bot.weapon=weaponById(CFG.bw);sim.resetFighter(bot,0,0,Math.PI);setupKnight();setupViewmodel();
 requestAnimationFrame(frame);
+// dịch sẵn shader của những thứ chỉ hiện giữa trận (vệt skill, chữ skill, vũng máu, hạt máu / tia lửa) để lần đầu không khựng
+setTimeout(()=>{const extra=[...warmPools(),...Object.values(pMat).map(m=>new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.1),m))];for(const m of extra)if(!m.parent){m.visible=false;m.position.y=-50;scene.add(m);}
+  warmSkillFx(renderer,scene,camera,extra);for(const m of extra)if(m.geometry.type==='BoxGeometry'&&m.parent===scene){scene.remove(m);m.geometry.dispose();}},500);
 
 // debug hook for automated checks: advance the simulation by n fixed steps
 window.__dtk={sim,player,bot,get ai(){return sim.brains[0];},get bots(){return bots;},get fighters(){return fighters;},get brains(){return brains;},get phase(){return phase;},

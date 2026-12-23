@@ -72,6 +72,14 @@ function updateGround(k, v) {
   if (f.userData.len) f.scale.z = Math.max(.001, f.userData.len * p); else f.scale.setScalar(Math.max(.001, p));
 }
 
+/** Dịch sẵn shader của các vệt skill và chữ tên skill lúc mở game, để lần đầu có người dùng skill giữa trận không bị khựng. */
+export function warmSkillFx(renderer, scene, camera, extra = []) {
+  const grp = new THREE.Group(); grp.position.y = -50;
+  grp.add(makeLine(1, 1), makeCone(1, 90), new THREE.Sprite(tagMat('wall')));
+  const shown = extra.filter(m => !m.visible); for (const m of shown) m.visible = true; // compile bỏ qua vật đang ẩn
+  scene.add(grp); renderer.compile(scene, camera); scene.remove(grp);
+  for (const m of shown) m.visible = false;
+}
 const rgb = new THREE.Color();
 /** Cập nhật dấu hiệu skill cho một hiệp sĩ k đang vẽ người đấu v. Trả về màu phát sáng (r, g, b) cần cộng vào giáp. */
 export function updateSkillFx(k, v, time) {

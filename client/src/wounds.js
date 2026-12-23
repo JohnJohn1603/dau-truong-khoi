@@ -50,6 +50,8 @@ function blobTexture() {
 }
 const POOL_N = 24, POOL_LIFE = 12, pools = [];
 let poolI = 0;
+/** Dựng sẵn các vũng máu (ẩn) và texture của chúng lúc mở game. */
+export function warmPools() { if (!pools.length) initPools(); return pools.slice(0, 1).map(p => p.m); }
 function initPools() {
   const tex = [blobTexture(), blobTexture(), blobTexture()], geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
   for (let i = 0; i < POOL_N; i++) {
