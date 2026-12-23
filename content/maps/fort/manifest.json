@@ -10,7 +10,10 @@
   "markers": { "spawn": "#ff00ff", "duel": "#00ffff", "torch": "#ffb050" },
   "plane": "meadow",
   "sky": "day",
-  "banners": [],
+  "banners": [
+    { "at": [-4, 2.4, -10.98], "rot": 0, "style": 0 }, { "at": [4, 2.4, 10.98], "rot": 180, "style": 1 },
+    { "at": [-10.98, 2.4, 4], "rot": 90, "style": 1 }, { "at": [10.98, 2.4, -4], "rot": -90, "style": 0 }
+  ],
   "source": { "license": "OWN", "author": "Đấu Trường Khối" },
   "note": "Map dựng quanh chỗ cao thấp, đối xứng tâm. Hai ụ 6×6 cao 1 m ở hai góc, mỗi ụ hai lối bậc, các cạnh khác là vách đứng. Giữa sân là cầu 2×12 cao 1 m, vách đứng hai bên, bậc hai đầu: đứng trên cầu đánh mạnh hơn nhưng dễ bị đạp văng xuống. Bốn cột đá có đuốc để nấp."
 }

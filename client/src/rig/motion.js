@@ -83,8 +83,11 @@ export function setupMotion(k, scene, clips, v) {
 function pick(k, f) {
   const C = k.clips, set = HOLD_SET[holdOf(f.weapon)] || 'two', p = f.dur > 0 ? clamp01(f.t / f.dur) : 0;
   // đòn: ba đoạn của lõi → ba đoạn của clip
+  // ra đòn đâm: lõi tính trúng từ 30% của lúc ra đòn (sim.ts hitCheck), nên mũi lao nhanh lúc đầu (1 − (1 − q)²: 30% → 51%) để duỗi
+  // tới đích đúng lúc trúng. Đập (trúng ở 55%, clip đi đều thì lưỡi ngang tầm đúng lúc đó) và chém ngang (trúng dần theo vòng quét) giữ đều.
+  const strike = q => f.state === 'release' && f.atkType === 'stab' ? 1 - (1 - q) ** 2 : q;
   const attack = (slot, phase, q) => { const c = C[slot]; if (!c) return null;
-    return { c, t: phase === 0 ? q * c.swing : phase === 1 ? c.swing + q * (c.end - c.swing) : c.end + q * (c.dur - c.end) }; };
+    return { c, t: phase === 0 ? q * c.swing : phase === 1 ? c.swing + strike(q) * (c.end - c.swing) : c.end + q * (c.dur - c.end) }; };
   const sty = characterById(f.character).style, own = sty && C[`${sty}_${f.atkType}`] ? `${sty}_${f.atkType}` : null; // lối đánh riêng của nhân vật (nếu có clip)
   const atk = f.atkType ? own || `${set}_${f.atkType}` : null;
   switch (f.state) {
