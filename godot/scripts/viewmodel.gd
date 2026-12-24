@@ -94,22 +94,24 @@ const SETS := {
 		"slide": { "over": [-.16, 0.0], "slash": [-.08, 0.0] },
 	},
 	"spear": {
-		"idle": [Vector3(.2, -.32, -.5), Vector3(.44, .1, -1.8), Vector3(1, 0, 0)],
+		# giáo cầm hai tay: tay phải (pose) ở hông phải, tay trái sát sau nó trên cán (khuất mép dưới khung, xem HANDS) —
+		# mũi giáo thấp, chĩa vào giữa màn hình
+		"idle": [Vector3(.24, -.36, -.3), Vector3(-.02, -.1, -2.0), Vector3(1, 0, 0)],
 		"guard": [Vector3(-.08, -.2, -.48), Vector3(.95, .45, -.9), Vector3(0, 0, 1)],
 		"stun": [Vector3(.42, -.5, -.4), Vector3(.75, .5, -1.4), Vector3(1, 0, 0)],
-		# chém ngang cầm hai tay: hai tay giữ chỗ trên cán, đi song song. Tay dẫn quét từ phải sang trái, đầu vũ khí trễ lại
-		# phía phải rồi quật ra trước mặt — đầu không bao giờ vượt sang trái hai tay, nên tay trái (đuôi cán) luôn ở bên
-		# trái tay phải: hai tay không đan chéo
-		"slash": [[Vector3(.5, -.27, -.38), Vector3(1.6, -.05, -.3), Vector3(0, 1, 0)],
-			[Vector3(.06, -.31, -.52), Vector3(.75, -.25, -1.75), Vector3(0, 1, 0)],
-			[Vector3(-.36, -.34, -.48), Vector3(-.26, -.36, -2.0), Vector3(0, 1, 0)]],
-		"stab": [[Vector3(.34, -.3, -.24), Vector3(.05, -.02, -1.5), Vector3(1, 0, 0)],
-			[Vector3(.27, -.25, -.48), Vector3(0, 0, -1.9), Vector3(1, 0, 0)],
-			[Vector3(.25, -.24, -.58), Vector3(0, 0, -2.1), Vector3(1, 0, 0)]],
-		"over": [[Vector3(.24, .02, -.36), Vector3(.1, 1.0, -1.1), Vector3(1, 0, 0)],
-			[Vector3(.15, -.1, -.58), Vector3(0, .35, -1.9), Vector3(1, 0, 0)],
-			[Vector3(.1, -.16, -.58), Vector3(-.1, -.6, -1.9), Vector3(1, 0, 0)]],
-		"slide": { "stab": [-.06, .26], "over": [0.0, .12] },
+		# chém ngang: cán quét từ phải sang trái quanh tay trái, mũi luôn trong khung ở đầu đòn (không giấu ra sau)
+		"slash": [[Vector3(.4, -.3, -.22), Vector3(1.15, .02, -1.35), Vector3(0, 1, 0)],
+			[Vector3(.2, -.32, -.42), Vector3(.25, -.12, -2.0), Vector3(0, 1, 0)],
+			[Vector3(-.04, -.34, -.42), Vector3(-1.3, -.28, -1.25), Vector3(0, 1, 0)]],
+		# đâm: hai tay rút về hông rồi đẩy thẳng tới, mũi đi đúng tâm ngắm — không trượt cán trong tay
+		"stab": [[Vector3(.3, -.36, -.04), Vector3(.03, -.12, -1.75), Vector3(1, 0, 0)],
+			[Vector3(.2, -.3, -.5), Vector3(0, -.02, -2.25), Vector3(1, 0, 0)],
+			[Vector3(.16, -.27, -.68), Vector3(0, 0, -2.45), Vector3(1, 0, 0)]],
+		# đâm từ trên vai: lấy đà đưa tay lên cạnh tai phải, mũi vẫn chĩa tới; ra đòn đẩy chúc xuống tâm ngắm.
+		# Tay ở sát mép phải để đuôi cán đi ra ngoài khung, không chắn trước mặt
+		"over": [[Vector3(.48, .08, -.3), Vector3(.1, -.12, -1.9), Vector3(1, 0, 0)],
+			[Vector3(.4, -.06, -.58), Vector3(0, -.2, -2.3), Vector3(1, 0, 0)],
+			[Vector3(.36, -.12, -.66), Vector3(0, -.3, -2.45), Vector3(1, 0, 0)]],
 	},
 	"dagger": { # cầm ngược: lưỡi chìa ra dưới nắm tay, nằm ngang sang trái để không bị nắm tay che
 		"idle": [Vector3(.24, -.22, -.45), Vector3(-.04, -.32, -.56), Vector3(0, 1, 0)],
@@ -140,7 +142,8 @@ const CHOPS := {
 	"shield": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.4), "tilt": .55, "th": [58.0, -24.0], "r": [.52, .58, .54], "wrist": [26.0, -18.0], "off": 0.0 },
 	"dual": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.2), "tilt": .55, "th": [58.0, -26.0], "r": [.50, .56, .52], "wrist": [30.0, -14.0], "off": 0.0 },
 	"heavy": { "eye": true, "s": Vector3(.3, -.2, -.6), "t": Vector3(-.06, -.04, -1.35), "tilt": .36, "th": [105.0, -62.0], "r": [.58, .42, .44], "wrist": [16.0, 30.0], "off": 0.0, "edge": true },
-	"spear": { "s": Vector3(.3, -.14, -.3), "t": Vector3(-.08, -.05, -1.8), "tilt": .55, "th": [50.0, -18.0], "r": [.52, .58, .54], "wrist": [10.0, -4.0], "off": 0.0 },
+	# giáo: đòn trên là đâm từ trên vai xuống (theo SETS.spear.over), không chặt — "path": dùng đường ba điểm thay cho cung chặt
+	"spear": { "path": true, "s": Vector3(.3, -.14, -.3), "t": Vector3(-.08, -.05, -1.8), "tilt": .55, "th": [50.0, -18.0], "r": [.52, .58, .54], "wrist": [10.0, -4.0], "off": 0.0 },
 	"dagger": { "s": Vector3(.3, -.12, -.3), "t": Vector3(-.06, -.1, -1.0), "tilt": .55, "th": [58.0, -24.0], "r": [.12, .52, .48], "wrist": [6.0, -10.0], "off": -70.0 },
 }
 var chop: Dictionary
@@ -531,7 +534,7 @@ func _target() -> Array:
 	var slide: Array = sl.get(ty, [0.0, 0.0]) if ty else [0.0, 0.0]
 	match f.state:
 		"windup":
-			if ty == "over":
+			if ty == "over" and not chop.get("path", false):
 				# giơ lên theo cung (tay co lại), cuối lấy đà nhích thêm ra sau như nén lò xo
 				var r0 := 1 - pow(1 - minf(1, p / .7), 2)
 				var c0 := maxf(0, (p - .7) / .3)
@@ -548,7 +551,7 @@ func _target() -> Array:
 			var k: Array = P[ty]
 			# nhanh dần tới điểm chạm (~45%) rồi chậm lại
 			var q := pow(p, 1.35) * (3 - 2 * pow(p, 1.35))
-			if ty == "over":
+			if ty == "over" and not chop.get("path", false):
 				# tăng tốc tới lúc chạm rồi dừng gắt
 				var qo := smoothstep(0, 1, pow(p, .85))
 				var sq := lerpf(slide[0], slide[1], qo)
@@ -559,7 +562,7 @@ func _target() -> Array:
 			# vung quá đà 25% đầu, rồi thu về
 			var o := .18 * sin(minf(p / .25, 1) * PI / 2) * (0.55 if swing_hit else 1.5) * weight
 			var back := smoothstep(.2, 1, p)
-			if ty == "stab":
+			if ty == "stab" or (ty == "over" and chop.get("path", false)):
 				# đâm xong: không giật lên — mũi trôi tới chút rồi rút về chậm, hết pha thu hồi mới đi được ~nửa đường; phần còn
 				# lại về thủ thế từ từ sau khi đã đứng yên (xem settle trong update)
 				o = .06 * sin(minf(p / .3, 1) * PI / 2)
@@ -573,7 +576,7 @@ func _target() -> Array:
 				var a2 := smoothstep(.35, 1, p) * .7
 				var pr0: Array = _lerp_pose(e0, low, a1, false)
 				return [_lerp_pose(pr0, IDLE, a2, false), true, lerpf(slide[1], 0, a1)]
-			if ty == "over": return [_lerp_pose(_chop(1 + o * .6 * (1 - back), slide[1] * (1 - back)), IDLE, back, false), true, lerpf(slide[1], 0, back)]
+			if ty == "over" and not chop.get("path", false): return [_lerp_pose(_chop(1 + o * .6 * (1 - back), slide[1] * (1 - back)), IDLE, back, false), true, lerpf(slide[1], 0, back)]
 			var pr: Array = _path(P[ty], 1 + o * (1 - back))
 			# cầm hai tay: quá đà chỉ đi theo tay, lưỡi giữ hướng cuối đòn (không quặt sang trái hai tay → không đan chéo);
 			# thu về thì chậm dần vào thủ thế
@@ -723,7 +726,7 @@ func _cam_target() -> Array:
 var settle := 0.0   # vừa đâm xong: về thủ thế chậm (không giật lên)
 func _events() -> void:
 	if f.state != last_state:
-		if last_state == "recovery" and (last_type == "stab" or (last_type == "over" and chop.get("eye", false))) and f.state == "idle": settle = .9
+		if last_state == "recovery" and (last_type == "stab" or (last_type == "over" and (chop.get("eye", false) or chop.get("path", false)))) and f.state == "idle": settle = .9
 		if f.state == "feint": jolt += Vector3(.02, -.035, .08); jolt_r += Vector3(-.25, .1, .15)
 		if f.state == "kick": jolt += Vector3(0, -.05, .06)
 		last_state = f.state
@@ -736,12 +739,13 @@ var near := 0.0
 static var tilt := 1.0
 # cầm hai tay: [chỗ tay phải, chỗ tay trái] dọc cán (đơn vị vũ khí, 0 = gốc vũ khí). Như cầm rìu / giáo thật: tay trên nắm
 # khoảng giữa cán, tay dưới nắm đuôi cán, cách nhau gần nửa cán (không chụm hai nắm tay vào nhau)
-const HANDS := { "axe": [.34, -.13], "mace": [.3, -.13], "spear": [.3, -.42], "sword": [.02, -.23] }
+const HANDS := { "axe": [.34, -.13], "mace": [.3, -.13], "spear": [.3, -.1], "sword": [.02, -.23] }
 var hand_r := 0.0     # tay phải nắm ở đâu trên cán (vũ khí dời xuống tương ứng)
 var hand_l := -.18    # tay trái
 var base_slide := 0.0
 var hand_l_eff := -.18
 var hand_l_now := -.18
+var free_l := 0.0     # 1: tay trái buông cán (giáo đâm từ vai)
 
 ## Giữ hai bàn tay luôn trong khung hình và không sát camera: dời cả tư thế (không đổi hướng vũ khí).
 func _keep_in_frame(pts: Array) -> Vector3:
@@ -797,6 +801,12 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	var k := 1.0 if tg[1] else 1 - exp(-(4.5 if settle > 0 and f.state == "idle" else 22.0) * dt)
 	slide = lerpf(slide, tg[2], 1.0 if tg[1] else 1 - exp(-22 * dt))
 	hand_l_eff = hand_l
+	if wp.kind == "spear" and f.atk_type == "over" and f.state in ["windup", "release", "recovery"]:
+		# giáo đâm từ vai: tay trái buông cán, hạ xuống dưới mép khung (cầm một tay như phóng lao) — giữ trên cán thì cánh
+		# tay trái vắt ngang che nửa màn hình
+		var ap2 := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
+		free_l = smoothstep(0, .45, ap2) if f.state == "windup" else (1.0 if f.state == "release" else 1 - smoothstep(.4, 1, ap2))
+	else: free_l = 0.0
 
 	_trail.call_deferred(dt, left)
 	# đích làm mượt riêng (không lấy từ vị trí lò xo, nếu không hai lớp làm mượt chồng nhau và tay không bao giờ tới đích)
@@ -842,7 +852,7 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	var bl: Vector3 = cur[1] if wp.len >= 0 else -cur[1] # dao găm cầm ngược: lưỡi theo −Y
 	# cầm hai tay: không để cán trùng hướng nhìn (tay trái phía chuôi che mất tay phải) — nghiêng cán ra mặt phẳng màn hình
 	# cho tới khi hai nắm tay tách nhau. Trừ đòn đâm (mũi chĩa tới là chủ ý).
-	if two_hand and f.atk_type != "stab" and f.state in ["release", "recovery", "spin"]:
+	if two_hand and wp.kind != "spear" and f.atk_type != "stab" and f.state in ["release", "recovery", "spin"]:
 		var vr: Vector3 = (cur[0] as Vector3).normalized()
 		var al := bl.dot(vr)
 		if absf(al) > .35: bl = (bl - vr * (al - signf(al) * .35)).normalized()
@@ -881,7 +891,9 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 		off_grip.transform = Transform3D(Basis.from_euler(rot_off * .6) * shield_t.basis, shield_t.origin + Vector3(-extra.x, extra.y, extra.z))
 	if body:
 		var lt: Transform3D
-		if two_hand: lt = Transform3D(grip.transform.basis * LEFT_FLIP, grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))
+		if two_hand:
+			lt = Transform3D(grip.transform.basis * LEFT_FLIP, grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))
+			if free_l > 0: lt.origin = lt.origin.lerp(Vector3(-.26, -.85, -.12), free_l)
 		elif wp.kind == "shield": lt = Transform3D(off_grip.transform.basis, off_grip.transform * Vector3(0, 0, .02))
 		else: lt = off_grip.transform
 		_place_kaykit(grip.transform, lt, wp.kind == "dual" or two_hand)
