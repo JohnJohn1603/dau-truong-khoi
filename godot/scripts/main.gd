@@ -261,7 +261,15 @@ func _swing_dir(e: Dictionary) -> Vector3:
 
 var last_ev: Array = []
 func _on_event(e: Dictionary) -> void:
-	if bench > 0: last_ev.append(e.k); if last_ev.size() > 4: last_ev.pop_front()
+	if bench > 0:
+		last_ev.append(e.k); if last_ev.size() > 4: last_ev.pop_front()
+		var t0 := Time.get_ticks_usec(); _on_event2(e)
+		var us := Time.get_ticks_usec() - t0
+		if us > 4000: print("sự kiện %s tốn %.1f ms" % [e.k, us / 1000.0])
+		return
+	_on_event2(e)
+
+func _on_event2(e: Dictionary) -> void:
 	match e.k:
 		"swing", "morph": sfx.tell(e.type, not _is_me(e.f))
 		"release": sfx.whoosh(e.heavy, not _is_me(e.f))
@@ -395,6 +403,10 @@ func _build_hud() -> void:
 	hud.round = _label(top, 20, Vector2(-300, 14), 600, HORIZONTAL_ALIGNMENT_CENTER)
 	var mid := _anchor(root, Control.PRESET_CENTER)
 	hud.msg = _label(mid, 34, Vector2(-400, 60), 800, HORIZONTAL_ALIGNMENT_CENTER)
+	# dựng sẵn glyph tiếng Việt có dấu ở cỡ chữ thông báo (lần đầu hiện "Hạ gục …" mới dựng thì khựng ~30 ms)
+	var vn := "aàáảãạăằắẳẵặâầấẩẫậeèéẻẽẹêềếểễệiìíỉĩịoòóỏõọôồốổỗộơờớởỡợuùúủũụưừứửữựyỳýỷỹỵđ"
+	hud.msg.text = vn + vn.to_upper() + " !?:·0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	hud.msg.modulate.a = 0.01
 	# dấu trúng: bốn vạch chéo quanh tâm ngắm
 	hud.marker = []
 	for i in 4:

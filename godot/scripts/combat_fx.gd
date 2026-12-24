@@ -9,6 +9,7 @@ var pools: Array = []         # [Decal, kích thước đích, tuổi]
 static var _pool_tex: ImageTexture
 static var _pool_mat: StandardMaterial3D
 static var _mats := {}
+static var _keep := {}
 
 func _cube_mat(col: Color, glow: bool) -> StandardMaterial3D:
 	var key := "%s|%s" % [col.to_html(), glow]
@@ -26,6 +27,8 @@ func burst(at: Vector3, col: Color, n: int, sp: float, dir = null, spread := 80.
 	pm.scale_min = .6; pm.scale_max = 1.4; pm.damping_min = .5; pm.damping_max = 2
 	if not glow: pm.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
 	p.process_material = pm
+	# giữ một vật liệu mỗi loại: Godot giải phóng shader hạt khi không còn vật liệu nào dùng, lần sau phải dịch lại (~20 ms)
+	if not _keep.has(glow): _keep[glow] = pm
 	var bm := BoxMesh.new(); bm.size = Vector3.ONE * size; bm.material = _cube_mat(col, glow); p.draw_pass_1 = bm
 	p.position = at; p.local_coords = false; add_child(p); p.emitting = true
 	get_tree().create_timer(life + .6, true, false, true).timeout.connect(p.queue_free)
@@ -81,10 +84,19 @@ func pool(at: Vector3, size: float) -> void:
 ## Dịch sẵn shader của mọi hiệu ứng (lần đầu hiện mới dịch thì giật): phát mỗi loại một lần ở chỗ khuất dưới mặt đất,
 ## vẫn trong tầm nhìn của camera để được vẽ thật.
 func warm(cam: Camera3D) -> void:
+	# rải ra nhiều khung (mỗi thứ dịch shader / dựng glyph mất vài ms)
 	var at := cam.global_position - cam.global_basis.z * 4 + Vector3(0, -1.2, 0)
-	blood_hit(at, Vector3.FORWARD, 30); sparks(at, Vector3.UP, true); sparks(at, Vector3.UP, false); dust(at)
-	burst(at, Color(.6, .04, .03), 4, 1)
-	number(at, "0123456789 Chặn Đỡ chuẩn! Phản đòn! Thế phản! HẠ GỤC VỠ THẾ ĐỠ ĐÂM LƯNG Lách Nhảy qua Lướt", Color.WHITE); pool(at, .3)
+	var steps := [
+		func(): burst(at, BLOOD, 4, 1, null, 80, false, .045),
+		func(): burst(at, Color(1, .92, .8), 4, 1, null, 180, true, .035, .12),
+		func(): blood_hit(at, Vector3.FORWARD, 30); sparks(at, Vector3.UP, true); sparks(at, Vector3.UP, false); dust(at),
+		func(): pool(at, .3),
+	]
+	for sz in [1.0, 1.25, .65, .7, .8, 1.1]:
+		steps.append(func(): number(at, "0123456789 Chặn Đỡ chuẩn! Phản đòn! Thế phản! HẠ GỤC VỠ THẾ ĐỠ ĐÂM LƯNG Lách Nhảy qua Lướt", Color.WHITE, sz))
+	for st in steps:
+		st.call()
+		await get_tree().process_frame
 	get_tree().create_timer(.4, true, false, true).timeout.connect(func():
 		for p in pools: p[0].queue_free()
 		pools.clear())

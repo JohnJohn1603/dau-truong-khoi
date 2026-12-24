@@ -97,6 +97,7 @@ func setup(fighter) -> void:
 	flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; flash_mat.albedo_color = Color(1, 0, 0, 0)
 	for n in model.find_children("*", "MeshInstance3D", true, false):
 		if n.visible and not wp.w.is_ancestor_of(n) and not (wp.off and wp.off.is_ancestor_of(n)): body_meshes.append(n)
+	_set_overlay(true) # vẽ lớp nháy (trong suốt) ngay khung đầu để dịch sẵn shader; _flash tự gỡ ở khung sau
 	ragdoll = Ragdoll.new(skel)
 	if USE_RAGDOLL: _warm_ragdoll()
 	# vệt lưỡi khi ra đòn và tia loé ở mũi lúc bắt đầu lấy đà, màu theo loại đòn (chém vàng, đâm xanh, đập đỏ)

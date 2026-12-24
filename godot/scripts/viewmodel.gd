@@ -19,7 +19,7 @@ const SETS := {
 		"idle": [Vector3(.26, -.3, -.5), Vector3(.05, .3, -.95), Vector3(.9, .2, .3)],
 		"guard": [Vector3(-.2, -.14, -.5), Vector3(.62, .1, -.62), Vector3(0, 0, 1)],
 		"stun": [Vector3(.46, -.5, -.4), Vector3(.75, -.05, -.9), Vector3(1, 0, 0)],
-		"slash": [[Vector3(.5, -.04, -.4), Vector3(1.15, .32, -.8), Vector3(0, 1, 0)],
+		"slash": [[Vector3(.44, -.08, -.5), Vector3(1.1, .3, -.88), Vector3(0, 1, 0)],
 			[Vector3(.14, -.18, -.6), Vector3(-.3, -.02, -1.4), Vector3(0, 1, 0)],
 			[Vector3(-.38, -.28, -.48), Vector3(-1.2, -.32, -.8), Vector3(0, 1, 0)]],
 		"stab": [[Vector3(.34, -.3, -.28), Vector3(.08, -.02, -1.1), Vector3(1, .2, 0)],
@@ -48,7 +48,7 @@ const SETS := {
 		"idle": [Vector3(.28, -.3, -.5), Vector3(.12, .28, -.95), Vector3(.9, .2, .3)],
 		"guard": [Vector3(.34, -.36, -.44), Vector3(.42, .18, -.9), Vector3(.9, .2, .3)],
 		"stun": [Vector3(.46, -.5, -.4), Vector3(.75, -.05, -.9), Vector3(1, 0, 0)],
-		"slash": [[Vector3(.5, -.04, -.4), Vector3(1.1, .3, -.78), Vector3(0, 1, 0)],
+		"slash": [[Vector3(.45, -.08, -.5), Vector3(1.06, .28, -.86), Vector3(0, 1, 0)],
 			[Vector3(.16, -.18, -.6), Vector3(-.26, -.02, -1.35), Vector3(0, 1, 0)],
 			[Vector3(-.16, -.26, -.52), Vector3(-.95, -.3, -.9), Vector3(0, 1, 0)]],
 		"stab": [[Vector3(.36, -.3, -.28), Vector3(.12, -.04, -1.05), Vector3(1, .2, 0)],
@@ -62,7 +62,7 @@ const SETS := {
 		"idle": [Vector3(.22, -.34, -.46), Vector3(.12, .45, -.75), Vector3(.9, 0, .4)],
 		"guard": [Vector3(-.12, -.16, -.46), Vector3(.62, .05, -.5), Vector3(0, -1, 0)],
 		"stun": [Vector3(.44, -.52, -.38), Vector3(.65, .05, -.85), Vector3(1, 0, 0)],
-		"slash": [[Vector3(.46, -.1, -.36), Vector3(1.0, .32, -.7), Vector3(.7, 0, .7)],
+		"slash": [[Vector3(.42, -.12, -.46), Vector3(.98, .3, -.78), Vector3(.7, 0, .7)],
 			[Vector3(.14, -.2, -.58), Vector3(-.2, -.04, -1.3), Vector3(1, 0, -.35)],
 			[Vector3(-.36, -.32, -.48), Vector3(-1.1, -.4, -.75), Vector3(.3, 0, -.95)]],
 		"stab": [[Vector3(.32, -.3, -.28), Vector3(.1, 0, -1.0), Vector3(1, 0, 0)],
@@ -110,15 +110,19 @@ const SETS := {
 const CHOP_X := .1
 const CHOP_LEAN := .42
 const CHOPS := {
-	"blade": { "a": [1.1, .98, Vector3(0, .8, -.6)], "b": [1.3, -.8, Vector3(0, -.5, -.87)] },
-	"shield": { "a": [1.0, .9, Vector3(0, .8, -.6)], "b": [1.2, -.72, Vector3(0, -.5, -.87)] },
-	"dual": { "a": [.9, .78, Vector3(0, .8, -.6)], "b": [1.05, -.62, Vector3(0, -.5, -.87)] },
-	"heavy": { "a": [1.0, .9, Vector3(0, .82, -.57)], "b": [1.2, -.78, Vector3(0, -.55, -.83)], "edge": true },
-	"spear": { "a": [2.0, 1.3, Vector3(0, .35, -.94)], "b": [1.9, -1.0, Vector3(0, -.35, -.94)] },
-	"dagger": { "a": [.7, .25, Vector3(0, -.2, -.98)], "b": [.8, -.55, Vector3(0, -.85, -.5)] },
+	"blade": { "a": [1.1, .98, Vector3(0, .8, -.6)], "b": [1.3, -.8, Vector3(0, -.5, -.87)], "w": [Vector3(.3, .08, -.52), Vector3(.18, .95, -.32)] },
+	"shield": { "a": [1.0, .9, Vector3(0, .8, -.6)], "b": [1.2, -.72, Vector3(0, -.5, -.87)], "w": [Vector3(.32, .06, -.52), Vector3(.22, .9, -.36)] },
+	"dual": { "a": [.9, .78, Vector3(0, .8, -.6)], "b": [1.05, -.62, Vector3(0, -.5, -.87)], "w": [Vector3(.3, .06, -.5), Vector3(.22, .66, -.42)] },
+	"heavy": { "a": [1.0, .9, Vector3(0, .82, -.57)], "b": [1.2, -.78, Vector3(0, -.55, -.83)], "edge": true, "w": [Vector3(.28, .04, -.5), Vector3(.2, .82, -.28)] },
+	"spear": { "a": [2.0, 1.3, Vector3(0, .35, -.94)], "b": [1.9, -1.0, Vector3(0, -.35, -.94)], "w": [Vector3(.3, .02, -.5), Vector3(.12, 1.2, -1.4)] },
+	"dagger": { "a": [.7, .25, Vector3(0, -.2, -.98)], "b": [.8, -.55, Vector3(0, -.85, -.5)], "w": [Vector3(.26, .1, -.42), Vector3(.08, .04, -.62)] },
 }
 var chop: Dictionary
 var blade_len := 1.0       # khoảng cách tay → mũi (không gian tay cầm)
+
+func _chop_w() -> Array:
+	var w: Array = chop.w
+	return [w[0], ((w[1] as Vector3) - (w[0] as Vector3)).normalized(), Vector3(1, 0, .35) if not chop.get("edge", false) else Vector3(0, -.4, .9)]
 
 ## Tư thế nhát chặt ở u (0: đầu, 1: cuối, >1: vung quá đà theo đường thẳng); sl: vũ khí đang trượt trong tay.
 func _chop(u: float, sl: float) -> Array:
@@ -384,7 +388,10 @@ func _target() -> Array:
 				var r0 := 1 - pow(1 - minf(1, p / .7), 2)
 				var c0 := maxf(0, (p - .7) / .3)
 				# dồn lực: nhích lên / ra sau thêm chút ở cuối lấy đà
-				return [_lerp_pose(IDLE, _chop(-.06 * c0, slide[0] * r0), r0, false), false, slide[0] * r0]
+				# tư thế lấy đà riêng (tay ở góc trên phải, vẫn trong khung hình), cuối lấy đà dồn thêm chút ra sau
+				var W := _chop_w()
+				W[0] += Vector3(.015, .02, .03) * c0
+				return [_lerp_pose(IDLE, W, r0, false), false, slide[0] * r0]
 			var k: Array = P[ty]
 			# tới thế lấy đà trong 70% đầu, rồi dồn thêm chút (căng như lò xo) và rung nhẹ trước khi tung
 			var r := 1 - pow(1 - minf(1, p / .7), 2)
@@ -398,8 +405,9 @@ func _target() -> Array:
 			# nhanh dần tới điểm chạm (~45%) rồi chậm lại
 			var q := pow(p, 1.35) * (3 - 2 * pow(p, 1.35))
 			if ty == "over":
+				# đầu pha ra đòn chuyển êm từ thế lấy đà vào đường chặt thẳng
 				var sq := lerpf(slide[0], slide[1], q)
-				return [_chop(q, sq), true, sq]
+				return [_lerp_pose(_chop_w(), _chop(q, sq), smoothstep(0, .35, p), false), true, sq]
 			return [_path(k, q), true, lerpf(slide[0], slide[1], q)]
 		"recovery":
 			if ty == null or not P.has(ty): return [IDLE, false, 0.0]
@@ -575,6 +583,13 @@ func _kick_leg(_dt: float) -> void:
 		for ap in m.find_children("*", "AnimationPlayer", true, false): ap.active = false
 		if not found: m.free(); return
 		_fp_materials(m)
+		# ủng nhìn từ trên xuống bị khuất nắng: nâng sáng riêng bản góc nhìn thứ nhất
+		for mi in m.find_children("*", "MeshInstance3D", true, false):
+			if not mi.visible: continue
+			for i in (mi as MeshInstance3D).mesh.get_surface_count():
+				var sm := (mi as MeshInstance3D).get_surface_override_material(i)
+				if sm is ShaderMaterial:
+					sm = sm.duplicate(); sm.set_shader_parameter("albedo", Color(1.45, 1.45, 1.45)); (mi as MeshInstance3D).set_surface_override_material(i, sm)
 		leg = m; leg.scale = Vector3.ONE * LEG_S; leg.rotation.y = PI; add_child(leg)
 		leg_sk = leg.find_children("*", "Skeleton3D", true, false)[0]
 		for n in ["upperleg.r", "lowerleg.r", "foot.r"]: leg_b[n] = leg_sk.find_bone(n)
