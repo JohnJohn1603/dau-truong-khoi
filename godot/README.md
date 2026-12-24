@@ -57,7 +57,7 @@ Bản web (`client/`, `server/`, `shared/`) không bị đụng tới.
   - camera theo đòn: chém xoay người theo lưỡi, đập ngẩng lên rồi gập xuống, đâm ngả ra rồi lao tới; tay khựng khi nhử hoặc đổi đòn;
   - đạp: thấy chân mình đá ra từ mép dưới màn hình;
   - chém ngang kiểu game kiếm thuật góc nhìn thứ nhất: lấy đà kéo hẳn vũ khí ra sau bên phải (gần khuất khỏi màn hình), ra đòn lưỡi nằm gần ngang quét qua phần ba dưới màn hình, camera vặn và nghiêng mạnh theo;
-  - vũ khí cầm hai tay: tay trên nắm khoảng giữa cán, tay dưới nắm đuôi cán (rìu, chuỳ, giáo), không chụm hai nắm tay vào nhau. Chém ngang thì hai tay giữ nguyên chỗ trên cán, đi song song: tay dẫn quét từ phải sang trái, đầu vũ khí trễ lại rồi quật ra trước mặt và không bao giờ vượt sang trái hai tay, nên hai tay không đan chéo;
+  - vũ khí cầm hai tay: tay trên nắm khoảng giữa cán, tay dưới nắm đuôi cán (rìu, chuỳ, giáo), không chụm hai nắm tay vào nhau. Chém ngang thì hai tay giữ nguyên chỗ trên cán, đi song song: tay dẫn quét từ phải sang trái, đầu vũ khí trễ lại rồi quật ra trước mặt và không bao giờ vượt sang trái hai tay, nên hai tay không đan chéo. Thủ thế cầm hai tay: tay trái (đuôi cán) thấp bên trái, tay phải cao bên phải, đầu vũ khí chếch lên phải; quá đà lúc thu đòn chỉ đi theo tay, lưỡi giữ hướng cuối đòn, nên thu về cũng không chéo tay;
   - cảm giác cầm vũ khí:
     - cả thân vặn theo đòn: camera xoay và nghiêng theo pha lấy đà / ra đòn, góc nhìn nới nhẹ lúc chém;
     - tay chạy bằng lò xo: đổi trạng thái không giật, dừng gắt thì quá đà rồi lắng lại; vũ khí nặng (rìu, chuỳ, giáo) vặn nhiều, nảy nhiều, trễ nhiều hơn kiếm, song đao, dao găm;

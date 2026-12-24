@@ -16,7 +16,9 @@ extends Node3D
 # (giáo đẩy qua tay khi đâm; rìu / chuỳ: tay trên nắm sát đầu lúc lấy đà rồi trượt xuống khi bổ).
 const SETS := {
 	"blade": {
-		"idle": [Vector3(.26, -.3, -.5), Vector3(.05, .3, -.95), Vector3(.9, .2, .3)],
+		# thủ thế cầm hai tay: tay trái (đuôi cán) thấp bên trái, tay phải cao bên phải, đầu vũ khí chếch lên phải —
+		# đầu không nằm bên trái tay (nếu không hai tay đan chéo ngay cả khi đứng yên và khi thu đòn về)
+		"idle": [Vector3(.2, -.3, -.5), Vector3(.42, .32, -.92), Vector3(.9, .2, .3)],
 		"guard": [Vector3(-.2, -.14, -.5), Vector3(.62, .1, -.62), Vector3(0, 0, 1)],
 		"stun": [Vector3(.46, -.5, -.4), Vector3(.75, -.05, -.9), Vector3(1, 0, 0)],
 		# chém ngang kiểu game kiếm thuật góc nhìn thứ nhất: lấy đà kéo hẳn ra sau bên phải (lưỡi gần khuất, chỉ thấy cẳng
@@ -64,7 +66,7 @@ const SETS := {
 			[Vector3(.1, -.13, -.62), Vector3(-.55, -.6, -.9), Vector3(1, 0, 0)]],
 	},
 	"heavy": {
-		"idle": [Vector3(.22, -.34, -.46), Vector3(.12, .45, -.75), Vector3(.9, 0, .4)],
+		"idle": [Vector3(.18, -.34, -.46), Vector3(.38, .42, -.72), Vector3(.9, 0, .4)],
 		"guard": [Vector3(-.12, -.16, -.46), Vector3(.62, .05, -.5), Vector3(0, -1, 0)],
 		"stun": [Vector3(.44, -.52, -.38), Vector3(.65, .05, -.85), Vector3(1, 0, 0)],
 		# chém ngang cầm hai tay: hai tay giữ chỗ trên cán, đi song song. Tay dẫn quét từ phải sang trái, đầu vũ khí trễ lại
@@ -82,7 +84,7 @@ const SETS := {
 		"slide": { "over": [-.16, 0.0], "slash": [-.08, 0.0] },
 	},
 	"spear": {
-		"idle": [Vector3(.24, -.32, -.5), Vector3(.0, .05, -1.8), Vector3(1, 0, 0)],
+		"idle": [Vector3(.2, -.32, -.5), Vector3(.44, .1, -1.8), Vector3(1, 0, 0)],
 		"guard": [Vector3(-.08, -.2, -.48), Vector3(.95, .45, -.9), Vector3(0, 0, 1)],
 		"stun": [Vector3(.42, -.5, -.4), Vector3(.75, .5, -1.4), Vector3(1, 0, 0)],
 		# chém ngang cầm hai tay: hai tay giữ chỗ trên cán, đi song song. Tay dẫn quét từ phải sang trái, đầu vũ khí trễ lại
@@ -458,7 +460,11 @@ func _target() -> Array:
 			var o := .18 * sin(minf(p / .25, 1) * PI / 2) * (0.55 if swing_hit else 1.5) * weight
 			var back := smoothstep(.2, 1, p)
 			if ty == "over": return [_lerp_pose(_chop(1 + o * .6 * (1 - back), slide[1] * (1 - back)), IDLE, back, false), true, lerpf(slide[1], 0, back)]
-			return [_lerp_pose(_path(P[ty], 1 + o * (1 - back)), IDLE, back), true, lerpf(slide[1], 0, back)]
+			var pr: Array = _path(P[ty], 1 + o * (1 - back))
+			# cầm hai tay: quá đà chỉ đi theo tay, lưỡi giữ hướng cuối đòn (không quặt sang trái hai tay → không đan chéo);
+			# thu về thì chậm dần vào thủ thế
+			if two_hand and ty == "slash": pr[1] = (P[ty][2] as Array)[1]
+			return [_lerp_pose(pr, IDLE, back), true, lerpf(slide[1], 0, back)]
 		"parry": return [P.guard, false, 0.0]
 		"wall": # tường khiên: thế đỡ dồn sát người, gồng (rung nhẹ)
 			var g: Array = P.guard.duplicate()
