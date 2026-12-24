@@ -47,7 +47,8 @@ Bản web (`client/`, `server/`, `shared/`) không bị đụng tới.
   - tay lắc theo chuột, nhún theo bước chân, thở, dồn xuống khi tiếp đất;
   - sáu bộ tư thế riêng: kiếm dài, kiếm khiên, song đao, rìu / chuỳ, giáo, dao găm cầm ngược. Mỗi tư thế đặt bằng vị trí tay và điểm mũi vũ khí nhắm tới; lúc chạm, mũi nằm đúng tâm ngắm;
   - chém và đâm đi theo đường cong qua ba điểm (lấy đà → chạm → kết thúc), có nhịp dồn lực cuối lấy đà và vung quá đà khi hồi;
-  - chặt: cánh tay quay quanh vai phải trong một mặt phẳng hơi chéo đi qua tâm ngắm, nên vệt chém là một nét gần thẳng chéo xuống. Tốc độ tăng dần tới lúc chạm rồi dừng gắt; cổ tay giữ lưỡi ngả sau lúc đầu rồi quật theo. Vũ khí cầm hai tay kết thúc với tay duỗi hạ xuống mép dưới màn hình, vũ khí chĩa tới trước mặt, để cán không chĩa vào mắt làm hai nắm tay chồng lên nhau;
+  - chặt: cánh tay quay quanh vai phải trong một mặt phẳng hơi chéo đi qua tâm ngắm, nên vệt chém là một nét gần thẳng chéo xuống. Tốc độ tăng dần tới lúc chạm rồi dừng gắt; cổ tay giữ lưỡi ngả sau lúc đầu rồi quật theo. Vũ khí cầm hai tay kết thúc với lưỡi đổ chéo sang trái xuống, cán nằm chéo màn hình;
+  - hai bàn tay luôn nằm trong khung hình và không sát camera (cả tư thế được dời vào nếu lệch ra ngoài); cầm hai tay thì cán không bao giờ trùng hướng nhìn (trừ đòn đâm) và hai tay cách nhau trên cán, nên không còn hai nắm tay đè lên nhau;
   - nhìn từ phía đối thủ, nhát chặt đi qua ba tư thế khoá: giơ cao lệch ra ngoài đầu, đưa thẳng ra trước ngang vai lúc chạm, rồi bổ xuống. Người không còn gập sâu theo clip gốc nên đầu / mũ to không che vũ khí;
   - song đao: tay không đánh thu thấp ra mép; đỡ bắt chéo hai lưỡi thành chữ X; nhát tay trái đối xứng tay phải;
   - kiếm khiên: khiên đặt chếch (thấy vành), lấy đà thì đưa lên che, ra đòn kéo xuống ra sau, đỡ thì đưa lên trước còn kiếm thu về bên phải;
