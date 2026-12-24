@@ -71,6 +71,7 @@ func _ready() -> void:
 			"--cam-tilt": i += 1; ViewModel.tilt = float(a[i])
 			"--voxel-weapons": WeaponModel.voxel = true
 			"--fp-arms": i += 1; ViewModel.block_arms = a[i]   # spear | all | off (tay khối góc nhìn thứ nhất)
+			"--fists": i += 1; ViewModel.fist_style = a[i]   # psx | block (bàn tay có ngón / nắm tay khối)
 			"--bench": i += 1; bench = float(a[i])
 		i += 1
 	process_mode = Node.PROCESS_MODE_ALWAYS # Esc vẫn nhận khi tạm dừng

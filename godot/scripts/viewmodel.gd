@@ -527,6 +527,13 @@ func _make_fist(col: Color) -> Node3D:
 	var base := StandardMaterial3D.new(); base.albedo_color = col; base.roughness = .8
 	var dark := StandardMaterial3D.new(); dark.albedo_color = col.darkened(.22); dark.roughness = .8
 	var line := StandardMaterial3D.new(); line.albedo_color = col.darkened(.6); line.roughness = .8
+	if fist_style == "psx":
+		var pm := MeshInstance3D.new(); pm.name = "psx"
+		pm.material_override = _fp_mat(base, false)
+		(pm.material_override as ShaderMaterial).set_shader_parameter("fill", FIST_FILL * .5)   # tay có ngón tự đổ bóng giữa các ngón: bù ít hơn, giữ màu găng
+		pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(pm)
+		return root
 	for n in FIST_PARTS:
 		var mi := MeshInstance3D.new(); mi.name = n
 		var e := .45
@@ -545,7 +552,9 @@ const FIST_J := .03      # bề dày má ngón
 const THUMB_W := .036
 const FINGER_EXT := .028  # má bốn ngón kéo xuống quá đáy cán
 const FIST_FILL := .3    # ánh sáng bù cho nắm tay
-const FIST_1H := 1.15    # phóng nắm tay khi cầm vũ khí một tay    # bề rộng ngón cái dọc cán
+const FIST_1H := 1.15
+const PSX_SCALE := 1.18  # bàn tay PSX so với kích thước gốc
+static var fist_style := "psx"   # psx: bàn tay có ngón (PSX First Person Arms, CC0); block: nắm tay khối kiểu Lego    # phóng nắm tay khi cầm vũ khí một tay    # bề rộng ngón cái dọc cán
 var left_empty := false          # tay trái không cầm gì (lấp lòng nắm)
 const FIST_THUMB_Z := 1.0   # phía ngón cái (+Z / −Z của khung nắm tay), tay trái lấy dấu ngược
 func _place_fist(side: String, slot_vm: Transform3D, wrist_vm: Vector3) -> void:
@@ -567,6 +576,14 @@ func _place_fist(side: String, slot_vm: Transform3D, wrist_vm: Vector3) -> void:
 	fr.transform = Transform3D(Basis(h, a, z).scaled_local(Vector3.ONE * k), o)
 	L /= k
 	fr.visible = true
+	if fist_style == "psx":
+		# bàn tay có ngón (model PSX nướng sẵn ở tư thế nắm, khung nắm trùng khung này); tay không cầm gì: nắm đấm kín
+		var pm: MeshInstance3D = fr.get_node("psx")
+		var empty := side == "l" and left_empty
+		var bk := PsxHand.bake(side.to_upper(), PsxHand.POSE_EMPTY[0] if empty else PsxHand.POSE[0], PsxHand.POSE_EMPTY[1] if empty else PsxHand.POSE[1])
+		pm.mesh = bk.mesh
+		pm.scale = Vector3.ONE * PSX_SCALE
+		return
 	# khung: X dọc cán (về phía mũi), Y từ cổ tay qua cán, Z pháp tuyến; gốc ở tâm cán
 	var R := FIST_R; var J := FIST_J; var W := FIST_W
 	var tz := FIST_THUMB_Z * (1.0 if side == "r" else -1.0)   # má ngón cái
@@ -618,6 +635,8 @@ func _kaykit_arms(id: String) -> void:
 		m.scale = Vector3.ONE * BODY_S; m.rotation.y = PI; m.position = BODY_BASE; add_child(m)
 		bodies[side] = m; sks[side] = m.find_children("*", "Skeleton3D", true, false)[0]
 		fists[side] = _make_fist(_glove_color(m, sks[side] as Skeleton3D, side))
+		if fist_style == "psx": # nướng sẵn lúc vào trận (không giật khung lần đầu nắm / buông cán)
+			PsxHand.bake(side.to_upper()); PsxHand.bake(side.to_upper(), PsxHand.POSE_EMPTY[0], PsxHand.POSE_EMPTY[1])
 		var fc := _forearm_colors(m, sks[side] as Skeleton3D, side)
 		blocks[side] = _make_block_arm(fc[0], fc[1])
 	body = bodies.r; sk = sks.r

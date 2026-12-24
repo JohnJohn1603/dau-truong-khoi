@@ -1,0 +1,3 @@
+PSX First Person Arms (v1.1.0) — Drillimpact
+https://drillimpact.itch.io/psx-first-person-arms-free
+License: CC0 1.0 Universal (Public Domain). Chỉ dùng arms_rig.glb (bàn tay có xương ngón cho tư thế nắm).
