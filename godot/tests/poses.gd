@@ -33,6 +33,8 @@ func _ready() -> void:
 			var im0 := get_viewport().get_texture().get_image(); im0.resize(960, 540); im0.save_png(out); print("đã chụp ", out); get_tree().quit(); return
 		var atk0: Dictionary = f.weapon[ty]
 		var marks := [["windup", .35], ["windup", .7], ["windup", 1.0], ["release", .25], ["release", .5], ["release", .75], ["release", 1.0], ["recovery", .2], ["recovery", .5], ["recovery", .9]]
+		if OS.has_environment("MARKS"): # vd MARKS=windup:1,release:.1,release:.2 — chụp dày một đoạn
+			marks = Array(OS.get_environment("MARKS").split(",")).map(func(q): return [q.split(":")[0], float(q.split(":")[1])])
 		var tl := []; var ph := ""; var t := 0.0
 		f.atk_type = ty; f.atk = atk0; f.hand = 0
 		for m in marks:
@@ -46,7 +48,7 @@ func _ready() -> void:
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			var img := get_viewport().get_texture().get_image(); img.resize(480, 270); tl.append(img)
-		var MM := Image.create(480 * 5, 270 * 2, false, tl[0].get_format())
+		var MM := Image.create(480 * 5, 270 * ((tl.size() + 4) / 5), false, tl[0].get_format())
 		for i in tl.size(): MM.blit_rect(tl[i], Rect2i(0, 0, 480, 270), Vector2i(i % 5 * 480, i / 5 * 270))
 		MM.save_png(out); print("đã chụp ", out); get_tree().quit(); return
 	if fpv and OS.has_environment("STATES"): # lưới trạng thái: [trạng thái, t, dur, nhãn]

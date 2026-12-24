@@ -136,10 +136,10 @@ const CHOPS := {
 	# "eye": mặt phẳng chặt đi qua mắt (kiếm dài, rìu, chùy) — chuyển động phẳng qua mắt hiện thành một nét thẳng trên màn
 	# hình (như game kiếm thuật góc nhìn thứ nhất: cẳng tay quét một đường chéo thẳng từ trên phải xuống qua tâm ngắm).
 	# th: lấy đà ~110° (tay vòng ra sau vai phải, khuất trên khung) → kết thúc ~−65° (đi hẳn xuống dưới khung)
-	"blade": { "eye": true, "twist": 22.0, "s": Vector3(.3, -.2, -.6), "t": Vector3(-.06, -.03, -1.4), "tilt": .36, "th": [106.0, -62.0], "r": [.6, .42, .44], "wrist": [12.0, -16.0], "off": 0.0 },
+	"blade": { "eye": true, "twist": 22.0, "s": Vector3(.3, -.2, -.6), "t": Vector3(-.06, -.03, -1.4), "tilt": .36, "th": [106.0, -62.0], "r": [.6, .42, .44], "wrist": [12.0, 30.0], "off": 0.0 },
 	"shield": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.4), "tilt": .55, "th": [58.0, -24.0], "r": [.52, .58, .54], "wrist": [26.0, -18.0], "off": 0.0 },
 	"dual": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.2), "tilt": .55, "th": [58.0, -26.0], "r": [.50, .56, .52], "wrist": [30.0, -14.0], "off": 0.0 },
-	"heavy": { "eye": true, "s": Vector3(.3, -.2, -.6), "t": Vector3(-.06, -.04, -1.35), "tilt": .36, "th": [105.0, -62.0], "r": [.58, .42, .44], "wrist": [16.0, -12.0], "off": 0.0, "edge": true },
+	"heavy": { "eye": true, "s": Vector3(.3, -.2, -.6), "t": Vector3(-.06, -.04, -1.35), "tilt": .36, "th": [105.0, -62.0], "r": [.58, .42, .44], "wrist": [16.0, 30.0], "off": 0.0, "edge": true },
 	"spear": { "s": Vector3(.3, -.14, -.3), "t": Vector3(-.08, -.05, -1.8), "tilt": .55, "th": [50.0, -18.0], "r": [.52, .58, .54], "wrist": [10.0, -4.0], "off": 0.0 },
 	"dagger": { "s": Vector3(.3, -.12, -.3), "t": Vector3(-.06, -.1, -1.0), "tilt": .55, "th": [58.0, -24.0], "r": [.12, .52, .48], "wrist": [6.0, -10.0], "off": -70.0 },
 }
