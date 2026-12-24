@@ -21,9 +21,12 @@ const SETS := {
 		"stun": [Vector3(.46, -.5, -.4), Vector3(.75, -.05, -.9), Vector3(1, 0, 0)],
 		# chém ngang kiểu game kiếm thuật góc nhìn thứ nhất: lấy đà kéo hẳn ra sau bên phải (lưỡi gần khuất, chỉ thấy cẳng
 		# tay vắt ngang góc dưới phải); ra đòn lưỡi nằm gần ngang quét qua phần ba dưới màn hình, tay to sát camera
+		# chém ngang cầm hai tay: hai tay giữ chỗ trên cán, đi song song. Tay dẫn quét từ phải sang trái, đầu vũ khí trễ lại
+		# phía phải rồi quật ra trước mặt — đầu không bao giờ vượt sang trái hai tay, nên tay trái (đuôi cán) luôn ở bên
+		# trái tay phải: hai tay không đan chéo
 		"slash": [[Vector3(.5, -.25, -.38), Vector3(1.35, -.04, -.08), Vector3(0, 1, 0)],
-			[Vector3(.1, -.3, -.52), Vector3(-.35, -.25, -1.45), Vector3(0, 1, 0)],
-			[Vector3(-.42, -.33, -.46), Vector3(-1.3, -.36, -.62), Vector3(0, 1, 0)]],
+			[Vector3(.06, -.3, -.5), Vector3(.62, -.24, -1.3), Vector3(0, 1, 0)],
+			[Vector3(-.36, -.32, -.48), Vector3(-.24, -.34, -1.55), Vector3(0, 1, 0)]],
 		"stab": [[Vector3(.34, -.3, -.28), Vector3(.08, -.02, -1.1), Vector3(1, .2, 0)],
 			[Vector3(.27, -.25, -.55), Vector3(0, 0, -1.4), Vector3(1, .2, 0)],
 			[Vector3(.24, -.23, -.7), Vector3(0, 0, -1.55), Vector3(1, .2, 0)]],
@@ -64,9 +67,12 @@ const SETS := {
 		"idle": [Vector3(.22, -.34, -.46), Vector3(.12, .45, -.75), Vector3(.9, 0, .4)],
 		"guard": [Vector3(-.12, -.16, -.46), Vector3(.62, .05, -.5), Vector3(0, -1, 0)],
 		"stun": [Vector3(.44, -.52, -.38), Vector3(.65, .05, -.85), Vector3(1, 0, 0)],
+		# chém ngang cầm hai tay: hai tay giữ chỗ trên cán, đi song song. Tay dẫn quét từ phải sang trái, đầu vũ khí trễ lại
+		# phía phải rồi quật ra trước mặt — đầu không bao giờ vượt sang trái hai tay, nên tay trái (đuôi cán) luôn ở bên
+		# trái tay phải: hai tay không đan chéo
 		"slash": [[Vector3(.5, -.26, -.38), Vector3(1.25, -.02, -.12), Vector3(.7, 0, .7)],
-			[Vector3(.1, -.31, -.52), Vector3(-.3, -.26, -1.35), Vector3(1, 0, -.35)],
-			[Vector3(-.4, -.34, -.46), Vector3(-1.2, -.4, -.6), Vector3(.3, 0, -.95)]],
+			[Vector3(.06, -.31, -.5), Vector3(.58, -.25, -1.2), Vector3(1, 0, .3)],
+			[Vector3(-.36, -.33, -.48), Vector3(-.26, -.36, -1.4), Vector3(1, 0, 0)]],
 		"stab": [[Vector3(.32, -.3, -.28), Vector3(.1, 0, -1.0), Vector3(1, 0, 0)],
 			[Vector3(.26, -.25, -.55), Vector3(0, 0, -1.3), Vector3(1, 0, 0)],
 			[Vector3(.22, -.23, -.68), Vector3(0, 0, -1.4), Vector3(1, 0, 0)]],
@@ -79,9 +85,12 @@ const SETS := {
 		"idle": [Vector3(.24, -.32, -.5), Vector3(.0, .05, -1.8), Vector3(1, 0, 0)],
 		"guard": [Vector3(-.08, -.2, -.48), Vector3(.95, .45, -.9), Vector3(0, 0, 1)],
 		"stun": [Vector3(.42, -.5, -.4), Vector3(.75, .5, -1.4), Vector3(1, 0, 0)],
+		# chém ngang cầm hai tay: hai tay giữ chỗ trên cán, đi song song. Tay dẫn quét từ phải sang trái, đầu vũ khí trễ lại
+		# phía phải rồi quật ra trước mặt — đầu không bao giờ vượt sang trái hai tay, nên tay trái (đuôi cán) luôn ở bên
+		# trái tay phải: hai tay không đan chéo
 		"slash": [[Vector3(.5, -.27, -.38), Vector3(1.6, -.05, -.3), Vector3(0, 1, 0)],
-			[Vector3(.12, -.31, -.54), Vector3(-.4, -.26, -1.9), Vector3(0, 1, 0)],
-			[Vector3(-.36, -.34, -.48), Vector3(-1.55, -.36, -.85), Vector3(0, 1, 0)]],
+			[Vector3(.06, -.31, -.52), Vector3(.75, -.25, -1.75), Vector3(0, 1, 0)],
+			[Vector3(-.36, -.34, -.48), Vector3(-.26, -.36, -2.0), Vector3(0, 1, 0)]],
 		"stab": [[Vector3(.34, -.3, -.24), Vector3(.05, -.02, -1.5), Vector3(1, 0, 0)],
 			[Vector3(.27, -.25, -.48), Vector3(0, 0, -1.9), Vector3(1, 0, 0)],
 			[Vector3(.25, -.24, -.58), Vector3(0, 0, -2.1), Vector3(1, 0, 0)]],
@@ -607,7 +616,6 @@ const HANDS := { "axe": [.34, -.13], "mace": [.3, -.13], "spear": [.3, -.42], "s
 var hand_r := 0.0     # tay phải nắm ở đâu trên cán (vũ khí dời xuống tương ứng)
 var hand_l := -.18    # tay trái
 var base_slide := 0.0
-var grip_swap := 0.0     # 0: tay phải phía đầu cán; 1: tay trái phía đầu cán (đổi tay khi chém ngang)
 var hand_l_eff := -.18
 var hand_l_now := -.18
 
@@ -663,17 +671,8 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	if wp.kind == "dagger": off_t = [Vector3(-.32, -.46, -.5), Vector3(.2, .9, -.3), Vector3(-.9, .2, .3)] # tay không: hạ thấp
 	var k := 1.0 if tg[1] else 1 - exp(-22 * dt)
 	slide = lerpf(slide, tg[2], 1.0 if tg[1] else 1 - exp(-22 * dt))
-	# chém ngang cầm hai tay: quá nửa đòn đầu vũ khí sang trái — nếu giữ nguyên tay phải phía đầu cán thì hai tay đan chéo.
-	# Như người cầm thật: lúc lưỡi đi qua giữa, tay phải tuột xuống đuôi cán, tay trái trượt lên làm tay dẫn; thu về thì đổi lại
-	var sw := 0.0
-	if two_hand and not left and f.atk_type == "slash":
-		var pp := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
-		if f.state == "release": sw = smoothstep(.3, .55, pp)
-		elif f.state == "recovery": sw = 1 - smoothstep(.45, 1, pp)
-	grip_swap = lerpf(grip_swap, sw, 1 - exp(-40 * dt))
-	var ehr := lerpf(hand_r, hand_l, grip_swap)
-	hand_l_eff = lerpf(hand_l, hand_r, grip_swap)
-	base_slide = -ehr * .78
+	hand_l_eff = hand_l
+
 	_trail.call_deferred(dt, left)
 	# đích làm mượt riêng (không lấy từ vị trí lò xo, nếu không hai lớp làm mượt chồng nhau và tay không bao giờ tới đích)
 	if goal_pose.is_empty(): goal_pose = cur.duplicate()
