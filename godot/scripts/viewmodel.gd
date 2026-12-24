@@ -16,9 +16,10 @@ extends Node3D
 # (giáo đẩy qua tay khi đâm; rìu / chuỳ: tay trên nắm sát đầu lúc lấy đà rồi trượt xuống khi bổ).
 const SETS := {
 	"blade": {
-		# thủ thế cầm hai tay: tay trái (đuôi cán) thấp bên trái, tay phải cao bên phải, đầu vũ khí chếch lên phải —
-		# đầu không nằm bên trái tay (nếu không hai tay đan chéo ngay cả khi đứng yên và khi thu đòn về)
-		"idle": [Vector3(.2, -.3, -.5), Vector3(.42, .32, -.92), Vector3(.9, .2, .3)],
+		# thủ thế cầm hai tay kiểu game kiếm thuật góc nhìn thứ nhất: hai tay ở giữa-phải phía dưới, tay phải sát chắn kiếm,
+		# tay trái thấp hơn ở chuôi; lưỡi dựng gần thẳng đứng, hơi ngả tới và chếch phải, mũi chạm mép trên màn hình.
+		# Đầu không nằm bên trái tay (nếu không hai tay đan chéo khi đứng yên và khi thu đòn về)
+		"idle": [Vector3(.19, -.22, -.56), Vector3(.39, .76, -.72), Vector3(-.25, 0, 1)],   # mặt lưỡi và chắn kiếm quay về phía mắt
 		"guard": [Vector3(-.2, -.14, -.5), Vector3(.62, .1, -.62), Vector3(0, 0, 1)],
 		"stun": [Vector3(.46, -.5, -.4), Vector3(.75, -.05, -.9), Vector3(1, 0, 0)],
 		# chém ngang kiểu game kiếm thuật góc nhìn thứ nhất: lấy đà kéo hẳn ra sau bên phải (lưỡi gần khuất, chỉ thấy cẳng
@@ -66,7 +67,7 @@ const SETS := {
 			[Vector3(.1, -.13, -.62), Vector3(-.55, -.6, -.9), Vector3(1, 0, 0)]],
 	},
 	"heavy": {
-		"idle": [Vector3(.18, -.34, -.46), Vector3(.38, .42, -.72), Vector3(.9, 0, .4)],
+		"idle": [Vector3(.2, -.27, -.58), Vector3(.37, .62, -.74), Vector3(.95, 0, .3)],
 		"guard": [Vector3(-.12, -.16, -.46), Vector3(.62, .05, -.5), Vector3(0, -1, 0)],
 		"stun": [Vector3(.44, -.52, -.38), Vector3(.65, .05, -.85), Vector3(1, 0, 0)],
 		# chém ngang cầm hai tay: hai tay giữ chỗ trên cán, đi song song. Tay dẫn quét từ phải sang trái, đầu vũ khí trễ lại

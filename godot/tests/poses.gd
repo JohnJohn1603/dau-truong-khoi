@@ -23,6 +23,14 @@ func _ready() -> void:
 		box.global_position = v.eye_pos() + Vector3(0, 0, -.45)
 	if OS.has_environment("SEQ"): # chuỗi khung một loại đòn: lấy đà, ra đòn, thu về (cả góc đối thủ lẫn mắt mình)
 		var ty: String = OS.get_environment("SEQ")
+		if ty == "idle": # thủ thế: đứng yên 1 s rồi chụp một khung lớn
+			f.state = "idle"; f.atk_type = null
+			for i in 120:
+				v.update(1.0 / 120)
+				if fpv: vm.update(1.0 / 120, 0, 0); cam.global_position = v.eye_pos() + Vector3(0, .02, -.06); cam.rotation = vm.cam_rot; cam.position += cam.basis * vm.cam_pos; cam.fov = 85 + vm.fov_add
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var im0 := get_viewport().get_texture().get_image(); im0.resize(960, 540); im0.save_png(out); print("đã chụp ", out); get_tree().quit(); return
 		var atk0: Dictionary = f.weapon[ty]
 		var marks := [["windup", .35], ["windup", .7], ["windup", 1.0], ["release", .25], ["release", .5], ["release", .75], ["release", 1.0], ["recovery", .2], ["recovery", .5], ["recovery", .9]]
 		var tl := []; var ph := ""; var t := 0.0
