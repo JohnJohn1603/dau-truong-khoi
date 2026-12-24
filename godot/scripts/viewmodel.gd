@@ -239,7 +239,7 @@ func setup(fighter) -> void:
 	blade_len = absf(wp.len) * .78
 	_chop_setup()
 	var hh: Array = HANDS.get(wp.kind, HANDS.sword) if two_hand else [0.0, wp.grip_l.y]
-	hand_r = hh[0]; hand_l = hh[1]; base_slide = -hand_r * .78
+	hand_r = hh[0]; hand_l = hh[1]; base_slide = -hand_r * .78; hand_l_eff = hand_l
 	blade_len = (absf(wp.len) - hand_r) * .78
 	weight = { "axe": 1.35, "mace": 1.35, "spear": 1.15, "dagger": .7, "dual": .8 }.get(wp.kind, 1.0)
 	var c: Dictionary = Data.character(f.character)
@@ -607,6 +607,9 @@ const HANDS := { "axe": [.34, -.13], "mace": [.3, -.13], "spear": [.3, -.42], "s
 var hand_r := 0.0     # tay phải nắm ở đâu trên cán (vũ khí dời xuống tương ứng)
 var hand_l := -.18    # tay trái
 var base_slide := 0.0
+var grip_swap := 0.0     # 0: tay phải phía đầu cán; 1: tay trái phía đầu cán (đổi tay khi chém ngang)
+var hand_l_eff := -.18
+var hand_l_now := -.18
 
 ## Giữ hai bàn tay luôn trong khung hình và không sát camera: dời cả tư thế (không đổi hướng vũ khí).
 func _keep_in_frame(pts: Array) -> Vector3:
@@ -660,6 +663,17 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	if wp.kind == "dagger": off_t = [Vector3(-.32, -.46, -.5), Vector3(.2, .9, -.3), Vector3(-.9, .2, .3)] # tay không: hạ thấp
 	var k := 1.0 if tg[1] else 1 - exp(-22 * dt)
 	slide = lerpf(slide, tg[2], 1.0 if tg[1] else 1 - exp(-22 * dt))
+	# chém ngang cầm hai tay: quá nửa đòn đầu vũ khí sang trái — nếu giữ nguyên tay phải phía đầu cán thì hai tay đan chéo.
+	# Như người cầm thật: lúc lưỡi đi qua giữa, tay phải tuột xuống đuôi cán, tay trái trượt lên làm tay dẫn; thu về thì đổi lại
+	var sw := 0.0
+	if two_hand and not left and f.atk_type == "slash":
+		var pp := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
+		if f.state == "release": sw = smoothstep(.3, .55, pp)
+		elif f.state == "recovery": sw = 1 - smoothstep(.45, 1, pp)
+	grip_swap = lerpf(grip_swap, sw, 1 - exp(-40 * dt))
+	var ehr := lerpf(hand_r, hand_l, grip_swap)
+	hand_l_eff = lerpf(hand_l, hand_r, grip_swap)
+	base_slide = -ehr * .78
 	_trail.call_deferred(dt, left)
 	# đích làm mượt riêng (không lấy từ vị trí lò xo, nếu không hai lớp làm mượt chồng nhau và tay không bao giờ tới đích)
 	if goal_pose.is_empty(): goal_pose = cur.duplicate()
@@ -710,11 +724,12 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	grip.transform = Transform3D(Basis.from_euler(rot_extra) * _basis(bl, cur[2]), cur[0] + extra)
 	if f.state != "dead" and f.state != "kick":
 		var pts: Array = [grip.transform.origin]
-		if two_hand: pts.append(grip.transform * (Vector3(0, hand_l * .78 + slide + base_slide, 0)))
+		if two_hand: pts.append(grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))
 		frame_fix = frame_fix.lerp(_keep_in_frame(pts), 1 - exp(-30 * dt))
 	else: frame_fix = frame_fix.lerp(Vector3.ZERO, 1 - exp(-10 * dt))
 	grip.transform.origin += frame_fix
 	wp.w.position = Vector3(0, slide + base_slide, 0)
+	hand_l_now = hand_l_eff
 	var rot_off := Vector3(rot_extra.x, -jolt_r.y + lag_r.y, -jolt_r.z + lag_r.z - bob_r.z)
 	off_grip.transform = Transform3D(Basis.from_euler(rot_off) * _basis(cur_off[1], cur_off[2]), cur_off[0] + Vector3(-extra.x, extra.y, extra.z))
 	if wp.kind == "shield":
@@ -723,7 +738,7 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 		off_grip.transform = Transform3D(Basis.from_euler(rot_off * .6) * shield_t.basis, shield_t.origin + Vector3(-extra.x, extra.y, extra.z))
 	if body:
 		var lt: Transform3D
-		if two_hand: lt = Transform3D(grip.transform.basis * LEFT_FLIP, grip.transform * (Vector3(0, hand_l * .78 + slide + base_slide, 0)))
+		if two_hand: lt = Transform3D(grip.transform.basis * LEFT_FLIP, grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))
 		elif wp.kind == "shield": lt = Transform3D(off_grip.transform.basis, off_grip.transform * Vector3(0, 0, .02))
 		else: lt = off_grip.transform
 		_place_kaykit(grip.transform, lt, wp.kind == "dual" or two_hand)
