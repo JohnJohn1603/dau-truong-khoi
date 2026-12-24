@@ -577,7 +577,7 @@ const THUMB_W := .036
 const FINGER_EXT := .028  # má bốn ngón kéo xuống quá đáy cán
 const FIST_FILL := .3    # ánh sáng bù cho nắm tay
 const FIST_1H := 1.15
-const PSX_ARM_W := [.72, .74]   # bàn tay PSX: cổ tay, tay áo thon hơn (cổ tay to hơn bàn tay trông như ống)
+const PSX_ARM_W := [.8, .84]   # bàn tay PSX: cổ tay, tay áo thon hơn (cổ tay to hơn bàn tay trông như ống)
 const PSX_WRIST_IN := .012   # bao cổ tay lấn vào cổ bàn tay PSX (che khe nối)
 const PSX_SCALE := 1.18  # bàn tay PSX so với kích thước gốc
 static var fist_style := "psx"   # psx: bàn tay có ngón (PSX First Person Arms, CC0); block: nắm tay khối kiểu Lego    # phóng nắm tay khi cầm vũ khí một tay    # bề rộng ngón cái dọc cán
@@ -662,11 +662,16 @@ func _kaykit_arms(id: String) -> void:
 		for ap in m.find_children("*", "AnimationPlayer", true, false): ap.active = false
 		m.scale = Vector3.ONE * BODY_S; m.rotation.y = PI; m.position = BODY_BASE; add_child(m)
 		bodies[side] = m; sks[side] = m.find_children("*", "Skeleton3D", true, false)[0]
-		fists[side] = _make_fist(_glove_color(m, sks[side] as Skeleton3D, side))
+		var gc := _glove_color(m, sks[side] as Skeleton3D, side)
+		fists[side] = _make_fist(gc)
 		if fist_style == "psx": # nướng sẵn lúc vào trận (không giật khung lần đầu nắm / buông cán)
 			PsxHand.bake(side.to_upper()); PsxHand.bake(side.to_upper(), PsxHand.POSE_EMPTY[0], PsxHand.POSE_EMPTY[1])
 		var fc := _forearm_colors(m, sks[side] as Skeleton3D, side)
-		blocks[side] = _make_block_arm(fc[0], fc[1])
+		# bàn tay có ngón: cổ tay áo xám nhạt (gần như không màu) cạnh bàn tay trông như khe hở trắng giữa tay và áo —
+		# dùng màu găng / da cho cổ tay, bàn tay liền một khối tới tay áo. Bao cổ tay có màu rõ (da thuộc) thì giữ.
+		var cuff: Color = fc[1]
+		if fist_style == "psx" and cuff.s < .25: cuff = gc
+		blocks[side] = _make_block_arm(fc[0], cuff)
 	body = bodies.r; sk = sks.r
 	for n in ["upperarm.r", "lowerarm.r", "hand.r", "handslot.r", "upperarm.l", "lowerarm.l", "hand.l", "handslot.l"]: B[n] = sk.find_bone(n)
 	reach = sk.get_bone_global_rest(B["upperarm.r"]).origin.distance_to(sk.get_bone_global_rest(B["lowerarm.r"]).origin) + sk.get_bone_global_rest(B["lowerarm.r"]).origin.distance_to(sk.get_bone_global_rest(B["hand.r"]).origin)
