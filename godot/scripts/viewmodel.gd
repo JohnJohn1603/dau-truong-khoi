@@ -31,10 +31,12 @@ const SETS := {
 		"slash": [[Vector3(.5, -.25, -.38), Vector3(1.35, -.04, -.08), Vector3(0, 1, 0)],
 			[Vector3(.06, -.3, -.5), Vector3(.62, -.24, -1.3), Vector3(0, 1, 0)],
 			[Vector3(-.36, -.32, -.48), Vector3(-.24, -.34, -1.55), Vector3(0, 1, 0)]],
-		# đâm: lưỡi nằm ngang (chắn kiếm ngang), như đâm thật — không dựng chắn kiếm đứng lên lúc rút về
-		"stab": [[Vector3(.34, -.3, -.28), Vector3(.08, -.02, -1.1), Vector3(.25, 1, 0)],
-			[Vector3(.27, -.25, -.55), Vector3(0, 0, -1.4), Vector3(.15, 1, 0)],
-			[Vector3(.24, -.23, -.7), Vector3(0, 0, -1.55), Vector3(.1, 1, 0)]],
+		# đâm: lưỡi nằm ngang (chắn kiếm ngang), như đâm thật — không dựng chắn kiếm đứng lên lúc rút về.
+		# Tay đi thấp bên phải, mũi chéo vào tâm ngắm: cán nằm chéo trên màn hình, không trùng hướng nhìn (nếu đâm thẳng từ
+		# ngay dưới mắt thì hai nắm tay và chuôi chồng lên nhau thành một cục)
+		"stab": [[Vector3(.38, -.38, -.3), Vector3(.08, -.1, -1.2), Vector3(.25, 1, 0)],
+			[Vector3(.32, -.35, -.5), Vector3(-.01, -.04, -1.6), Vector3(.15, 1, 0)],
+			[Vector3(.3, -.34, -.62), Vector3(-.02, -.03, -1.75), Vector3(.1, 1, 0)]],
 		"over": [[Vector3(.24, .04, -.42), Vector3(.18, .92, -.32), Vector3(1, 0, 0)],
 			[Vector3(.16, -.04, -.6), Vector3(0, .45, -1.3), Vector3(1, 0, 0)],
 			[Vector3(.1, -.13, -.62), Vector3(-.55, -.6, -.9), Vector3(1, 0, 0)]],
@@ -637,10 +639,10 @@ func _cam_target() -> Array:
 			match ty:
 				"slash":
 					# vặn người mạnh: lấy đà xoay sang phải, nghiêng; ra đòn quét sang trái, nghiêng ngược
-					r = Vector3(.018 * absf(w), -.09 * side * w, .26 * side * w * tilt) * wt
+					r = Vector3(.018 * absf(w), -.09 * side * w, .13 * side * w * tilt) * wt
 					t = Vector3(.04 * side * w, -.02 * absf(w), 0) * wt
 				"over":
-					r = Vector3(.07 * w if w > 0 else .13 * w, -.03 * w, (-.06 * absf(w) - .1 * maxf(0, -w)) * tilt) * wt
+					r = Vector3(.07 * w if w > 0 else .13 * w, -.03 * w, (-.035 * absf(w) - .05 * maxf(0, -w)) * tilt) * wt
 					t = Vector3(0, .02 * w if w > 0 else .03 * w, .02 * w if w > 0 else .04 * w) * wt
 				"stab":
 					r = Vector3(.015 * w if w > 0 else -.012 * w, -.025 * w, 0) * wt
@@ -692,7 +694,7 @@ func _events() -> void:
 	last_type = f.atk_type
 
 var near := 0.0
-## Mức nghiêng camera khi chém (1 = như game kiếm thuật góc nhìn thứ nhất, nghiêng ~15°; 0,5; 0 = tắt cho người dễ chóng mặt).
+## Mức nghiêng camera khi chém (1 = nghiêng ~7°; 0,5; 0 = tắt cho người dễ chóng mặt).
 static var tilt := 1.0
 # cầm hai tay: [chỗ tay phải, chỗ tay trái] dọc cán (đơn vị vũ khí, 0 = gốc vũ khí). Như cầm rìu / giáo thật: tay trên nắm
 # khoảng giữa cán, tay dưới nắm đuôi cán, cách nhau gần nửa cán (không chụm hai nắm tay vào nhau)
