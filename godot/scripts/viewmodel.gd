@@ -104,9 +104,9 @@ const SETS := {
 			[Vector3(.2, -.32, -.42), Vector3(.25, -.12, -2.0), Vector3(0, 1, 0)],
 			[Vector3(-.04, -.34, -.42), Vector3(-1.3, -.28, -1.25), Vector3(0, 1, 0)]],
 		# đâm: hai tay rút về hông rồi đẩy thẳng tới, mũi đi đúng tâm ngắm — không trượt cán trong tay
-		"stab": [[Vector3(.3, -.36, -.04), Vector3(.03, -.12, -1.75), Vector3(1, 0, 0)],
-			[Vector3(.2, -.3, -.5), Vector3(0, -.02, -2.25), Vector3(1, 0, 0)],
-			[Vector3(.16, -.27, -.68), Vector3(0, 0, -2.45), Vector3(1, 0, 0)]],
+		"stab": [[Vector3(.3, -.44, -.04), Vector3(.03, -.14, -1.75), Vector3(1, 0, 0)],
+			[Vector3(.22, -.4, -.44), Vector3(0, -.03, -2.25), Vector3(1, 0, 0)],
+			[Vector3(.19, -.38, -.58), Vector3(0, 0, -2.45), Vector3(1, 0, 0)]],
 		# đâm từ trên vai: lấy đà đưa tay lên cạnh tai phải, mũi vẫn chĩa tới; ra đòn đẩy chúc xuống tâm ngắm.
 		# Tay ở sát mép phải để đuôi cán đi ra ngoài khung, không chắn trước mặt
 		"over": [[Vector3(.48, .08, -.3), Vector3(.1, -.12, -1.9), Vector3(1, 0, 0)],
@@ -472,16 +472,26 @@ func _place_kaykit(right_vm: Transform3D, left_vm: Transform3D, left_rot: bool) 
 		if side == "l" and wp.kind == "spear":
 			# giáo: tay trái nắm xa phía trước mà tay KayKit ngắn — kéo vai theo hướng tới tay thì vai, bắp tay ra trước mặt
 			# thành khối tròn. Đặt vai luôn ở dưới-trái-sau nắm tay một sải tay: cẳng tay đi chéo lên từ mép dưới khung
-			# tay KayKit ngắn: cả cánh tay trái kéo dài theo chiều dọc (bề dày giữ nguyên), gần duỗi thẳng — bắp tay, vai
-			# nằm hẳn dưới mép khung
+			# tay KayKit ngắn: cánh tay trái kéo dài theo chiều dọc (bề dày giữ nguyên) — chỉ vừa đủ để vai ra khỏi khung
+			# (dài hơn thì thành một thanh mảnh trông dị), gần duỗi thẳng, đi chéo lên từ góc dưới trái
 			var r0 := sk.get_bone_global_rest(B["upperarm.l"]).origin; var r1 := sk.get_bone_global_rest(B["lowerarm.l"]).origin
 			var r2 := sk.get_bone_global_rest(B["hand.l"]).origin
-			var L2 := (r0.distance_to(r1) + r1.distance_to(r2)) * SPEAR_FOREARM * BODY_S * .97
-			base += tv.origin + Vector3(-.3, -1, .35).normalized() * L2 - _shoulder_vm(side, base)
+			var R0 := (r0.distance_to(r1) + r1.distance_to(r2)) * BODY_S * .97
+			var dirS := Vector3(-.55, -1, .3).normalized()
+			var L2 := R0
+			while L2 < R0 * 2.6:
+				var q: Vector3 = tv.origin + dirS * L2
+				if q.z > -.05 or q.y < -1.05 * absf(q.z) - .1: break
+				L2 += .02
+			# kéo dài có giới hạn (tay dài quá trông dị); không với tới thì chấp nhận hở một khe nhỏ giữa cổ tay và nắm tay
+			# trên cán, nhưng không quá SPEAR_GAP: vai được kéo lại gần dù lộ chút trong khung
+			spear_k = minf(L2 / R0, SPEAR_FOREARM)
+			L2 = minf(L2, R0 * spear_k + SPEAR_GAP)
+			base += tv.origin + dirS * L2 - _shoulder_vm(side, base)
 		var bd: Node3D = bodies[side]
 		bd.position = bd.position.lerp(base, .5)
 		(sks[side] as Skeleton3D).reset_bone_poses()
-		if side == "l" and wp.kind == "spear": (sks[side] as Skeleton3D).set_bone_pose_scale(B["upperarm.l"], Vector3(1, SPEAR_FOREARM, 1))
+		if side == "l" and wp.kind == "spear": (sks[side] as Skeleton3D).set_bone_pose_scale(B["upperarm.l"], Vector3(1, spear_k, 1))
 		_hand_to(side, tv, pr[2])
 
 func _mat(spec: String) -> StandardMaterial3D:
@@ -755,7 +765,11 @@ var hand_l := -.18    # tay trái
 var base_slide := 0.0
 var hand_l_eff := -.18
 var hand_l_now := -.18
-const SPEAR_FOREARM := 2.6   # cánh tay trái dài thêm khi cầm giáo (xem _place_kaykit)    # chỗ tay trái trên cán lúc đó (cùng đơn vị HANDS)
+const SPEAR_FOREARM := 1.6   # cánh tay trái dài thêm tối đa khi cầm giáo (xem _place_kaykit)
+const SPEAR_GAP := .07       # khe hở tối đa giữa cổ tay trái và cán
+var spear_k := 1.0
+var spear_close := 0.0
+const SPEAR_CLOSE := .3     # tay trái trước tay phải bao xa lúc đâm (đơn vị HANDS; thủ thế: HANDS.spear)
 
 ## Giữ hai bàn tay luôn trong khung hình và không sát camera: dời cả tư thế (không đổi hướng vũ khí).
 func _keep_in_frame(pts: Array) -> Vector3:
@@ -811,6 +825,17 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	var k := 1.0 if tg[1] else 1 - exp(-(4.5 if settle > 0 and f.state == "idle" else 22.0) * dt)
 	slide = lerpf(slide, tg[2], 1.0 if tg[1] else 1 - exp(-22 * dt))
 	hand_l_eff = hand_l
+	if wp.kind == "spear":
+		# giáo đâm / đâm từ vai: hai tay dồn gần nhau trên cán (cầm xa nhau thì hai cánh tay giạng ra hình chữ V)
+		var ap2 := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
+		var wc := 0.0
+		if f.atk_type in ["stab", "over"]:
+			match f.state:
+				"windup": wc = smoothstep(0, .6, ap2)
+				"release": wc = 1.0
+				"recovery": wc = 1 - smoothstep(.3, 1, ap2)
+		spear_close = lerpf(spear_close, wc, 1 - exp(-14 * dt))
+		hand_l_eff = lerpf(hand_l, hand_r + SPEAR_CLOSE, spear_close)
 
 	_trail.call_deferred(dt, left)
 	# đích làm mượt riêng (không lấy từ vị trí lò xo, nếu không hai lớp làm mượt chồng nhau và tay không bao giờ tới đích)
