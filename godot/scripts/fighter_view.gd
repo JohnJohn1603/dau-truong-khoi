@@ -328,6 +328,11 @@ func make_first_person() -> void:
 		if n != trail and n != glint: n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	trail.visible = false; visible_to_camera = false
 
+## Hướng xương đầu trong thế giới (đã bỏ tỉ lệ), để camera bám đầu khi ngã.
+func head_basis() -> Basis:
+	var i := skel.find_bone("head")
+	return (skel.global_basis * skel.get_bone_global_pose(i).basis).orthonormalized()
+
 ## Vị trí mắt (đỉnh đầu hạ xuống chút) trong toạ độ thế giới.
 func eye_pos() -> Vector3:
 	var i := skel.find_bone("head")

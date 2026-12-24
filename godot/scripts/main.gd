@@ -40,13 +40,16 @@ var vm: ViewModel           # tay cầm góc nhìn thứ nhất
 var fx: CombatFx
 var hurt := 0.0             # viền đỏ khi bị đánh
 var hurt_roll := 0.0
+var death_head := Basis()   # hướng xương đầu lúc vừa bị hạ gục
 var cam_kick := 0.0         # camera giật nhẹ khi đòn mình trúng
 var marker_t := 9.0         # dấu trúng ở tâm ngắm
 var marker_kill := false
 var bench := 0.0           # kiểm tra: chạy N giây rồi in thời gian khung (trung bình, tệ nhất)
 var bench_ft: Array = []
 var bench_gpu: Array = []
-var shot_when := ""         # kiểm tra: chỉ chụp khi người chơi đang ở trạng thái này (vd. parry)
+var shot_when := ""
+var force_skill := -1.0     # kiểm tra: dùng skill lúc T (nạp đầy khí thế)
+var force_die := -1.0       # kiểm tra: người chơi bị hạ gục lúc T         # kiểm tra: chỉ chụp khi người chơi đang ở trạng thái này (vd. parry)
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -63,6 +66,8 @@ func _ready() -> void:
 			"--shot": i += 1; shot_path = a[i]
 			"--at": i += 1; shot_at = Array(a[i].split(",")).map(func(x): return float(x))
 			"--when": i += 1; shot_when = a[i]
+			"--skill-at": i += 1; force_skill = float(a[i])
+			"--die-at": i += 1; force_die = float(a[i])
 			"--bench": i += 1; bench = float(a[i])
 		i += 1
 	process_mode = Node.PROCESS_MODE_ALWAYS # Esc vẫn nhận khi tạm dừng
@@ -193,6 +198,10 @@ func _process(dt: float) -> void:
 	acc += dt
 	while acc >= 1.0 / 60:
 		acc -= 1.0 / 60
+		if force_skill > 0 and sim.now >= force_skill and sim.phase == "fight":
+			me.mom = 100; me.state = "idle"; sim.use_skill(me, 1); force_skill = -1
+		if force_die > 0 and sim.now >= force_die and sim.phase == "fight" and me.state != "dead":
+			var fo = _foe(); fo.atk_type = "slash"; sim._kill(me, fo); force_die = -1
 		sim.step(1.0 / 60)
 		for e in sim.drain(): _on_event(e)
 	if auto: pitch = lerpf(pitch, -.1, .1)
@@ -220,14 +229,23 @@ func _camera(dt: float) -> void:
 		cam_y = lerpf(cam_y, eye.y, 1 - exp(-14 * dt)) if absf(cam_y - eye.y) < 1.5 else eye.y
 		eye.y = cam_y
 		eye += Vector3(-sin(me.yaw), 0, -cos(me.yaw)) * .06 + Vector3(0, .02, 0)
-	if me.state == "dead":
-		# bị hạ gục: mắt rơi xuống sát đất, nghiêng đầu
-		eye = eye.lerp(me.pos + Vector3(0, .35, 0), clampf(me.dead_t / .8, 0, 1) * .25)
 	cam.position = eye + jitter
-	var roll := clampf(me.dead_t / .8, 0, 1) * .5 if me.state == "dead" else 0.0
 	hurt_roll = lerpf(hurt_roll, 0, 1 - exp(-6 * dt)); cam_kick = lerpf(cam_kick, 0, 1 - exp(-12 * dt))
-	cam.rotation = Vector3(pitch + cam_kick + vm.cam_rot.x, me.yaw + vm.cam_rot.y, roll + hurt_roll + vm.cam_rot.z)
+	cam_kick += vm.cam_kick_once; vm.cam_kick_once = 0
+	cam.rotation = Vector3(pitch + cam_kick + vm.cam_rot.x, me.yaw + vm.cam_rot.y, hurt_roll + vm.cam_rot.z)
 	cam.position += cam.basis * vm.cam_pos
+	cam.fov = 85 + vm.fov_add
+	if me.state == "dead":
+		# bị hạ gục: camera bám theo đầu đang ngã (xoay của xương đầu so với lúc vừa chết), mắt hạ sát đất
+		if death_head == Basis(): death_head = v.head_basis()
+		# chỉ bám ~40% độ xoay của đầu (bám hết thì ngã ngửa là nhìn thẳng lên trời, lật ngang), giới hạn ~35°
+		var tq := (v.head_basis() * death_head.inverse()).get_rotation_quaternion()
+		var ang := minf(tq.get_angle() * .4, .6)
+		var k := clampf(me.dead_t / .3, 0, 1)
+		if tq.get_angle() > .001: cam.basis = Basis(Quaternion(tq.get_axis().normalized(), ang * k)) * cam.basis
+		cam.position = cam.position.lerp(me.pos + Vector3(0, .3, 0) + (cam.position - me.pos) * Vector3(1, 0, 1), clampf((me.dead_t - .4) / 1.2, 0, 1) * .3)
+	else: death_head = Basis()
+	hud.dark.color.a = clampf((me.dead_t - .7) / 1.6, 0, .55) if me.state == "dead" else 0.0
 
 func _footsteps() -> void:
 	for f in sim.fighters:
@@ -353,7 +371,7 @@ func _on_event2(e: Dictionary) -> void:
 			var dir := _dir(a, d)
 			var side := Vector3(-dir.z, 0, dir.x) * (1.0 if e.type == "slash" else 0.0)
 			_view(e.def).dead_push = dir * (5.0 if e.type == "over" else 3.6) + side * 2.0 + Vector3(0, -1.5 if e.type == "over" else .1, 0)
-			fx.blood_hit(_chest(d), dir, 45)
+			if not _is_me(e.def): fx.blood_hit(_chest(d), dir, 45) # chính mình: mảnh máu bay sát ống kính trông như khối to
 			fx.pool(d.pos + dir * .6, 1.3)
 			if not _is_me(e.def): fx.number(d.pos + Vector3(0, 2.3, 0), "HẠ GỤC", Color(1, .25, .2), 1.1)
 			if _is_me(e.att): _say("Hạ gục %s!" % d.name, 1.6); marker_t = 0; marker_kill = true
@@ -419,6 +437,9 @@ func _build_hud() -> void:
 	var gr := Gradient.new(); gr.set_color(0, Color(.6, 0, 0, 0)); gr.set_color(1, Color(.6, 0, 0, .75)); gr.add_point(.55, Color(.6, 0, 0, 0)); gt.gradient = gr
 	vg.texture = gt; vg.stretch_mode = TextureRect.STRETCH_SCALE; vg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; vg.modulate.a = 0
 	root.add_child(vg); root.move_child(vg, 0); hud.vignette = vg
+	# tối dần khi bị hạ gục
+	var dk := ColorRect.new(); dk.mouse_filter = Control.MOUSE_FILTER_IGNORE; dk.set_anchors_preset(Control.PRESET_FULL_RECT); dk.color = Color(0, 0, 0, 0)
+	root.add_child(dk); root.move_child(dk, 1); hud.dark = dk
 	var dot := ColorRect.new(); dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; dot.color = Color(1, 1, 1, .8); dot.size = Vector2(4, 4); dot.position = Vector2(-2, -2); mid.add_child(dot); hud.dot = dot
 	var bottom := _anchor(root, Control.PRESET_BOTTOM_LEFT)
 	hud.help = _label(bottom, 14, Vector2(24, -40), 1400)

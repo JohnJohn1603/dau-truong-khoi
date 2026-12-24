@@ -21,6 +21,27 @@ func _ready() -> void:
 	if fpv and OS.has_environment("WALL"): # tường sát mặt: tay cầm không được bị che
 		var box := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(4, 4, .2); box.mesh = bm; add_child(box)
 		box.global_position = v.eye_pos() + Vector3(0, 0, -.45)
+	if fpv and OS.has_environment("STATES"): # lưới trạng thái: [trạng thái, t, dur, nhãn]
+		var T := [["dodge", .1, .2], ["dash", .15, .5], ["dash", .38, .5], ["lunge", .35, .75], ["lunge", .6, .75],
+			["spin", .35, 1.3], ["spin", .62, 1.3], ["stance", .3, .55], ["wall", .5, 1.35], ["stun", .25, .8],
+			["recoil", .08, .45], ["jump", 0.0, 1.0], ["armor", .3, 1.0], ["dead", .6, 9.0], ["dead", 1.4, 9.0]]
+		var tl := []
+		for st in T:
+			f.state = st[0]; f.dur = st[2]; f.atk_type = "stab" if st[0] == "lunge" else "slash"; f.atk = f.weapon[f.atk_type]
+			f.dodge_side = 1; f.sk_side = 1; f.vel = Vector3.ZERO; f.armor = 0.0; f.dead_t = 0.0
+			if st[0] == "jump": f.state = "idle"; f.vel = Vector3(0, 4, 0)
+			if st[0] == "armor": f.state = "idle"; f.armor = 1.0
+			for i in 10:
+				f.t = st[1] * (i + 1) / 10.0
+				if f.state == "dead": f.dead_t = f.t
+				v.update(1.0 / 60); vm.update(1.0 / 60, 0, 0)
+				cam.global_position = v.eye_pos() + Vector3(0, .02, -.06); cam.rotation = vm.cam_rot; cam.position += cam.basis * vm.cam_pos; cam.fov = 85 + vm.fov_add
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image(); img.resize(480, 270); tl.append(img)
+		var MM := Image.create(480 * 5, 270 * 3, false, tl[0].get_format())
+		for i in tl.size(): MM.blit_rect(tl[i], Rect2i(0, 0, 480, 270), Vector2i(i % 5 * 480, i / 5 * 270))
+		MM.save_png(out); print("đã chụp ", out); get_tree().quit(); return
 	var cols := [["windup", .5], ["windup", .95], ["release", .4], ["release", .9]]
 	if fpv: cols = [["windup", .95], ["release", .45], ["release", 1.0], ["recovery", .2], ["parry", .5]]
 	var tiles := []
