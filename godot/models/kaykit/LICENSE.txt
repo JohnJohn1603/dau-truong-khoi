@@ -1,0 +1,4 @@
+KayKit : Adventurers Character Pack (1.0) — Kay Lousberg (www.kaylousberg.com)
+License: Creative Commons Zero (CC0) — http://creativecommons.org/publicdomain/zero/1.0/
+Nguồn: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 (commit 672074b), thư mục addons/kaykit_character_pack_adventures/Assets/gltf
+rogue_texture.png lấy từ texture đạo tặc sẵn có trong dự án (cùng bộ, bản 256 px).

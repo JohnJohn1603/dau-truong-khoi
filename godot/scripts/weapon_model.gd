@@ -7,7 +7,7 @@ extends RefCounted
 static var _mats := {}
 static var voxel := false   # --voxel-weapons: dùng lại vũ khí voxel cũ
 
-# Riêng bản Godot: thay voxel bằng model KayKit Adventurers (CC0, cùng bộ với nhân vật) — assets/weapons/kaykit.
+# Riêng bản Godot: thay voxel bằng model KayKit Adventurers (CC0, cùng bộ với nhân vật) — models/kaykit (thư mục được lưu trong git; assets/ là đồ sinh ra).
 # m: tên model; s: thu phóng (số, hoặc [x, y, z]: rìu KayKit đầu quá to so với cán nên thu hẹp riêng bề ngang); rot: xoay (độ, quanh x, y, z) để khớp khung chung; at: dời gốc (sau thu phóng).
 # len: độ dài hình mới tới mũi (nếu khác dữ liệu chung). Tầm đánh / sát thương vẫn lấy từ dữ liệu chung, đây chỉ là hình.
 const KK := {
@@ -18,7 +18,7 @@ const KK := {
 	"dagger": { "m": "dagger", "s": .46, "rot": [180, 0, 0], "at": [0, 0, 0] },
 }
 static func _kk(spec: Dictionary) -> Node3D:
-	var n: Node3D = load("res://assets/weapons/kaykit/%s.gltf" % spec.m).instantiate()
+	var n: Node3D = load("res://models/kaykit/%s.gltf" % spec.m).instantiate()
 	var r: Array = spec.rot; var a: Array = spec.at
 	n.transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(r[0]), deg_to_rad(r[1]), deg_to_rad(r[2]))).scaled(Vector3(spec.s[0], spec.s[1], spec.s[2]) if spec.s is Array else Vector3.ONE * float(spec.s)), Vector3(a[0], a[1], a[2]))
 	return n
