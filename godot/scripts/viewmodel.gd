@@ -94,9 +94,9 @@ const SETS := {
 		"slide": { "over": [-.16, 0.0], "slash": [-.08, 0.0] },
 	},
 	"spear": {
-		# giáo cầm hai tay: tay phải (pose) ở hông phải, tay trái sát sau nó trên cán (khuất mép dưới khung, xem HANDS) —
-		# mũi giáo thấp, chĩa vào giữa màn hình
-		"idle": [Vector3(.24, -.36, -.3), Vector3(-.02, -.1, -2.0), Vector3(1, 0, 0)],
+		# giáo: tay phải (pose) nắm đuôi cán, sát hông phải (khuất dưới khung); tay trái nắm phía trên cán (xem HANDS),
+		# luôn trong khung — mũi giáo thấp, chĩa vào giữa màn hình
+		"idle": [Vector3(.26, -.47, -.24), Vector3(-.02, -.12, -2.0), Vector3(1, 0, 0)],
 		"guard": [Vector3(-.08, -.2, -.48), Vector3(.95, .45, -.9), Vector3(0, 0, 1)],
 		"stun": [Vector3(.42, -.5, -.4), Vector3(.75, .5, -1.4), Vector3(1, 0, 0)],
 		# chém ngang: cán quét từ phải sang trái quanh tay trái, mũi luôn trong khung ở đầu đòn (không giấu ra sau)
@@ -465,13 +465,23 @@ func _place_kaykit(right_vm: Transform3D, left_vm: Transform3D, left_rot: bool) 
 		# vai dời ra ngoài và thấp xuống: cẳng tay đi chéo từ mép dưới vào nắm tay (thấy chiều dài cẳng tay), không chĩa
 		# thẳng vào mắt thành một khối tròn
 		var base := BODY_BASE + (SHOULDER_OUT if side == "r" else Vector3(-SHOULDER_OUT.x, SHOULDER_OUT.y, SHOULDER_OUT.z))
-		for i in 3:
+		for i in 4:
 			var sh := _shoulder_vm(side, base); var d: Vector3 = tv.origin - sh
 			var L := reach * BODY_S * .92
-			if d.length() > L: base += d.normalized() * (d.length() - L) * .8
+			if d.length() > L: base += d.normalized() * (d.length() - L) * (1.0 if i == 3 else .8)   # lần cuối với tới hẳn: nắm tay không hở khỏi cán
+		if side == "l" and wp.kind == "spear":
+			# giáo: tay trái nắm xa phía trước mà tay KayKit ngắn — kéo vai theo hướng tới tay thì vai, bắp tay ra trước mặt
+			# thành khối tròn. Đặt vai luôn ở dưới-trái-sau nắm tay một sải tay: cẳng tay đi chéo lên từ mép dưới khung
+			# tay KayKit ngắn: cả cánh tay trái kéo dài theo chiều dọc (bề dày giữ nguyên), gần duỗi thẳng — bắp tay, vai
+			# nằm hẳn dưới mép khung
+			var r0 := sk.get_bone_global_rest(B["upperarm.l"]).origin; var r1 := sk.get_bone_global_rest(B["lowerarm.l"]).origin
+			var r2 := sk.get_bone_global_rest(B["hand.l"]).origin
+			var L2 := (r0.distance_to(r1) + r1.distance_to(r2)) * SPEAR_FOREARM * BODY_S * .97
+			base += tv.origin + Vector3(-.3, -1, .35).normalized() * L2 - _shoulder_vm(side, base)
 		var bd: Node3D = bodies[side]
 		bd.position = bd.position.lerp(base, .5)
 		(sks[side] as Skeleton3D).reset_bone_poses()
+		if side == "l" and wp.kind == "spear": (sks[side] as Skeleton3D).set_bone_pose_scale(B["upperarm.l"], Vector3(1, SPEAR_FOREARM, 1))
 		_hand_to(side, tv, pr[2])
 
 func _mat(spec: String) -> StandardMaterial3D:
@@ -739,15 +749,13 @@ var near := 0.0
 static var tilt := 1.0
 # cầm hai tay: [chỗ tay phải, chỗ tay trái] dọc cán (đơn vị vũ khí, 0 = gốc vũ khí). Như cầm rìu / giáo thật: tay trên nắm
 # khoảng giữa cán, tay dưới nắm đuôi cán, cách nhau gần nửa cán (không chụm hai nắm tay vào nhau)
-const HANDS := { "axe": [.34, -.13], "mace": [.3, -.13], "spear": [.3, -.1], "sword": [.02, -.23] }
+const HANDS := { "axe": [.34, -.13], "mace": [.3, -.13], "spear": [-.32, .2], "sword": [.02, -.23] }
 var hand_r := 0.0     # tay phải nắm ở đâu trên cán (vũ khí dời xuống tương ứng)
 var hand_l := -.18    # tay trái
 var base_slide := 0.0
 var hand_l_eff := -.18
 var hand_l_now := -.18
-var free_l := 0.0     # 1: tay trái nắm phía trước tay phải (giáo đâm từ vai)
-var drop_l := 0.0     # 1: tay trái buông xuống dưới khung
-const L_FWD := .72    # chỗ tay trái trên cán lúc đó (cùng đơn vị HANDS)
+const SPEAR_FOREARM := 2.6   # cánh tay trái dài thêm khi cầm giáo (xem _place_kaykit)    # chỗ tay trái trên cán lúc đó (cùng đơn vị HANDS)
 
 ## Giữ hai bàn tay luôn trong khung hình và không sát camera: dời cả tư thế (không đổi hướng vũ khí).
 func _keep_in_frame(pts: Array) -> Vector3:
@@ -803,16 +811,6 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	var k := 1.0 if tg[1] else 1 - exp(-(4.5 if settle > 0 and f.state == "idle" else 22.0) * dt)
 	slide = lerpf(slide, tg[2], 1.0 if tg[1] else 1 - exp(-22 * dt))
 	hand_l_eff = hand_l
-	if wp.kind == "spear" and f.atk_type == "over" and f.state in ["windup", "release", "recovery"]:
-		# giáo đâm từ vai: tay trái chuyển lên phía trước tay phải trên cán (xem _place_kaykit)
-		var ap2 := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
-		# lấy đà: tay trái buông xuống dưới khung (giơ lên cạnh tai mà giữ cán thì cánh tay trái chắn trước mặt);
-		# ra đòn: vào nắm phía trước; thu về: buông rồi về lại chỗ cũ
-		match f.state:
-			"windup": drop_l = smoothstep(0, .4, ap2); free_l = 0.0
-			"release": drop_l = 1.0; free_l = smoothstep(0, .35, ap2)
-			_: free_l = 1 - smoothstep(.15, .6, ap2); drop_l = 1 - smoothstep(.5, 1, ap2)
-	else: free_l = 0.0; drop_l = 0.0
 
 	_trail.call_deferred(dt, left)
 	# đích làm mượt riêng (không lấy từ vị trí lò xo, nếu không hai lớp làm mượt chồng nhau và tay không bao giờ tới đích)
@@ -866,6 +864,8 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	grip.transform = Transform3D(Basis.from_euler(rot_extra) * _basis(bl, cur[2]), cur[0] + extra)
 	if f.state != "dead" and f.state != "kick":
 		var pts: Array = [grip.transform.origin]
+		# giáo: tay phải ở đuôi cán, sát hông (khuất được); giữ tay trước (tay trái) trong khung
+		if wp.kind == "spear": pts = [grip.transform * Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)]
 		# tay trái (đuôi cán) được khuất dưới mép khung (như game kiếm thuật góc nhìn thứ nhất), chỉ giữ trong khung lúc đỡ
 		if two_hand and f.state in ["parry", "wall", "stance"]: pts.append(grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))
 		# cuối đòn và cuối lấy đà: cho tay và vũ khí đi ra khỏi khung (như game kiếm thuật góc nhìn thứ nhất: vũ khí giấu ra
@@ -897,12 +897,7 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 		off_grip.transform = Transform3D(Basis.from_euler(rot_off * .6) * shield_t.basis, shield_t.origin + Vector3(-extra.x, extra.y, extra.z))
 	if body:
 		var lt: Transform3D
-		if two_hand:
-			lt = Transform3D(grip.transform.basis * LEFT_FLIP, grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))
-			# giáo đâm từ vai: tay trái vào nắm phía trước tay phải trên cán (tay đỡ, cẳng tay đi chéo từ mép dưới
-			# trái tới) — giữ phía sau thì cánh tay trái vắt ngang sát camera
-			lt.origin = lt.origin.lerp(Vector3(-.26, -.85, -.12), drop_l)
-			if free_l > 0: lt.origin = lt.origin.lerp(grip.transform * Vector3(0, (L_FWD - hand_r) * .78 + slide + base_slide, 0), free_l)
+		if two_hand: lt = Transform3D(grip.transform.basis * LEFT_FLIP, grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))
 		elif wp.kind == "shield": lt = Transform3D(off_grip.transform.basis, off_grip.transform * Vector3(0, 0, .02))
 		else: lt = off_grip.transform
 		_place_kaykit(grip.transform, lt, wp.kind == "dual" or two_hand)
