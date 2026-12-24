@@ -357,10 +357,12 @@ var blocks := {}          # cẳng tay khối riêng cho góc nhìn thứ nhất
 ## Tay khối góc nhìn thứ nhất thay tay KayKit: "spear" (chỉ khi cầm giáo), "all", "off". Tay KayKit kiểu chibi rất ngắn —
 ## vũ khí dài (giáo) bắt tay với xa thì vai bị kéo ra trước mặt hoặc hở cổ tay; tay khối dài đúng tỉ lệ người, màu lấy từ
 ## chính nhân vật (như các game góc nhìn thứ nhất: tay riêng cho người chơi, tách khỏi model người khác nhìn thấy).
-static var block_arms := "spear"
+static var block_arms := "two"   # two: tay khối cho vũ khí hai tay (tay KayKit chibi quá ngắn: giơ cao thì cẳng tay chĩa vào camera thành khối tròn); spear | all | off
 func _use_block(side: String) -> bool:
 	if not blocks.has(side) or block_arms == "off": return false
-	return block_arms == "all" or wp.kind == "spear"
+	if block_arms == "all": return true
+	if block_arms == "spear": return wp.kind == "spear"
+	return two_hand   # "two": vũ khí cầm hai tay (giáo, kiếm dài, rìu, chuỳ)
 
 ## Màu cẳng tay KayKit: [tay áo (phần gần khuỷu), cổ tay áo / bao cổ tay (phần gần cổ tay)] — màu chiếm nhiều nhất của các
 ## đỉnh thuộc xương cẳng tay, chia theo khoảng cách tới cổ tay.
@@ -428,8 +430,8 @@ func _make_block_arm(sleeve: Color, cuff: Color) -> Node3D:
 ## thì vai trượt theo hướng bàn tay (vẫn ngoài khung) để khuỷu luôn gập nhẹ, không duỗi thẳng thành sào.
 const BLOCK_SHOULDER := { "r": Vector3(.4, -.6, .25), "l": Vector3(-.38, -.6, .25) }
 const BLOCK_POLE := { "r": Vector3(.8, -1, .15), "l": Vector3(-.8, -1, .15) }   # khuỷu chĩa xuống, ra ngoài
-const ARM_UP_LEN := .42
-const ARM_FORE_LEN := .37   # từ tâm nắm tay tới khuỷu
+const ARM_UP_LEN := .56
+const ARM_FORE_LEN := .44   # từ tâm nắm tay tới khuỷu
 func _seg(mi: Node3D, from: Vector3, to: Vector3, up_hint: Vector3) -> void:
 	# trụ có trục Y: đỉnh (+Y) ở `from`, đáy ở `to`, dài = |to - from| (co giãn bằng scale.y)
 	var d := to - from; var L := d.length()
