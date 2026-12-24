@@ -97,7 +97,8 @@ const SETS := {
 		# giáo: tay phải (pose) nắm đuôi cán, sát hông phải (khuất dưới khung); tay trái nắm phía trên cán (xem HANDS),
 		# luôn trong khung — mũi giáo thấp, chĩa vào giữa màn hình
 		"idle": [Vector3(.26, -.47, -.24), Vector3(-.02, -.12, -2.0), Vector3(1, 0, 0)],
-		"guard": [Vector3(-.08, -.2, -.48), Vector3(.95, .45, -.9), Vector3(0, 0, 1)],
+		# đỡ: giữ nguyên cách cầm như thủ thế, chỉ nâng cả cây lên trước mặt (cán dựng chếch), không xoay ngang chéo tay
+		"guard": [Vector3(.28, -.46, -.36), Vector3(-.1, .5, -1.9), Vector3(1, 0, 0)],
 		"stun": [Vector3(.42, -.5, -.4), Vector3(.75, .5, -1.4), Vector3(1, 0, 0)],
 		# chém ngang: cán quét từ phải sang trái quanh tay trái, mũi luôn trong khung ở đầu đòn (không giấu ra sau)
 		"slash": [[Vector3(.4, -.3, -.22), Vector3(1.15, .02, -1.35), Vector3(0, 1, 0)],
@@ -765,8 +766,9 @@ var hand_l := -.18    # tay trái
 var base_slide := 0.0
 var hand_l_eff := -.18
 var hand_l_now := -.18
-const SPEAR_FOREARM := 1.6   # cánh tay trái dài thêm tối đa khi cầm giáo (xem _place_kaykit)
-const SPEAR_GAP := .07       # khe hở tối đa giữa cổ tay trái và cán
+const SPEAR_FOREARM := 1.0   # cánh tay trái dài thêm tối đa khi cầm giáo (xem _place_kaykit)
+const SPEAR_GAP := .12       # khe hở tối đa giữa cổ tay trái và cán
+const SPEAR_PULL := Vector3(-.04, 0, .14)
 var spear_k := 1.0
 var spear_close := 0.0
 const SPEAR_CLOSE := .3     # tay trái trước tay phải bao xa lúc đâm (đơn vị HANDS; thủ thế: HANDS.spear)
@@ -848,6 +850,8 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	var atk_w := 1.0 if f.state in ["release", "recovery", "spin", "lunge"] and not left and not eye_chop else 0.0   # lấy đà thì giữ xa: tay không che màn hình
 	near = lerpf(near, atk_w, 1 - exp(-10 * dt))
 	want_p[0] = (want_p[0] as Vector3) * Vector3(1 - .1 * near, 1, 1 - .08 * near)
+	# giáo: cả cây kéo lại gần người (về phía vai trái) — tay KayKit ngắn, để xa thì nắm tay trái hở khỏi cổ tay
+	if wp.kind == "spear": want_p[0] = (want_p[0] as Vector3) + SPEAR_PULL
 	cur = _spring(want_p, dt)
 	cur_off = _lerp_pose(cur_off, off_t, k if left else 1 - exp(-16 * dt), false)
 	# trễ theo chuột, nhún theo nhịp chân, thở, tiếp đất

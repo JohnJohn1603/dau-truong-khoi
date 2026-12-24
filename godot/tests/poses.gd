@@ -23,8 +23,8 @@ func _ready() -> void:
 		box.global_position = v.eye_pos() + Vector3(0, 0, -.45)
 	if OS.has_environment("SEQ"): # chuỗi khung một loại đòn: lấy đà, ra đòn, thu về (cả góc đối thủ lẫn mắt mình)
 		var ty: String = OS.get_environment("SEQ")
-		if ty == "idle": # thủ thế: đứng yên 1 s rồi chụp một khung lớn
-			f.state = "idle"; f.atk_type = null
+		if ty in ["idle", "parry"]: # thủ thế / đỡ: đứng yên 1 s rồi chụp một khung lớn
+			f.state = ty; f.atk_type = null; f.t = 0.0; f.dur = 9.0
 			for i in 120:
 				v.update(1.0 / 120)
 				if fpv: vm.update(1.0 / 120, 0, 0); cam.global_position = v.eye_pos() + Vector3(0, .02, -.06); cam.rotation = vm.cam_rot; cam.position += cam.basis * vm.cam_pos; cam.fov = 85 + vm.fov_add
