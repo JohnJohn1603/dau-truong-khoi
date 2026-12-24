@@ -362,7 +362,7 @@ func _use_block(side: String) -> bool:
 	if not blocks.has(side) or block_arms == "off": return false
 	if block_arms == "all": return true
 	if block_arms == "spear": return wp.kind == "spear"
-	return two_hand   # "two": vũ khí cầm hai tay (giáo, kiếm dài, rìu, chuỳ)
+	return two_hand   # "two": vũ khí cầm hai tay (giáo, kiếm dài, rìu, chuỳ) — two_hand cố định theo vũ khí nên mọi thế đều tay khối
 
 ## Màu cẳng tay KayKit: [tay áo (phần gần khuỷu), cổ tay áo / bao cổ tay (phần gần cổ tay)] — màu chiếm nhiều nhất của các
 ## đỉnh thuộc xương cẳng tay, chia theo khoảng cách tới cổ tay.
