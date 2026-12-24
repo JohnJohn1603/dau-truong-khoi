@@ -34,10 +34,12 @@ const SETS := {
 		# đâm: lưỡi nằm ngang (chắn kiếm ngang), như đâm thật — không dựng chắn kiếm đứng lên lúc rút về.
 		# Tay đi thấp bên phải, mũi chéo vào tâm ngắm: cán nằm chéo trên màn hình, không trùng hướng nhìn (nếu đâm thẳng từ
 		# ngay dưới mắt thì hai nắm tay và chuôi chồng lên nhau thành một cục)
-		# Lấy đà: rút sâu về hông phải (gần khuất mép dưới), mũi vẫn nhắm tâm; phát lực: hai tay duỗi mạnh đẩy mũi vào tâm
-		"stab": [[Vector3(.42, -.46, -.16), Vector3(.12, -.2, -1.05), Vector3(.25, 1, 0)],
-			[Vector3(.31, -.34, -.54), Vector3(-.02, -.04, -1.7), Vector3(.15, 1, 0)],
-			[Vector3(.28, -.32, -.76), Vector3(-.03, -.03, -1.95), Vector3(.1, 1, 0)]],
+		# Lấy đà: rút sâu về hông phải (gần khuất mép dưới), mũi vẫn nhắm tâm; phát lực: hai tay duỗi mạnh đẩy mũi vào tâm.
+		# Tay thấp sát mép dưới, kiếm chếch lên vào tâm đủ dốc để chuôi và tay trái nằm dưới mép khung (như game kiếm thuật
+		# góc nhìn thứ nhất): chỉ thấy tay phải và lưỡi — hai cẳng tay không đè chéo lên nhau
+		"stab": [[Vector3(.42, -.5, -.16), Vector3(.12, -.22, -1.05), Vector3(.25, 1, 0)],
+			[Vector3(.3, -.43, -.52), Vector3(-.02, -.04, -1.7), Vector3(.15, 1, 0)],
+			[Vector3(.24, -.46, -.7), Vector3(-.02, -.03, -1.95), Vector3(.1, 1, 0)]],
 		"over": [[Vector3(.24, .04, -.42), Vector3(.18, .92, -.32), Vector3(1, 0, 0)],
 			[Vector3(.16, -.04, -.6), Vector3(0, .45, -1.3), Vector3(1, 0, 0)],
 			[Vector3(.1, -.13, -.62), Vector3(-.55, -.6, -.9), Vector3(1, 0, 0)]],
@@ -810,7 +812,7 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	grip.transform = Transform3D(Basis.from_euler(rot_extra) * _basis(bl, cur[2]), cur[0] + extra)
 	if f.state != "dead" and f.state != "kick":
 		var pts: Array = [grip.transform.origin]
-		if two_hand: pts.append(grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))
+		if two_hand and not (f.atk_type == "stab" and f.state in ["windup", "release", "recovery"]): pts.append(grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))
 		# cuối đòn và cuối lấy đà: cho tay và vũ khí đi ra khỏi khung (như game kiếm thuật góc nhìn thứ nhất: vũ khí giấu ra
 		# sau vai khi lấy đà, đi hẳn xuống dưới khung khi kết thúc), chỉ giữ trong khung lúc thủ thế và giữa đòn
 		var fw := 1.0
