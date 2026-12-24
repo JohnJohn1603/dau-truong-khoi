@@ -45,6 +45,11 @@ func _ready() -> void:
 				t = minf(goal, t + 1.0 / 120); f.t = t
 				v.update(1.0 / 120)
 				if fpv: vm.update(1.0 / 120, 0, 0); cam.global_position = v.eye_pos() + Vector3(0, .02, -.06); cam.rotation = vm.cam_rot; cam.position += cam.basis * vm.cam_pos; cam.fov = 85 + vm.fov_add
+				if fpv and OS.has_environment("TRACE"): # vết tay / mũi trên màn hình (toạ độ chuẩn hoá) để soi đường đi
+					var g: Node3D = vm.grip; var gp: Vector3 = vm.to_global(g.position); var tp: Vector3 = vm.to_global(g.position + g.transform.basis.y.normalized() * (absf(vm.wp.len) * .78 + vm.base_slide))
+					var vp := get_viewport().get_visible_rect().size
+					var a1 := cam.unproject_position(gp) / vp; var a2 := cam.unproject_position(tp) / vp
+					print("TR %s %.3f %.3f %.3f %.3f %d %d" % [ph, a1.x, a1.y, a2.x, a2.y, int(cam.is_position_behind(gp)), int(cam.is_position_behind(tp))])
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			var img := get_viewport().get_texture().get_image(); img.resize(480, 270); tl.append(img)

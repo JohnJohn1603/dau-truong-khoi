@@ -169,6 +169,9 @@ func _chop(u: float, sl: float) -> Array:
 	# cổ tay giữ lưỡi ngả sau ở nửa đầu rồi quật mạnh ở nửa sau (lưỡi trễ rồi vượt tay)
 	var wrist: float = lerpf(wr[0], wr[1], smoothstep(.2, .9, u))
 	var hand: Vector3 = _cc + _arc(ang) * rad
+	# chặt qua mắt: cuối nhát tay tụt thẳng xuống trong mặt phẳng (trên màn hình vẫn cùng một nét) cho tới khi ra khỏi mép
+	# dưới — nét chặt không dừng giữa khung rồi bẻ hướng khi thu về
+	if chop.get("eye", false): hand -= _cu * float(chop.get("drop", .45)) * smoothstep(.55, 1.0, u)
 	var d := _arc(ang + wrist + chop.off)
 	var n := _arc(ang + wrist + chop.off + 90) if chop.get("edge", false) else _cn
 	# lúc giơ lên lưỡi còn xoay chéo như thủ thế, vặn dần về lưỡi cạnh dẫn đầu trước lúc chạm (không vặn gắt khi đưa lên)
@@ -558,7 +561,7 @@ func _target() -> Array:
 				# thu về sau nhát chặt: tay vòng về bên phải dưới khung (lưỡi vẫn chúc xuống), rồi nâng vũ khí từ dưới lên, mũi
 				# dựng dần vào thủ thế — không lật ngược vũ khí qua trước mặt; hết pha mới đi ~2/3 đường, phần còn lại về từ từ
 				var e0: Array = _chop(1 + .04 * sin(minf(p / .25, 1) * PI / 2), slide[1])
-				var low: Array = [Vector3(IDLE[0].x + .02, -.78, IDLE[0].z + .04), Vector3(.1, -.45, -.88).normalized(), IDLE[2]]
+				var low: Array = [Vector3(IDLE[0].x + .02, -.78, IDLE[0].z + .04), Vector3(.15, -.75, -.6).normalized(), IDLE[2]]
 				var a1 := smoothstep(.0, .45, p)
 				var a2 := smoothstep(.35, 1, p) * .7
 				var pr0: Array = _lerp_pose(e0, low, a1, false)
