@@ -399,34 +399,35 @@ func _forearm_colors(m: Node3D, s3: Skeleton3D, side: String) -> Array:
 	(out[0] as Color).a = 1; (out[1] as Color).a = 1
 	return [Color(out[0].r, out[0].g, out[0].b), Color(out[1].r, out[1].g, out[1].b)]
 
-const FOREARM_R := [.05, .068]   # bán kính cẳng tay khối [cổ tay, phía khuỷu] — dày như tay KayKit
-const FOREARM_L := .75           # dài đủ để đi ra khỏi khung
+# cẳng tay khối theo lớp như tay KayKit: bao cổ tay (màu phần gần cổ tay) ngắn, rồi tay áo to loe dần về khuỷu
+const ARM_BRACER := [.056, .064, .2]   # [bán kính cổ tay, bán kính cuối, dài]
+const ARM_SLEEVE := [.07, .1, .75]     # tay áo: [bán kính đầu, bán kính phía khuỷu, dài] — dài đủ ra khỏi khung
 func _make_block_arm(sleeve: Color, cuff: Color) -> Node3D:
 	var root := Node3D.new(); add_child(root); root.visible = false
-	for spec in [["fore", sleeve, FOREARM_R[0], FOREARM_R[1], FOREARM_L], ["cuff", cuff, FOREARM_R[0] + .01, FOREARM_R[0] + .016, .09]]:
+	for spec in [["sleeve", sleeve, ARM_SLEEVE], ["bracer", cuff, ARM_BRACER]]:
 		var cm := CylinderMesh.new(); cm.radial_segments = 14; cm.rings = 1
-		cm.top_radius = spec[2]; cm.bottom_radius = spec[3]; cm.height = spec[4]
+		cm.top_radius = spec[2][0]; cm.bottom_radius = spec[2][1]; cm.height = spec[2][2]
 		var mt := StandardMaterial3D.new(); mt.albedo_color = spec[1]; mt.roughness = .85
 		var mi := MeshInstance3D.new(); mi.name = spec[0]; mi.mesh = cm; mi.material_override = _fp_mat(mt, false)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
 	return root
 
-## Khuỷu (ngoài khung) mà cẳng tay khối hướng về: góc dưới phải / trái, lùi sau camera.
-const BLOCK_ELBOW := { "r": Vector3(.5, -.72, .16), "l": Vector3(-.46, -.74, .14) }
+## Khuỷu (ngoài khung) mà cẳng tay khối hướng về: dưới, hơi ra ngoài, lùi sau camera — cẳng tay dốc lên từ mép dưới,
+## không chĩa dài từ góc màn hình như cây sào
+const BLOCK_ELBOW := { "r": Vector3(.34, -.8, .06), "l": Vector3(-.28, -.82, .04) }
 func _place_block_arm(side: String, slot_vm: Transform3D) -> void:
 	var o := slot_vm.origin
 	var dir: Vector3 = ((BLOCK_ELBOW[side] as Vector3) - o).normalized()
 	var wrist: Vector3 = o + dir * .075
 	var up := slot_vm.basis.y.normalized()
 	if absf(up.dot(dir)) > .9: up = Vector3.UP if absf(dir.y) < .9 else Vector3.FORWARD
-	var b := Basis.looking_at(-dir, up)   # -Z hướng về cổ tay
+	var x := up.cross(dir).normalized()
+	var cb := Basis(x, -dir, x.cross(-dir)).orthonormalized()   # trục Y hình trụ: đỉnh (+Y) ở phía cổ tay
 	var root: Node3D = blocks[side]; root.visible = true
-	# trục Y của hình trụ: đỉnh (+Y, nhỏ) ở cổ tay
-	var cb := Basis(b.x, -dir, b.x.cross(-dir)).orthonormalized()
-	var fore: MeshInstance3D = root.get_node("fore"); var cf: MeshInstance3D = root.get_node("cuff")
-	fore.transform = Transform3D(cb, wrist + dir * (FOREARM_L / 2 - .01))
-	cf.transform = Transform3D(cb, wrist + dir * .035)
+	var br: MeshInstance3D = root.get_node("bracer"); var sl: MeshInstance3D = root.get_node("sleeve")
+	br.transform = Transform3D(cb, wrist + dir * (ARM_BRACER[2] / 2 - .015))
+	sl.transform = Transform3D(cb, wrist + dir * (ARM_BRACER[2] - .04 + ARM_SLEEVE[2] / 2))
 	_place_fist(side, slot_vm, wrist)
 
 ## Màu găng: trung bình màu texture tại các đỉnh gắn xương bàn tay của mesh cánh tay.
