@@ -19,9 +19,11 @@ const SETS := {
 		"idle": [Vector3(.26, -.3, -.5), Vector3(.05, .3, -.95), Vector3(.9, .2, .3)],
 		"guard": [Vector3(-.2, -.14, -.5), Vector3(.62, .1, -.62), Vector3(0, 0, 1)],
 		"stun": [Vector3(.46, -.5, -.4), Vector3(.75, -.05, -.9), Vector3(1, 0, 0)],
-		"slash": [[Vector3(.44, -.08, -.5), Vector3(1.1, .3, -.88), Vector3(0, 1, 0)],
-			[Vector3(.14, -.18, -.6), Vector3(-.3, -.02, -1.4), Vector3(0, 1, 0)],
-			[Vector3(-.38, -.28, -.48), Vector3(-1.2, -.32, -.8), Vector3(0, 1, 0)]],
+		# chém ngang kiểu game kiếm thuật góc nhìn thứ nhất: lấy đà kéo hẳn ra sau bên phải (lưỡi gần khuất, chỉ thấy cẳng
+		# tay vắt ngang góc dưới phải); ra đòn lưỡi nằm gần ngang quét qua phần ba dưới màn hình, tay to sát camera
+		"slash": [[Vector3(.5, -.25, -.38), Vector3(1.35, -.04, -.08), Vector3(0, 1, 0)],
+			[Vector3(.1, -.3, -.52), Vector3(-.35, -.25, -1.45), Vector3(0, 1, 0)],
+			[Vector3(-.42, -.33, -.46), Vector3(-1.3, -.36, -.62), Vector3(0, 1, 0)]],
 		"stab": [[Vector3(.34, -.3, -.28), Vector3(.08, -.02, -1.1), Vector3(1, .2, 0)],
 			[Vector3(.27, -.25, -.55), Vector3(0, 0, -1.4), Vector3(1, .2, 0)],
 			[Vector3(.24, -.23, -.7), Vector3(0, 0, -1.55), Vector3(1, .2, 0)]],
@@ -34,9 +36,9 @@ const SETS := {
 		"tuck": [Vector3(.36, -.44, -.4), Vector3(.3, -.1, -.88), Vector3(.9, .2, .3)],
 		"guard": [Vector3(.13, -.2, -.46), Vector3(-.34, .2, -.62), Vector3(0, .3, 1)],
 		"stun": [Vector3(.44, -.5, -.4), Vector3(.62, -.1, -.85), Vector3(1, 0, 0)],
-		"slash": [[Vector3(.42, -.06, -.4), Vector3(.86, .24, -.72), Vector3(0, 1, 0)],
-			[Vector3(.12, -.17, -.56), Vector3(-.26, -.02, -1.0), Vector3(0, 1, 0)],
-			[Vector3(-.3, -.25, -.48), Vector3(-.85, -.3, -.66), Vector3(0, 1, 0)]],
+		"slash": [[Vector3(.48, -.22, -.38), Vector3(1.1, -.04, -.2), Vector3(0, 1, 0)],
+			[Vector3(.1, -.27, -.5), Vector3(-.3, -.23, -1.1), Vector3(0, 1, 0)],
+			[Vector3(-.36, -.3, -.46), Vector3(-.98, -.33, -.58), Vector3(0, 1, 0)]],
 		"stab": [[Vector3(.3, -.27, -.3), Vector3(.1, -.08, -.85), Vector3(1, .2, 0)],
 			[Vector3(.21, -.21, -.56), Vector3(.02, 0, -1.1), Vector3(1, .2, 0)],
 			[Vector3(.18, -.2, -.68), Vector3(.02, 0, -1.25), Vector3(1, .2, 0)]],
@@ -48,9 +50,9 @@ const SETS := {
 		"idle": [Vector3(.28, -.3, -.5), Vector3(.12, .28, -.95), Vector3(.9, .2, .3)],
 		"guard": [Vector3(.34, -.36, -.44), Vector3(.42, .18, -.9), Vector3(.9, .2, .3)],
 		"stun": [Vector3(.46, -.5, -.4), Vector3(.75, -.05, -.9), Vector3(1, 0, 0)],
-		"slash": [[Vector3(.45, -.08, -.5), Vector3(1.06, .28, -.86), Vector3(0, 1, 0)],
-			[Vector3(.16, -.18, -.6), Vector3(-.26, -.02, -1.35), Vector3(0, 1, 0)],
-			[Vector3(-.16, -.26, -.52), Vector3(-.95, -.3, -.9), Vector3(0, 1, 0)]],
+		"slash": [[Vector3(.5, -.24, -.38), Vector3(1.3, -.04, -.1), Vector3(0, 1, 0)],
+			[Vector3(.14, -.29, -.52), Vector3(-.3, -.25, -1.4), Vector3(0, 1, 0)],
+			[Vector3(-.2, -.32, -.5), Vector3(-1.05, -.36, -.82), Vector3(0, 1, 0)]],
 		"stab": [[Vector3(.36, -.3, -.28), Vector3(.12, -.04, -1.05), Vector3(1, .2, 0)],
 			[Vector3(.28, -.24, -.55), Vector3(.02, 0, -1.35), Vector3(1, .2, 0)],
 			[Vector3(.25, -.22, -.7), Vector3(.02, 0, -1.5), Vector3(1, .2, 0)]],
@@ -62,9 +64,9 @@ const SETS := {
 		"idle": [Vector3(.22, -.34, -.46), Vector3(.12, .45, -.75), Vector3(.9, 0, .4)],
 		"guard": [Vector3(-.12, -.16, -.46), Vector3(.62, .05, -.5), Vector3(0, -1, 0)],
 		"stun": [Vector3(.44, -.52, -.38), Vector3(.65, .05, -.85), Vector3(1, 0, 0)],
-		"slash": [[Vector3(.42, -.12, -.46), Vector3(.98, .3, -.78), Vector3(.7, 0, .7)],
-			[Vector3(.14, -.2, -.58), Vector3(-.2, -.04, -1.3), Vector3(1, 0, -.35)],
-			[Vector3(-.36, -.32, -.48), Vector3(-1.1, -.4, -.75), Vector3(.3, 0, -.95)]],
+		"slash": [[Vector3(.5, -.26, -.38), Vector3(1.25, -.02, -.12), Vector3(.7, 0, .7)],
+			[Vector3(.1, -.31, -.52), Vector3(-.3, -.26, -1.35), Vector3(1, 0, -.35)],
+			[Vector3(-.4, -.34, -.46), Vector3(-1.2, -.4, -.6), Vector3(.3, 0, -.95)]],
 		"stab": [[Vector3(.32, -.3, -.28), Vector3(.1, 0, -1.0), Vector3(1, 0, 0)],
 			[Vector3(.26, -.25, -.55), Vector3(0, 0, -1.3), Vector3(1, 0, 0)],
 			[Vector3(.22, -.23, -.68), Vector3(0, 0, -1.4), Vector3(1, 0, 0)]],
@@ -77,9 +79,9 @@ const SETS := {
 		"idle": [Vector3(.24, -.32, -.5), Vector3(.0, .05, -1.8), Vector3(1, 0, 0)],
 		"guard": [Vector3(-.08, -.2, -.48), Vector3(.95, .45, -.9), Vector3(0, 0, 1)],
 		"stun": [Vector3(.42, -.5, -.4), Vector3(.75, .5, -1.4), Vector3(1, 0, 0)],
-		"slash": [[Vector3(.44, -.18, -.42), Vector3(1.4, .3, -1.2), Vector3(0, 1, 0)],
-			[Vector3(.16, -.22, -.58), Vector3(-.35, -.02, -1.9), Vector3(0, 1, 0)],
-			[Vector3(-.3, -.3, -.5), Vector3(-1.5, -.2, -1.0), Vector3(0, 1, 0)]],
+		"slash": [[Vector3(.5, -.27, -.38), Vector3(1.6, -.05, -.3), Vector3(0, 1, 0)],
+			[Vector3(.12, -.31, -.54), Vector3(-.4, -.26, -1.9), Vector3(0, 1, 0)],
+			[Vector3(-.36, -.34, -.48), Vector3(-1.55, -.36, -.85), Vector3(0, 1, 0)]],
 		"stab": [[Vector3(.34, -.3, -.24), Vector3(.05, -.02, -1.5), Vector3(1, 0, 0)],
 			[Vector3(.27, -.25, -.48), Vector3(0, 0, -1.9), Vector3(1, 0, 0)],
 			[Vector3(.25, -.24, -.58), Vector3(0, 0, -2.1), Vector3(1, 0, 0)]],
@@ -236,7 +238,9 @@ func setup(fighter) -> void:
 	chop = CHOPS[{ "axe": "heavy", "mace": "heavy", "spear": "spear", "dagger": "dagger", "dual": "dual", "shield": "shield" }.get(wp.kind, "blade")]
 	blade_len = absf(wp.len) * .78
 	_chop_setup()
-	grip_spread = { "axe": 1.55, "mace": 1.45, "spear": 1.1 }.get(wp.kind, 1.5)
+	var hh: Array = HANDS.get(wp.kind, HANDS.sword) if two_hand else [0.0, wp.grip_l.y]
+	hand_r = hh[0]; hand_l = hh[1]; base_slide = -hand_r * .78
+	blade_len = (absf(wp.len) - hand_r) * .78
 	weight = { "axe": 1.35, "mace": 1.35, "spear": 1.15, "dagger": .7, "dual": .8 }.get(wp.kind, 1.0)
 	var c: Dictionary = Data.character(f.character)
 	var arm: Dictionary = c.get("fpArm", {}) if c.get("fpArm") else { sleeve = "cloth:#5a5a6a", cuff = "leather:#6b4a2e", glove = "leather:#4a3020" }
@@ -541,8 +545,9 @@ func _cam_target() -> Array:
 			var punch := sin(p * PI) * (1.0 if f.state == "release" else 0.0)
 			match ty:
 				"slash":
-					r = Vector3(.012 * absf(w), -.07 * side * w, .04 * side * w) * wt
-					t = Vector3(.03 * side * w, -.012 * absf(w), 0) * wt
+					# vặn người mạnh: lấy đà xoay sang phải, nghiêng; ra đòn quét sang trái, nghiêng ngược
+					r = Vector3(.018 * absf(w), -.09 * side * w, .07 * side * w) * wt
+					t = Vector3(.04 * side * w, -.02 * absf(w), 0) * wt
 				"over":
 					r = Vector3(.05 * w if w > 0 else .085 * w, -.015 * w, -.02 * absf(w)) * wt
 					t = Vector3(0, .02 * w if w > 0 else .03 * w, .02 * w if w > 0 else .04 * w) * wt
@@ -596,7 +601,12 @@ func _events() -> void:
 	last_type = f.atk_type
 
 var near := 0.0
-var grip_spread := 1.0   # giãn tay trái xa tay phải trên cán (tay KayKit to, cầm sát thì hai nắm tay đè nhau)
+# cầm hai tay: [chỗ tay phải, chỗ tay trái] dọc cán (đơn vị vũ khí, 0 = gốc vũ khí). Như cầm rìu / giáo thật: tay trên nắm
+# khoảng giữa cán, tay dưới nắm đuôi cán, cách nhau gần nửa cán (không chụm hai nắm tay vào nhau)
+const HANDS := { "axe": [.34, -.13], "mace": [.3, -.13], "spear": [.3, -.42], "sword": [.02, -.23] }
+var hand_r := 0.0     # tay phải nắm ở đâu trên cán (vũ khí dời xuống tương ứng)
+var hand_l := -.18    # tay trái
+var base_slide := 0.0
 
 ## Giữ hai bàn tay luôn trong khung hình và không sát camera: dời cả tư thế (không đổi hướng vũ khí).
 func _keep_in_frame(pts: Array) -> Vector3:
@@ -611,6 +621,7 @@ func _keep_in_frame(pts: Array) -> Vector3:
 	return Vector3(dx, dy, dz)
 var breath_amp := 1.0
 var frame_fix := Vector3.ZERO
+var goal_pose: Array = []
 ## Lò xo hơi thiếu cản cho [tay, hướng lưỡi, pháp tuyến]: đổi trạng thái không còn giật, dừng gắt thì quá đà rồi lắng lại.
 ## Lúc ra đòn lò xo cứng (bám sát đường chém), lúc khác mềm hơn; vũ khí nặng mềm và nảy nhiều hơn.
 func _spring(goal: Array, dt: float) -> Array:
@@ -650,7 +661,10 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	var k := 1.0 if tg[1] else 1 - exp(-22 * dt)
 	slide = lerpf(slide, tg[2], 1.0 if tg[1] else 1 - exp(-22 * dt))
 	_trail.call_deferred(dt, left)
-	var want_p: Array = _lerp_pose(cur, main_t, k, false) if not left else _lerp_pose(cur, main_t, 1 - exp(-16 * dt), false)
+	# đích làm mượt riêng (không lấy từ vị trí lò xo, nếu không hai lớp làm mượt chồng nhau và tay không bao giờ tới đích)
+	if goal_pose.is_empty(): goal_pose = cur.duplicate()
+	goal_pose = _lerp_pose(goal_pose, main_t, k, false) if not left else _lerp_pose(goal_pose, main_t, 1 - exp(-16 * dt), false)
+	var want_p: Array = goal_pose.duplicate()
 	# vũ khí trong lúc đánh đưa gần camera hơn và sát tâm màn hình (lưỡi quét qua giữa, chiếm khung hình)
 	var atk_w := 1.0 if f.state in ["release", "recovery", "spin", "lunge"] and not left else 0.0   # lấy đà thì giữ xa: tay không che màn hình
 	near = lerpf(near, atk_w, 1 - exp(-10 * dt))
@@ -696,11 +710,11 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	grip.transform = Transform3D(Basis.from_euler(rot_extra) * _basis(bl, cur[2]), cur[0] + extra)
 	if f.state != "dead" and f.state != "kick":
 		var pts: Array = [grip.transform.origin]
-		if two_hand: pts.append(grip.transform * (wp.grip_l * .78 * grip_spread + Vector3(0, slide, 0)))
+		if two_hand: pts.append(grip.transform * (Vector3(0, hand_l * .78 + slide + base_slide, 0)))
 		frame_fix = frame_fix.lerp(_keep_in_frame(pts), 1 - exp(-30 * dt))
 	else: frame_fix = frame_fix.lerp(Vector3.ZERO, 1 - exp(-10 * dt))
 	grip.transform.origin += frame_fix
-	wp.w.position = Vector3(0, slide, 0)
+	wp.w.position = Vector3(0, slide + base_slide, 0)
 	var rot_off := Vector3(rot_extra.x, -jolt_r.y + lag_r.y, -jolt_r.z + lag_r.z - bob_r.z)
 	off_grip.transform = Transform3D(Basis.from_euler(rot_off) * _basis(cur_off[1], cur_off[2]), cur_off[0] + Vector3(-extra.x, extra.y, extra.z))
 	if wp.kind == "shield":
@@ -709,7 +723,7 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 		off_grip.transform = Transform3D(Basis.from_euler(rot_off * .6) * shield_t.basis, shield_t.origin + Vector3(-extra.x, extra.y, extra.z))
 	if body:
 		var lt: Transform3D
-		if two_hand: lt = Transform3D(grip.transform.basis * LEFT_FLIP, grip.transform * (wp.grip_l * .78 * grip_spread + Vector3(0, slide, 0)))
+		if two_hand: lt = Transform3D(grip.transform.basis * LEFT_FLIP, grip.transform * (Vector3(0, hand_l * .78 + slide + base_slide, 0)))
 		elif wp.kind == "shield": lt = Transform3D(off_grip.transform.basis, off_grip.transform * Vector3(0, 0, .02))
 		else: lt = off_grip.transform
 		_place_kaykit(grip.transform, lt, wp.kind == "dual" or two_hand)
@@ -719,7 +733,7 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	var hr: Vector3 = grip.position
 	_place_arm(arm_r, hr, Vector3(.42, -.5, .02), grip.transform.basis.y) # khuỷu ở góc dưới phải
 	if two_hand:
-		var hl: Vector3 = grip.transform * (wp.grip_l * .78 * grip_spread)
+		var hl: Vector3 = grip.transform * Vector3(0, hand_l * .78 + base_slide, 0)
 		_place_arm(arm_l, hl, Vector3(-.3, -.52, .02), grip.transform.basis.y)
 	else:
 		var hl2: Vector3 = off_grip.position
@@ -741,7 +755,7 @@ func _trail(dt: float, left: bool) -> void:
 	vtrail_pts = vtrail_pts.filter(func(p): return p[2] < .2)
 	if f.state == "release" or (f.state in ["spin", "lunge"] and f.t > .4):
 		var g: Node3D = off_grip if left else grip
-		var L: float = absf(wp.len) * .78
+		var L: float = absf(wp.len) * .78 + (base_slide if g == grip else 0.0)
 		var d := g.transform.basis.y.normalized() * (1.0 if wp.len >= 0 else -1.0)
 		var col: Color = FighterView.TYPE_COL.get(f.atk_type, Color.WHITE) if f.atk_type else Color.WHITE
 		vtrail_pts.append([g.position + d * L * .35, g.position + d * L, 0.0, col])
