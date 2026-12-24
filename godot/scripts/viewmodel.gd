@@ -285,10 +285,17 @@ func setup(fighter) -> void:
 	for n in find_children("*", "GeometryInstance3D", true, false): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fp_materials(self)
 	if wp.kind == "shield": # mặt sau khiên quay lưng với nắng nên rất tối: làm sáng riêng bản góc nhìn thứ nhất
-		for mi in wp.off.find_children("*", "MeshInstance3D", true, false):
-			var m: ShaderMaterial = (mi as MeshInstance3D).material_override.duplicate()
-			var col: Color = m.get_shader_parameter("albedo"); m.set_shader_parameter("albedo", col.lightened(.2))
-			(mi as MeshInstance3D).material_override = m
+		for mi: MeshInstance3D in wp.off.find_children("*", "MeshInstance3D", true, false):
+			if mi.material_override:
+				var m: ShaderMaterial = mi.material_override.duplicate()
+				var col: Color = m.get_shader_parameter("albedo"); m.set_shader_parameter("albedo", col.lightened(.2))
+				mi.material_override = m
+			else: # model KayKit: vật liệu theo từng mặt
+				for i in mi.get_surface_override_material_count():
+					var sm := mi.get_surface_override_material(i) as ShaderMaterial
+					if sm == null: continue
+					sm = sm.duplicate(); var c2: Color = sm.get_shader_parameter("albedo"); sm.set_shader_parameter("albedo", c2.lightened(.2))
+					mi.set_surface_override_material(i, sm)
 
 # Tay cầm vẽ đè lên cảnh: độ sâu ép sát camera nên không bao giờ xuyên tường / bị đối thủ đứng sát che.
 const FP_SHADER := """

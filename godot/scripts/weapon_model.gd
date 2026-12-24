@@ -5,6 +5,23 @@ class_name WeaponModel
 extends RefCounted
 
 static var _mats := {}
+static var voxel := false   # --voxel-weapons: dùng lại vũ khí voxel cũ
+
+# Riêng bản Godot: thay voxel bằng model KayKit Adventurers (CC0, cùng bộ với nhân vật) — assets/weapons/kaykit.
+# m: tên model; s: thu phóng (số, hoặc [x, y, z]: rìu KayKit đầu quá to so với cán nên thu hẹp riêng bề ngang); rot: xoay (độ, quanh x, y, z) để khớp khung chung; at: dời gốc (sau thu phóng).
+# len: độ dài hình mới tới mũi (nếu khác dữ liệu chung). Tầm đánh / sát thương vẫn lấy từ dữ liệu chung, đây chỉ là hình.
+const KK := {
+	"sword": { "m": "sword_2handed", "s": [.46, .59, .5], "rot": [0, 0, 0], "at": [0, 0, 0] },
+	"axe": { "m": "axe_2handed", "s": [.34, .64, .4], "len": .82, "rot": [0, 90, 0], "at": [0, 0, 0] },
+	"sword-shield": { "m": "sword_1handed", "s": .6, "rot": [0, 0, 0], "at": [0, 0, 0],
+		"off": { "m": "shield_round", "s": .66, "rot": [0, 180, 0], "at": [0, 0, -.13] } },
+	"dagger": { "m": "dagger", "s": .46, "rot": [180, 0, 0], "at": [0, 0, 0] },
+}
+static func _kk(spec: Dictionary) -> Node3D:
+	var n: Node3D = load("res://assets/weapons/kaykit/%s.gltf" % spec.m).instantiate()
+	var r: Array = spec.rot; var a: Array = spec.at
+	n.transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(r[0]), deg_to_rad(r[1]), deg_to_rad(r[2]))).scaled(Vector3(spec.s[0], spec.s[1], spec.s[2]) if spec.s is Array else Vector3.ONE * float(spec.s)), Vector3(a[0], a[1], a[2]))
+	return n
 
 static func _m(c: int, metal := false) -> StandardMaterial3D:
 	if _mats.has(c): return _mats[c]
@@ -27,7 +44,14 @@ static func build(weapon_id: String) -> Dictionary:
 	var kind: String = vis.get("builtin", "")
 	var off: Node3D = null
 	var len: float = vis.get("length", 1.0)
-	if vis.has("glb"):
+	if not voxel and KK.has(weapon_id):
+		var spec: Dictionary = KK[weapon_id]
+		w.add_child(_kk(spec))
+		if spec.has("off"):
+			off = Node3D.new(); off.add_child(_kk(spec.off))
+		if kind == "": kind = "axe"
+		len = spec.get("len", len)
+	elif vis.has("glb"):
 		var s: Node3D = load(vis.glb).instantiate()
 		var M: Array = vis.matrix
 		s.transform = Transform3D(Basis(Vector3(M[0], M[1], M[2]), Vector3(M[4], M[5], M[6]), Vector3(M[8], M[9], M[10])), Vector3(M[12], M[13], M[14]))
@@ -56,7 +80,8 @@ static func build(weapon_id: String) -> Dictionary:
 				_box(w, Vector3(.04, .34, .16), steel, Vector3(0, .8, -.18)); _box(w, Vector3(.03, .42, .05), steel, Vector3(0, .8, -.28))
 				_box(w, Vector3(.04, .08, .12), dark, Vector3(0, .82, .08)); _box(w, Vector3(.07, .06, .07), dark, Vector3(0, -.17, 0))
 				kind = "axe"
-	if kind == "dual":
+	if off != null: pass
+	elif kind == "dual":
 		off = Node3D.new(); _sabre(off, steel, wood, gold)
 	elif kind == "shield":
 		off = Node3D.new()
