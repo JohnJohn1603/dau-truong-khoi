@@ -530,7 +530,7 @@ func _make_fist(col: Color) -> Node3D:
 	if fist_style == "psx":
 		var pm := MeshInstance3D.new(); pm.name = "psx"
 		pm.material_override = _fp_mat(base, false)
-		(pm.material_override as ShaderMaterial).set_shader_parameter("fill", FIST_FILL * .5)   # tay có ngón tự đổ bóng giữa các ngón: bù ít hơn, giữ màu găng
+		(pm.material_override as ShaderMaterial).set_shader_parameter("fill", 0.0)   # tay có ngón tự đổ bóng giữa các ngón: không bù sáng, giữ đúng màu găng
 		pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(pm)
 		return root
@@ -1190,8 +1190,9 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 			# nắm tay tự do: nắm đứng (ngón cái lên), mu tay hướng ra trước
 			var free := Transform3D(Basis(Vector3(0, 0, -1), Vector3(.25, 1, 0).normalized(), Vector3(1, 0, 0)).orthonormalized(), spear_lpos + Vector3(-extra.x, extra.y, extra.z))
 			lt = lt.interpolate_with(free, spear_free)
-		left_empty = wp.kind == "spear" and spear_free > .5
-		_place_kaykit(grip.transform, lt, wp.kind in ["dual", "shield"] or two_hand)
+		# tay trái không cầm gì: buông cán khi đâm giáo, tay không khi cầm dao găm — nắm đấm kín thay găng hộp KayKit
+		left_empty = (wp.kind == "spear" and spear_free > .5) or wp.kind == "dagger"
+		_place_kaykit(grip.transform, lt, wp.kind in ["dual", "shield", "dagger"] or two_hand)
 		visible = f.state != "dead" or f.dead_t < .5
 		return
 	# cánh tay khối: khuỷu ở góc dưới màn hình

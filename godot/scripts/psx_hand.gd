@@ -8,6 +8,9 @@ const SRC := "res://models/psx_arms/arms_rig.glb"
 const POSE := ["knife_idle", 0.0]       # nắm ôm cán
 const POSE_EMPTY := ["guard_idle", 0.0]  # nắm đấm kín (tay không cầm gì)
 const INFLATE := .0035
+static var MITTEN := true          # bốn ngón gom một cụm (kiểu găng Lego, giữ ngón cái)
+const FINGER_WIDE := 1.75         # nới bề ngang mỗi ngón (dọc cán) để bốn ngón chồng lên nhau thành một cụm
+const FINGER_PUFF := 1.12         # phồng bề dày ngón
 static var _cache := {}
 
 static func _is_hand_bone(n: String, side: String) -> bool:
@@ -69,7 +72,9 @@ static func bake(side: String, anim: String = POSE[0], t: float = POSE[1]) -> Di
 			p += (mats[Bn[v * per + j]] as Transform3D) * V[v] * w
 			if w > bw: bw = w; best = Bn[v * per + j]
 		P[v] = p
-		keep[v] = 1 if _is_hand_bone(sk.get_bone_name(bind_bone[best]), side) else 0
+		var bname := sk.get_bone_name(bind_bone[best])
+		keep[v] = 1 if _is_hand_bone(bname, side) else 0
+		if MITTEN and bname.begins_with("f_"): P[v] = _widen(P[v], sk, bind_bone[best])
 	# khung nắm từ xương: trục cán qua đốt giữa các ngón (út → trỏ), tâm giữa đốt giữa các ngón và gốc ngón
 	var g := func(n: String) -> Vector3: return sk.get_bone_global_pose(sk.find_bone(n + "." + side)).origin
 	var mid2: Vector3 = (g.call("f_index.02") + g.call("f_middle.02") + g.call("f_ring.02") + g.call("f_pinky.02")) / 4
@@ -91,7 +96,7 @@ static func bake(side: String, anim: String = POSE[0], t: float = POSE[1]) -> Di
 			lo = minf(lo, pp.x); hi = maxf(hi, pp.x)
 			st.add_vertex(pp)
 	st.index(); st.generate_normals()
-	# phồng nhẹ theo pháp tuyến: ngón mập, tròn hơn — hợp đồ hoạ cartoon hơn tay người thật
+	# phồng nhẹ theo pháp tuyến: tròn, mập hơn — hợp đồ hoạ cartoon hơn tay người thật
 	var sa := st.commit_to_arrays()
 	var sv: PackedVector3Array = sa[Mesh.ARRAY_VERTEX]; var sn: PackedVector3Array = sa[Mesh.ARRAY_NORMAL]
 	for i in sv.size(): sv[i] += sn[i] * INFLATE
@@ -101,3 +106,21 @@ static func bake(side: String, anim: String = POSE[0], t: float = POSE[1]) -> Di
 	m.free()
 	_cache[key] = out
 	return out
+
+
+## Một đỉnh của ngón (đã skin): nới khoảng cách tới trục đốt ngón — theo hướng dọc cán (ngang bàn tay) nhiều, các hướng
+## khác ít — nên bốn ngón chồng lên nhau thành một cụm liền như găng Lego mà vẫn giữ dáng cuộn của tay thật.
+static func _widen(p: Vector3, sk: Skeleton3D, b: int) -> Vector3:
+	var a := sk.get_bone_global_pose(b).origin
+	var kids := sk.get_bone_children(b)
+	var e: Vector3 = sk.get_bone_global_pose(kids[0]).origin if kids.size() > 0 else a + (a - sk.get_bone_global_pose(sk.get_bone_parent(b)).origin) * .8
+	var ax := e - a; var L2 := ax.length_squared()
+	var t := clampf((p - a).dot(ax) / maxf(L2, 1e-9), 0, 1)
+	var c := a + ax * t
+	# hướng ngang bàn tay: từ ngón út sang ngón trỏ, cùng phía ở mọi ngón
+	var side := sk.get_bone_name(b).get_slice(".", 2)
+	var lat := sk.get_bone_global_pose(sk.find_bone("f_index.01." + side)).origin - sk.get_bone_global_pose(sk.find_bone("f_pinky.01." + side)).origin
+	lat = (lat - ax * lat.dot(ax) / maxf(L2, 1e-9)).normalized()
+	var d := p - c
+	var dl := lat * d.dot(lat)
+	return c + dl * FINGER_WIDE + (d - dl) * FINGER_PUFF
