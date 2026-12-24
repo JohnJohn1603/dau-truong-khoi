@@ -1134,14 +1134,17 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	if body:
 		var lt: Transform3D
 		if two_hand: lt = Transform3D(grip.transform.basis * LEFT_FLIP, grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))
-		elif wp.kind == "shield": lt = Transform3D(off_grip.transform.basis, off_grip.transform * Vector3(0, 0, .02))
+		elif wp.kind == "shield":
+			# quai khiên chạy theo trục X của khiên: dựng khung tay cầm có Y dọc theo quai để nắm tay ôm quai
+			var sb := off_grip.transform.basis
+			lt = Transform3D(Basis(-sb.y, sb.x, sb.z), off_grip.transform * Vector3(0, 0, .02))
 		else: lt = off_grip.transform
 		if wp.kind == "spear" and spear_free > .001:
 			# nắm tay tự do: nắm đứng (ngón cái lên), mu tay hướng ra trước
 			var free := Transform3D(Basis(Vector3(0, 0, -1), Vector3(.25, 1, 0).normalized(), Vector3(1, 0, 0)).orthonormalized(), spear_lpos + Vector3(-extra.x, extra.y, extra.z))
 			lt = lt.interpolate_with(free, spear_free)
 		left_empty = wp.kind == "spear" and spear_free > .5
-		_place_kaykit(grip.transform, lt, wp.kind == "dual" or two_hand)
+		_place_kaykit(grip.transform, lt, wp.kind in ["dual", "shield"] or two_hand)
 		visible = f.state != "dead" or f.dead_t < .5
 		return
 	# cánh tay khối: khuỷu ở góc dưới màn hình
