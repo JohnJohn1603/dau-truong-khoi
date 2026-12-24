@@ -312,6 +312,7 @@ uniform bool use_tex = false;
 uniform float rough = 0.8;
 uniform float metal = 0.0;
 instance uniform float glow = 0.0;   // Gồng sắt: tay rực cam
+uniform float fill = 0.0;            // ánh sáng bù: mặt khuất nắng không tối sẫm (nắm tay: thấy rãnh ngón)
 void vertex() {
 	POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
 	POSITION.z = mix(POSITION.z, POSITION.w, 0.9);
@@ -320,7 +321,7 @@ void fragment() {
 	vec3 c = albedo.rgb;
 	if (use_tex) c *= texture(tex, UV).rgb;
 	ALBEDO = c; ROUGHNESS = rough; METALLIC = metal;
-	EMISSION = vec3(1.0, 0.42, 0.08) * glow * (0.6 + 0.4 * (1.0 - abs(dot(NORMAL, VIEW))));
+	EMISSION = vec3(1.0, 0.42, 0.08) * glow * (0.6 + 0.4 * (1.0 - abs(dot(NORMAL, VIEW)))) + c * fill;
 }
 """
 static var _fp_shader: Shader
@@ -524,7 +525,7 @@ func _make_fist(col: Color) -> Node3D:
 	var root := Node3D.new(); add_child(root); root.visible = false
 	var base := StandardMaterial3D.new(); base.albedo_color = col; base.roughness = .8
 	var dark := StandardMaterial3D.new(); dark.albedo_color = col.darkened(.22); dark.roughness = .8
-	var line := StandardMaterial3D.new(); line.albedo_color = col.darkened(.4); line.roughness = .8
+	var line := StandardMaterial3D.new(); line.albedo_color = col.darkened(.6); line.roughness = .8
 	for n in FIST_PARTS:
 		var mi := MeshInstance3D.new(); mi.name = n
 		var e := .45
@@ -532,6 +533,7 @@ func _make_fist(col: Color) -> Node3D:
 		elif n.length() == 2: e = .3
 		mi.mesh = _round_box(e)
 		mi.material_override = _fp_mat(line if n.length() == 2 else dark if n == "cuff" else base, false)   # không đệm: tay cầm tạo lại mỗi hiệp
+		(mi.material_override as ShaderMaterial).set_shader_parameter("fill", 0.0 if n.length() == 2 else FIST_FILL)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
 	return root
@@ -539,7 +541,10 @@ func _make_fist(col: Color) -> Node3D:
 const FIST_W := .1       # bề rộng khối bốn ngón dọc cán — to, tròn như găng KayKit
 const FIST_R := .026     # lòng nắm (bán kính chỗ cán đi qua)
 const FIST_J := .03      # bề dày má ngón
-const THUMB_W := .036    # bề rộng ngón cái dọc cán
+const THUMB_W := .036
+const FINGER_EXT := .028  # má bốn ngón kéo xuống quá đáy cán
+const FIST_FILL := .3    # ánh sáng bù cho nắm tay
+const FIST_1H := 1.15    # phóng nắm tay khi cầm vũ khí một tay    # bề rộng ngón cái dọc cán
 var left_empty := false          # tay trái không cầm gì (lấp lòng nắm)
 const FIST_THUMB_Z := 1.0   # phía ngón cái (+Z / −Z của khung nắm tay), tay trái lấy dấu ngược
 func _place_fist(side: String, slot_vm: Transform3D, wrist_vm: Vector3) -> void:
@@ -554,9 +559,12 @@ func _place_fist(side: String, slot_vm: Transform3D, wrist_vm: Vector3) -> void:
 		var hn := h - an * h.dot(an)
 		if hn.length() > .1: h = hn.normalized() * signf(hn.dot(h))
 	a = (a - h * a.dot(h))
-	var L := clampf(a.length(), .02, .12); a = a.normalized() if a.length() > .001 else slot_vm.basis.x.normalized()
+	var L := clampf(a.length(), .02, .16); a = a.normalized() if a.length() > .001 else slot_vm.basis.x.normalized()
 	var z := h.cross(a).normalized()
-	fr.transform = Transform3D(Basis(h, a, z), o)
+	# vũ khí một tay: nắm tay to hơn chút cho khối bốn ngón trồi khỏi cổ tay áo
+	var k := FIST_1H if not two_hand else 1.0
+	fr.transform = Transform3D(Basis(h, a, z).scaled_local(Vector3.ONE * k), o)
+	L /= k
 	fr.visible = true
 	# khung: X dọc cán (về phía mũi), Y từ cổ tay qua cán, Z pháp tuyến; gốc ở tâm cán
 	var R := FIST_R; var J := FIST_J; var W := FIST_W
@@ -566,7 +574,9 @@ func _place_fist(side: String, slot_vm: Transform3D, wrist_vm: Vector3) -> void:
 	var palm_top := -R + .004
 	_part(fr, "palm", Vector3(W, palm_top + L + .01, depth * .98), Vector3(0, (palm_top - L - .01) / 2, 0))
 	# bốn ngón: má phẳng một bên cán, từ lòng bàn tay lên ngang đỉnh cán
-	_part(fr, "fingers", Vector3(W * .98, 2 * R + .012, J), Vector3(0, -.002, fz * (R + J / 2)))
+	# (kéo xuống quá đáy cán FINGER_EXT: đốt ngón dài như tay thật, mặt ngoài bàn tay phần lớn là ngón chứ không phải khối lòng)
+	var fy0 := -R - FINGER_EXT; var fy1 := R + .006
+	_part(fr, "fingers", Vector3(W * .98, fy1 - fy0, J * 1.08), Vector3(0, (fy0 + fy1) / 2, fz * (R + J / 2 + .002)))
 	# đốt ngón cuộn qua đỉnh cán, dừng quá tâm một chút (khe hở giữa đầu ngón và ngón cái để thấy cán)
 	var cz0 := fz * (R + J); var cz1 := -fz * R * .35
 	_part(fr, "curl", Vector3(W * .98, J * 1.05, absf(cz1 - cz0)), Vector3(0, R + J / 2 - .002, (cz0 + cz1) / 2))
@@ -574,7 +584,7 @@ func _place_fist(side: String, slot_vm: Transform3D, wrist_vm: Vector3) -> void:
 	for i in 3:
 		var gx := (i - 1) * W / 4
 		_part(fr, "g%d" % (i + 1), Vector3(.0045, J * .4, absf(cz1 - cz0) * .55), Vector3(gx, R + J * .85, (cz0 + cz1) / 2))
-		_part(fr, "h%d" % (i + 1), Vector3(.0045, 2 * R + .004, J * .5), Vector3(gx, -.002, fz * (R + J * .8)))
+		_part(fr, "h%d" % (i + 1), Vector3(.0045, fy1 - fy0 - .008, J * .5), Vector3(gx, (fy0 + fy1) / 2, fz * (R + J * .88)))
 	# ngón cái: má nhỏ bên kia cán, sát đầu nắm tay phía mũi, đầu ngón hơi cong vào đỉnh cán
 	var tx := W / 2 - THUMB_W / 2 - .004
 	_part(fr, "thumb", Vector3(THUMB_W, 2 * R + .004, J * .9), Vector3(tx, -.006, tz * (R + J * .45)))
@@ -606,6 +616,7 @@ func _kaykit_arms(id: String) -> void:
 	reach = sk.get_bone_global_rest(B["upperarm.r"]).origin.distance_to(sk.get_bone_global_rest(B["lowerarm.r"]).origin) + sk.get_bone_global_rest(B["lowerarm.r"]).origin.distance_to(sk.get_bone_global_rest(B["hand.r"]).origin)
 
 ## Đặt tay KayKit: handslot của tay `side` trùng khung `slot_vm` (không gian ViewModel); rot = false: chỉ đặt vị trí cổ tay.
+const WRIST_PULL := .035   # cổ tay KayKit lùi khỏi nắm tay bao xa (không gian ViewModel)
 func _hand_to(side: String, slot_vm: Transform3D, rot: bool) -> void:
 	var s3: Skeleton3D = sks[side]
 	var to_sk: Transform3D = ((bodies[side] as Node3D).transform * _sk_rel()).affine_inverse()
@@ -616,6 +627,14 @@ func _hand_to(side: String, slot_vm: Transform3D, rot: bool) -> void:
 	# chiều dài cẳng tay thay vì một khối tròn chĩa thẳng vào mắt (không gian skeleton: thân xoay 180°, nên x, z đảo dấu)
 	var pole := Vector3(-.9, -1, .25) if side == "r" else Vector3(.9, -1, .25)
 	AttackPose.ik_bones(s3, B["upperarm." + side], B["lowerarm." + side], B["hand." + side], hand_g.origin, pole)
+	if rot and fists.has(side) and WRIST_PULL > 0:
+		# lùi cổ tay KayKit dọc cẳng tay (về phía khuỷu): mép cổ tay áo / giáp không trùm lên khối bốn ngón của nắm tay;
+		# lòng bàn tay dài ra nối tới cổ tay, vũ khí vẫn nguyên chỗ
+		var tv: Transform3D = (bodies[side] as Node3D).transform * _sk_rel()
+		var el_vm: Vector3 = tv * s3.get_bone_global_pose(B["lowerarm." + side]).origin
+		var hd_vm: Vector3 = tv * hand_g.origin
+		var back := (el_vm - hd_vm).normalized() * WRIST_PULL
+		AttackPose.ik_bones(s3, B["upperarm." + side], B["lowerarm." + side], B["hand." + side], tv.affine_inverse() * (hd_vm + back), pole)
 	if rot:
 		var cur := s3.get_bone_global_pose(B["hand." + side])
 		s3.set_bone_global_pose(B["hand." + side], Transform3D(hand_g.basis, cur.origin))
