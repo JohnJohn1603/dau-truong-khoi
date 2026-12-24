@@ -404,7 +404,7 @@ const FOREARM_L := .75           # dài đủ để đi ra khỏi khung
 func _make_block_arm(sleeve: Color, cuff: Color) -> Node3D:
 	var root := Node3D.new(); add_child(root); root.visible = false
 	for spec in [["fore", sleeve, FOREARM_R[0], FOREARM_R[1], FOREARM_L], ["cuff", cuff, FOREARM_R[0] + .01, FOREARM_R[0] + .016, .09]]:
-		var cm := CylinderMesh.new(); cm.radial_segments = 8; cm.rings = 1
+		var cm := CylinderMesh.new(); cm.radial_segments = 14; cm.rings = 1
 		cm.top_radius = spec[2]; cm.bottom_radius = spec[3]; cm.height = spec[4]
 		var mt := StandardMaterial3D.new(); mt.albedo_color = spec[1]; mt.roughness = .85
 		var mi := MeshInstance3D.new(); mi.name = spec[0]; mi.mesh = cm; mi.material_override = _fp_mat(mt, false)
@@ -461,18 +461,39 @@ func _glove_color(m: Node3D, s3: Skeleton3D, side: String) -> Color:
 
 ## Nắm tay khối: thân bàn tay từ cổ tay tới cán, ngón cuộn ôm qua cán (gờ đốt tay), ngón cái đè lên cán.
 ## Khung: X dọc cán, Y từ cổ tay ra (qua cán), Z pháp tuyến; gốc ở tâm cán. Kích thước đặt lại mỗi khung theo độ dài cổ tay → cán.
+## Khối bo tròn kiểu KayKit (siêu-elip: hộp có góc cạnh bo mượt), cạnh 1, tâm ở gốc — co giãn bằng scale của node.
+static var _rbox := {}
+static func _round_box(e := .45) -> ArrayMesh:
+	if _rbox.has(e): return _rbox[e]
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var LAT := 12; var LON := 20   # e nhỏ: vuông hơn; 1: cầu
+	var pts := []
+	for i in LAT + 1:
+		var th := PI * i / LAT
+		for j in LON + 1:
+			var ph := TAU * j / LON
+			var d := Vector3(sin(th) * cos(ph), cos(th), sin(th) * sin(ph))
+			pts.append(Vector3(signf(d.x) * pow(absf(d.x), e), signf(d.y) * pow(absf(d.y), e), signf(d.z) * pow(absf(d.z), e)) * .5)
+	for i in LAT:
+		for j in LON:
+			var a := i * (LON + 1) + j; var b := a + LON + 1
+			for q in [a, b, a + 1, a + 1, b, b + 1]: st.add_vertex(pts[q])
+	st.index(); st.generate_normals()
+	_rbox[e] = st.commit()
+	return _rbox[e]
+
 func _make_fist(col: Color) -> Node3D:
 	var root := Node3D.new(); add_child(root); root.visible = false
 	var base := StandardMaterial3D.new(); base.albedo_color = col; base.roughness = .8
 	var dark := StandardMaterial3D.new(); dark.albedo_color = col.darkened(.22); dark.roughness = .8
 	for spec in [["palm", base], ["knuckle", dark], ["thumb", base], ["cuff", dark]]:
-		var mi := MeshInstance3D.new(); mi.name = spec[0]; mi.mesh = BoxMesh.new(); mi.material_override = _fp_mat(spec[1], false)   # không đệm: tay cầm tạo lại mỗi hiệp
+		var mi := MeshInstance3D.new(); mi.name = spec[0]; mi.mesh = _round_box(.6 if spec[0] in ["knuckle", "thumb"] else .45); mi.material_override = _fp_mat(spec[1], false)   # không đệm: tay cầm tạo lại mỗi hiệp
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
 	return root
 
-const FIST_W := .088     # bề rộng nắm tay dọc cán (bốn ngón)
-const FIST_T := .078     # bề dày
+const FIST_W := .1       # bề rộng nắm tay dọc cán (bốn ngón) — to, tròn như găng KayKit
+const FIST_T := .092     # bề dày
 func _place_fist(side: String, slot_vm: Transform3D, wrist_vm: Vector3) -> void:
 	var fr: Node3D = fists.get(side)
 	if fr == null: return
@@ -489,10 +510,10 @@ func _place_fist(side: String, slot_vm: Transform3D, wrist_vm: Vector3) -> void:
 	var z := h.cross(a).normalized()
 	fr.transform = Transform3D(Basis(h, a, z), o)
 	fr.visible = true
-	var palm: MeshInstance3D = fr.get_node("palm"); (palm.mesh as BoxMesh).size = Vector3(FIST_W, L + .02, FIST_T); palm.position = Vector3(0, -L / 2 + .01, 0)
-	var kn: MeshInstance3D = fr.get_node("knuckle"); (kn.mesh as BoxMesh).size = Vector3(FIST_W * .96, .036, FIST_T * 1.12); kn.position = Vector3(0, .028, 0)
-	var th: MeshInstance3D = fr.get_node("thumb"); (th.mesh as BoxMesh).size = Vector3(.034, .03, .05); th.position = Vector3(FIST_W * .5 + .012, -.005, FIST_T * .22)
-	var cf: MeshInstance3D = fr.get_node("cuff"); (cf.mesh as BoxMesh).size = Vector3(FIST_W * 1.06, .022, FIST_T * 1.08); cf.position = Vector3(0, -L + .005, 0)
+	var palm: MeshInstance3D = fr.get_node("palm"); palm.scale = Vector3(FIST_W, L + .03, FIST_T); palm.position = Vector3(0, -L / 2 + .005, 0)
+	var kn: MeshInstance3D = fr.get_node("knuckle"); kn.scale = Vector3(FIST_W * .98, .058, FIST_T * 1.08); kn.position = Vector3(0, .022, 0)
+	var th: MeshInstance3D = fr.get_node("thumb"); th.scale = Vector3(.042, .04, .062); th.position = Vector3(FIST_W * .5 + .01, -.008, FIST_T * .2)
+	var cf: MeshInstance3D = fr.get_node("cuff"); cf.scale = Vector3(FIST_W * 1.18, .034, FIST_T * 1.2); cf.position = Vector3(0, -L - .004, 0)
 var sks := {}
 func _kaykit_arms(id: String) -> void:
 	for side in ["r", "l"]:
