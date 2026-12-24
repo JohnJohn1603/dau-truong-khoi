@@ -21,6 +21,26 @@ func _ready() -> void:
 	if fpv and OS.has_environment("WALL"): # tường sát mặt: tay cầm không được bị che
 		var box := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(4, 4, .2); box.mesh = bm; add_child(box)
 		box.global_position = v.eye_pos() + Vector3(0, 0, -.45)
+	if OS.has_environment("SEQ"): # chuỗi khung một loại đòn: lấy đà, ra đòn, thu về (cả góc đối thủ lẫn mắt mình)
+		var ty: String = OS.get_environment("SEQ")
+		var atk0: Dictionary = f.weapon[ty]
+		var marks := [["windup", .35], ["windup", .7], ["windup", 1.0], ["release", .25], ["release", .5], ["release", .75], ["release", 1.0], ["recovery", .2], ["recovery", .5], ["recovery", .9]]
+		var tl := []; var ph := ""; var t := 0.0
+		f.atk_type = ty; f.atk = atk0; f.hand = 0
+		for m in marks:
+			var dur: float = atk0.wind if m[0] == "windup" else atk0.rel if m[0] == "release" else atk0.rec
+			if m[0] != ph: ph = m[0]; t = 0.0; f.state = ph; f.dur = dur
+			var goal: float = dur * m[1]
+			while t < goal - 1e-4:
+				t = minf(goal, t + 1.0 / 120); f.t = t
+				v.update(1.0 / 120)
+				if fpv: vm.update(1.0 / 120, 0, 0); cam.global_position = v.eye_pos() + Vector3(0, .02, -.06); cam.rotation = vm.cam_rot; cam.position += cam.basis * vm.cam_pos; cam.fov = 85 + vm.fov_add
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image(); img.resize(480, 270); tl.append(img)
+		var MM := Image.create(480 * 5, 270 * 2, false, tl[0].get_format())
+		for i in tl.size(): MM.blit_rect(tl[i], Rect2i(0, 0, 480, 270), Vector2i(i % 5 * 480, i / 5 * 270))
+		MM.save_png(out); print("đã chụp ", out); get_tree().quit(); return
 	if fpv and OS.has_environment("STATES"): # lưới trạng thái: [trạng thái, t, dur, nhãn]
 		var T := [["dodge", .1, .2], ["dash", .15, .5], ["dash", .38, .5], ["lunge", .35, .75], ["lunge", .6, .75],
 			["spin", .35, 1.3], ["spin", .62, 1.3], ["stance", .3, .55], ["wall", .5, 1.35], ["stun", .25, .8],

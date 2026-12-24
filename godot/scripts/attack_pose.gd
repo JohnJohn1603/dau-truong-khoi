@@ -11,12 +11,17 @@ class_name AttackPose
 extends SkeletonModifier3D
 
 const CENTER := Vector3(0, 1.1, 0)   # tâm ngực: tay đi theo cung quanh điểm này
+const SHOULDER_R := Vector3(-.22, 1.22, 0)   # vai phải: tay chặt quay quanh điểm này
+# tư thế giữa nhát chặt (lúc chạm): tay đưa thẳng ra trước ngang vai, lưỡi chĩa tới — để lưỡi đi lên → trước → xuống
+# chứ không vòng qua bên hông (hướng đầu và cuối gần như ngược nhau)
+const OVER_MID_3P := [Vector3(-.2, 1.3, .52), Vector3(-.08, .18, 1), 0.0, -12.0]
 # loại đòn → [tư thế cuối lấy đà, tư thế cuối ra đòn]; mỗi tư thế: tay, hướng lưỡi, xoay thân (độ, quanh trục đứng), ngả thân (độ)
 const KEYS_3P := {
 	"slash": [[Vector3(-.62, 1.16, -.06), Vector3(-1, -.08, -.1), -40.0, -4.0], [Vector3(.48, 1.02, .4), Vector3(1, -.05, .45), 34.0, 6.0]],
 	"stab": [[Vector3(-.4, 1.02, -.28), Vector3(.28, .04, 1), -24.0, -12.0], [Vector3(-.12, 1.08, .7), Vector3(0, -.02, 1), 16.0, 14.0]],
-	# chặt: tay và lưỡi trong một mặt phẳng đứng (x không đổi) nên nhìn từ phía đối thủ là một nét dọc thẳng
-	"over": [[Vector3(-.24, 1.58, -.02), Vector3(0, 1, -.15), -4.0, -14.0], [Vector3(-.24, .8, .5), Vector3(0, -.7, .7), 0.0, 22.0]],
+	# chặt: giơ cao lệch ra ngoài cái đầu to (bên phải), lưỡi ngả ra sau vai, người ngả sau và vặn nhẹ;
+	# bổ xuống theo cung quanh vai phải, lưỡi trễ rồi quật theo (cổ tay), người gập vừa phải
+	"over": [[Vector3(-.46, 1.44, -.06), Vector3(-.3, .88, -.36), -10.0, -10.0], [Vector3(-.2, .86, .5), Vector3(-.04, -.72, .7), 4.0, -14.0]],
 }
 const GUARD_3P := [Vector3(-.08, 1.42, .42), Vector3(1, .18, .1), -6.0, 0.0]
 # góc nhìn thứ nhất: thế đỡ thấp, lưỡi chéo từ dưới phải lên trên trái, tay không giơ ngang mắt (không che màn hình)
@@ -45,7 +50,7 @@ var last := [Vector3.ZERO, Vector3.FORWARD, 0.0, 0.0]
 func setup(v, skel: Skeleton3D, wp: Dictionary, two: bool) -> void:
 	view = v; two_hand = two
 	grip_l = wp.grip_l; wkind = wp.kind; wnode = wp.w
-	for n in ["head", "spine", "chest", "upperarm.r", "lowerarm.r", "wrist.r", "hand.r", "handslot.r", "upperarm.l", "lowerarm.l", "hand.l", "handslot.l"]:
+	for n in ["hips", "head", "spine", "chest", "upperarm.r", "lowerarm.r", "wrist.r", "hand.r", "handslot.r", "upperarm.l", "lowerarm.l", "hand.l", "handslot.l"]:
 		bones[n] = skel.find_bone(n)
 	# khung vũ khí gắn thẳng vào handslot.r: lưỡi theo +Y (dao găm cầm ngược: −Y)
 	blade_local = Vector3(0, -1, 0) if wp.len < 0 else Vector3(0, 1, 0)
@@ -66,6 +71,14 @@ func _target(f) -> Array:
 			return [_lerp_pose(GUARD if f.morphed else k[0], k[0], 1.0), _ease_out(minf(1, p / .7))]
 		"release":
 			var k: Array = KEYS[ty]
+			if ty == "over":
+				# chặt: tăng tốc dần tới lúc chạm rồi dừng gắt; tay đi cung quanh vai, lưỡi trễ rồi quật theo
+				var qo := _smooth(pow(p, .8))
+				var qb := pow(qo, 1.5)
+				var pa: Array = _lerp_pose(k[0], OVER_MID_3P, minf(qo * 2, 1), SHOULDER_R, minf(qb * 2, 1))
+				if qo <= .5 and qb <= .5: return [pa, 1.0]
+				var pb: Array = _lerp_pose(OVER_MID_3P, k[1], maxf(qo * 2 - 1, 0), SHOULDER_R, maxf(qb * 2 - 1, 0))
+				return [[pb[0] if qo > .5 else pa[0], pb[1] if qb > .5 else pa[1], pb[2] if qo > .5 else pa[2], pb[3] if qo > .5 else pa[3]], 1.0]
 			var q := 1 - pow(1 - p, 3) if ty != "slash" else _smooth(p) # đâm, đập: lao ngay; chém: quét đều
 			return [_lerp_pose(k[0], k[1], q), 1.0]
 		"recovery":
@@ -80,12 +93,13 @@ func _target(f) -> Array:
 			return [k[0] if f.t < .45 else k[1], 1.0]
 	return [last, 0.0]
 
-func _lerp_pose(a: Array, b: Array, t: float) -> Array:
-	# tay theo cung quanh tâm ngực (không cắt xuyên người)
-	var va: Vector3 = a[0] - CENTER; var vb: Vector3 = b[0] - CENTER
+func _lerp_pose(a: Array, b: Array, t: float, pivot := CENTER, tb := -1.0) -> Array:
+	# tay theo cung quanh tâm (ngực, hoặc vai với nhát chặt) để không cắt xuyên người; tb: tiến độ riêng của lưỡi (trễ rồi quật)
+	if tb < 0: tb = t
+	var va: Vector3 = a[0] - pivot; var vb: Vector3 = b[0] - pivot
 	var dir := va.normalized().slerp(vb.normalized(), t) if va.normalized().dot(vb.normalized()) > -.98 else va.normalized().lerp(vb.normalized(), t).normalized()
-	var hand := CENTER + dir * lerpf(va.length(), vb.length(), t)
-	return [hand, (a[1] as Vector3).normalized().slerp((b[1] as Vector3).normalized(), t), lerpf(a[2], b[2], t), lerpf(a[3], b[3], t)]
+	var hand := pivot + dir * lerpf(va.length(), vb.length(), t)
+	return [hand, (a[1] as Vector3).normalized().slerp((b[1] as Vector3).normalized(), tb), lerpf(a[2], b[2], t), lerpf(a[3], b[3], t)]
 
 func _process_modification_with_delta(delta: float) -> void:
 	var sk := get_skeleton()
@@ -99,6 +113,10 @@ func _process_modification_with_delta(delta: float) -> void:
 	if want > 0: last = tg[0]
 	if w < .01: return
 	var pose: Array = tg[0] if want > 0 else last
+	# chặt: clip gốc có bước dồn tới ~nửa mét, cả thân (và cái đầu / mũ to) lao về phía đối thủ che mất vũ khí — giữ hông lại
+	if f.atk_type == "over" and f.state in ["windup", "release", "recovery"] and bones["hips"] >= 0:
+		var hp := sk.get_bone_pose_position(bones["hips"]); var hr := sk.get_bone_rest(bones["hips"]).origin
+		sk.set_bone_pose_position(bones["hips"], Vector3(lerpf(hp.x, hr.x, .7 * w), hp.y, lerpf(hp.z, hr.z, .7 * w)))
 	var hand: Vector3 = pose[0]; var blade: Vector3 = (pose[1] as Vector3).normalized()
 	# người chơi: cả tư thế xoay theo góc cúi / ngẩng quanh vai
 	if pitch != 0.0:

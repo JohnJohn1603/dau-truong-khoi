@@ -104,38 +104,46 @@ const SETS := {
 	},
 }
 
-# Nhát chặt: mũi vũ khí chạy trên một đường thẳng đứng (nằm trong mặt phẳng qua mắt nên lên màn hình là một nét dọc
-# thẳng, hơi lệch phải tâm ngắm), lưỡi xoay từ chĩa lên sang chĩa xuống; vị trí tay tính ngược = mũi − hướng × chiều dài.
-# [độ sâu mũi lúc đầu, độ cao, hướng lưỡi], [độ sâu mũi lúc cuối, độ cao, hướng lưỡi]; edge: rìu (lưỡi rìu theo chiều chặt).
-const CHOP_X := .1
-const CHOP_LEAN := .42
+# Nhát chặt (góc nhìn thứ nhất): cánh tay quay quanh vai phải trong một mặt phẳng đi qua vai và điểm nhắm ngay tâm ngắm
+# (hơi nghiêng: đỉnh lệch phải) — nên vệt chém lên màn hình gần như một nét thẳng chéo, mà chuyển động vẫn là cung tự nhiên.
+# th: góc cánh tay trong mặt phẳng [lấy đà, kết thúc] (độ; 0 = chĩa vào điểm nhắm, dương = giơ lên); r: độ duỗi tay
+# [lấy đà, chạm, kết thúc]; wrist: cổ tay [lấy đà (lưỡi ngả ra sau), kết thúc (quật quá)]; off: lưỡi lệch so với tay
+# (dao găm cầm ngược: lưỡi chĩa xuống từ nắm tay); edge: rìu (lưỡi rìu theo chiều chặt).
 const CHOPS := {
-	"blade": { "a": [1.1, .98, Vector3(0, .8, -.6)], "b": [1.3, -.8, Vector3(0, -.5, -.87)], "w": [Vector3(.3, .08, -.52), Vector3(.18, .95, -.32)] },
-	"shield": { "a": [1.0, .9, Vector3(0, .8, -.6)], "b": [1.2, -.72, Vector3(0, -.5, -.87)], "w": [Vector3(.32, .06, -.52), Vector3(.22, .9, -.36)] },
-	"dual": { "a": [.9, .78, Vector3(0, .8, -.6)], "b": [1.05, -.62, Vector3(0, -.5, -.87)], "w": [Vector3(.3, .06, -.5), Vector3(.22, .66, -.42)] },
-	"heavy": { "a": [1.0, .9, Vector3(0, .82, -.57)], "b": [1.2, -.78, Vector3(0, -.55, -.83)], "edge": true, "w": [Vector3(.28, .04, -.5), Vector3(.2, .82, -.28)] },
-	"spear": { "a": [2.0, 1.3, Vector3(0, .35, -.94)], "b": [1.9, -1.0, Vector3(0, -.35, -.94)], "w": [Vector3(.3, .02, -.5), Vector3(.12, 1.2, -1.4)] },
-	"dagger": { "a": [.7, .25, Vector3(0, -.2, -.98)], "b": [.8, -.55, Vector3(0, -.85, -.5)], "w": [Vector3(.26, .1, -.42), Vector3(.08, .04, -.62)] },
+	"blade": { "s": Vector3(.32, -.12, -.3), "t": Vector3(-.1, -.05, -1.4), "tilt": .55, "th": [60.0, -32.0], "r": [.45, .6, .55], "wrist": [26.0, -18.0], "off": 0.0 },
+	"shield": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.4), "tilt": .55, "th": [58.0, -24.0], "r": [.44, .58, .54], "wrist": [26.0, -18.0], "off": 0.0 },
+	"dual": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.2), "tilt": .55, "th": [58.0, -26.0], "r": [.42, .56, .52], "wrist": [30.0, -14.0], "off": 0.0 },
+	"heavy": { "s": Vector3(.3, -.12, -.3), "t": Vector3(-.1, -.06, -1.35), "tilt": .55, "th": [62.0, -26.0], "r": [.42, .56, .52], "wrist": [32.0, -8.0], "off": 0.0, "edge": true },
+	"spear": { "s": Vector3(.3, -.14, -.3), "t": Vector3(-.08, -.05, -1.8), "tilt": .55, "th": [50.0, -18.0], "r": [.44, .58, .54], "wrist": [10.0, -4.0], "off": 0.0 },
+	"dagger": { "s": Vector3(.3, -.12, -.3), "t": Vector3(-.06, -.1, -1.0), "tilt": .55, "th": [58.0, -24.0], "r": [.4, .52, .48], "wrist": [6.0, -10.0], "off": -70.0 },
 }
 var chop: Dictionary
 var blade_len := 1.0       # khoảng cách tay → mũi (không gian tay cầm)
+var _cf: Vector3; var _cu: Vector3; var _cn: Vector3   # mặt phẳng chặt: hướng tới điểm nhắm, hướng lên, pháp tuyến
 
-func _chop_w() -> Array:
-	var w: Array = chop.w
-	return [w[0], ((w[1] as Vector3) - (w[0] as Vector3)).normalized(), Vector3(1, 0, .35) if not chop.get("edge", false) else Vector3(0, -.4, .9)]
+func _chop_setup() -> void:
+	_cf = ((chop.t as Vector3) - (chop.s as Vector3)).normalized()
+	var up := Vector3(sin(chop.tilt), cos(chop.tilt), 0)
+	_cu = (up - _cf * up.dot(_cf)).normalized()
+	_cn = _cf.cross(_cu).normalized()
 
-## Tư thế nhát chặt ở u (0: đầu, 1: cuối, >1: vung quá đà theo đường thẳng); sl: vũ khí đang trượt trong tay.
+func _arc(deg: float) -> Vector3:
+	var a := deg_to_rad(deg)
+	return _cf * cos(a) + _cu * sin(a)
+
+## Tư thế nhát chặt ở u (0: thế lấy đà, 1: kết thúc, >1: chặt quá đà); sl: vũ khí trượt trong tay.
 func _chop(u: float, sl: float) -> Array:
-	var A: Array = chop.a; var B: Array = chop.b
-	var da: float = A[0]; var db: float = B[0]
-	var tip_a := Vector3(CHOP_X * da, A[1], -da); var tip_b := Vector3(CHOP_X * db, B[1], -db)
-	var tip := tip_a.lerp(tip_b, u)
-	var d := (A[2] as Vector3).normalized().slerp((B[2] as Vector3).normalized(), clampf(u, 0, 1))
-	if u > 1: d = (B[2] as Vector3).normalized().slerp(Vector3(0, -1, -.2).normalized(), clampf((u - 1) * 2, 0, 1))
-	# lưỡi nghiêng vào giữa (tay ở bên phải nét chặt): thấy rõ cả thân lưỡi chứ không chỉ một vạch
-	d = (d + Vector3(-CHOP_LEAN, 0, 0)).normalized()
-	var n := Vector3(0, -d.z, d.y) if chop.get("edge", false) else Vector3(1, 0, .35)
-	return [tip - d * (blade_len + sl), d, n]
+	var th: Array = chop.th; var rr: Array = chop.r; var wr: Array = chop.wrist
+	var ang: float = lerpf(th[0], th[1], u)
+	var rad: float = lerpf(rr[0], rr[1], clampf(u * 2, 0, 1)) if u < .5 else lerpf(rr[1], rr[2], clampf(u * 2 - 1, 0, 1))
+	# cổ tay giữ lưỡi ngả sau ở nửa đầu rồi quật mạnh ở nửa sau (lưỡi trễ rồi vượt tay)
+	var wrist: float = lerpf(wr[0], wr[1], smoothstep(.2, .9, u))
+	var hand: Vector3 = (chop.s as Vector3) + _arc(ang) * rad
+	var d := _arc(ang + wrist + chop.off)
+	var n := _arc(ang + wrist + chop.off + 90) if chop.get("edge", false) else _cn
+	return [hand, d, n]
+
+func _chop_w() -> Array: return _chop(0, 0)
 
 ## Đổi [tay, mũi, pháp tuyến] → [tay, hướng lưỡi, pháp tuyến].
 static func _prep(src: Dictionary) -> Dictionary:
@@ -210,6 +218,7 @@ func setup(fighter) -> void:
 	IDLE = P.idle; cur = IDLE.duplicate()
 	chop = CHOPS[{ "axe": "heavy", "mace": "heavy", "spear": "spear", "dagger": "dagger", "dual": "dual", "shield": "shield" }.get(wp.kind, "blade")]
 	blade_len = absf(wp.len) * .78
+	_chop_setup()
 	var c: Dictionary = Data.character(f.character)
 	var arm: Dictionary = c.get("fpArm", {}) if c.get("fpArm") else { sleeve = "cloth:#5a5a6a", cuff = "leather:#6b4a2e", glove = "leather:#4a3020" }
 	_kaykit_arms(c.id)
@@ -389,13 +398,10 @@ func _target() -> Array:
 	match f.state:
 		"windup":
 			if ty == "over":
+				# giơ lên theo cung (tay co lại), cuối lấy đà nhích thêm ra sau như nén lò xo
 				var r0 := 1 - pow(1 - minf(1, p / .7), 2)
 				var c0 := maxf(0, (p - .7) / .3)
-				# dồn lực: nhích lên / ra sau thêm chút ở cuối lấy đà
-				# tư thế lấy đà riêng (tay ở góc trên phải, vẫn trong khung hình), cuối lấy đà dồn thêm chút ra sau
-				var W := _chop_w()
-				W[0] += Vector3(.015, .02, .03) * c0
-				return [_lerp_pose(IDLE, W, r0, false), false, slide[0] * r0]
+				return [_lerp_pose(IDLE, _chop(-.05 * c0, slide[0] * r0), r0, false), false, slide[0] * r0]
 			var k: Array = P[ty]
 			# tới thế lấy đà trong 70% đầu, rồi dồn thêm chút (căng như lò xo) và rung nhẹ trước khi tung
 			var r := 1 - pow(1 - minf(1, p / .7), 2)
@@ -409,16 +415,17 @@ func _target() -> Array:
 			# nhanh dần tới điểm chạm (~45%) rồi chậm lại
 			var q := pow(p, 1.35) * (3 - 2 * pow(p, 1.35))
 			if ty == "over":
-				# đầu pha ra đòn chuyển êm từ thế lấy đà vào đường chặt thẳng
-				var sq := lerpf(slide[0], slide[1], q)
-				return [_lerp_pose(_chop_w(), _chop(q, sq), smoothstep(0, .35, p), false), true, sq]
+				# tăng tốc tới lúc chạm rồi dừng gắt
+				var qo := smoothstep(0, 1, pow(p, .85))
+				var sq := lerpf(slide[0], slide[1], qo)
+				return [_chop(qo, sq), true, sq]
 			return [_path(k, q), true, lerpf(slide[0], slide[1], q)]
 		"recovery":
 			if ty == null or not P.has(ty): return [IDLE, false, 0.0]
 			# vung quá đà 25% đầu, rồi thu về
 			var o := .18 * sin(minf(p / .25, 1) * PI / 2)
 			var back := smoothstep(.2, 1, p)
-			if ty == "over": return [_lerp_pose(_chop(1 + o * (1 - back), slide[1] * (1 - back)), IDLE, back, false), true, lerpf(slide[1], 0, back)]
+			if ty == "over": return [_lerp_pose(_chop(1 + o * .6 * (1 - back), slide[1] * (1 - back)), IDLE, back, false), true, lerpf(slide[1], 0, back)]
 			return [_lerp_pose(_path(P[ty], 1 + o * (1 - back)), IDLE, back), true, lerpf(slide[1], 0, back)]
 		"parry": return [P.guard, false, 0.0]
 		"wall": # tường khiên: thế đỡ dồn sát người, gồng (rung nhẹ)

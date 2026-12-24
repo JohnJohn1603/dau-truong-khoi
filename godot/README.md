@@ -47,7 +47,8 @@ Bản web (`client/`, `server/`, `shared/`) không bị đụng tới.
   - tay lắc theo chuột, nhún theo bước chân, thở, dồn xuống khi tiếp đất;
   - sáu bộ tư thế riêng: kiếm dài, kiếm khiên, song đao, rìu / chuỳ, giáo, dao găm cầm ngược. Mỗi tư thế đặt bằng vị trí tay và điểm mũi vũ khí nhắm tới; lúc chạm, mũi nằm đúng tâm ngắm;
   - chém và đâm đi theo đường cong qua ba điểm (lấy đà → chạm → kết thúc), có nhịp dồn lực cuối lấy đà và vung quá đà khi hồi;
-  - chặt là một nét thẳng: mũi vũ khí chạy trên một đường dọc ngay cạnh tâm ngắm, lưỡi xoay từ chĩa lên sang chĩa xuống, tay tính ngược từ mũi. Nhìn từ phía đối thủ cũng là một nét dọc thẳng;
+  - chặt: cánh tay quay quanh vai phải trong một mặt phẳng hơi chéo đi qua tâm ngắm, nên vệt chém là một nét gần thẳng chéo xuống. Tốc độ tăng dần tới lúc chạm rồi dừng gắt; cổ tay giữ lưỡi ngả sau lúc đầu rồi quật theo;
+  - nhìn từ phía đối thủ, nhát chặt đi qua ba tư thế khoá: giơ cao lệch ra ngoài đầu, đưa thẳng ra trước ngang vai lúc chạm, rồi bổ xuống. Người không còn gập sâu theo clip gốc nên đầu / mũ to không che vũ khí;
   - song đao: tay không đánh thu thấp ra mép; đỡ bắt chéo hai lưỡi thành chữ X; nhát tay trái đối xứng tay phải;
   - kiếm khiên: khiên đặt chếch (thấy vành), lấy đà thì đưa lên che, ra đòn kéo xuống ra sau, đỡ thì đưa lên trước còn kiếm thu về bên phải;
   - mỗi cánh tay là một bản sao model riêng nên vai mỗi bên tự dời theo bàn tay của nó;
@@ -114,7 +115,7 @@ godot --path godot -- --auto --shot /tmp/a.png --at 10.5,13,18
 
 - Đổi trận bằng `--map arena`, `--mode ffa`, `--char kaykit-rogue`, `--weapon dagger`.
 - Chụp menu: chỉ cần `--shot`, bỏ `--auto`.
-- Lưới tay cầm góc nhìn thứ nhất: thêm `fp` sau toạ độ camera, ví dụ `godot --path godot res://tests/poses.tscn -- /tmp/fp.png kaykit-knight spear 0 0 fp`. Cột: cuối lấy đà, giữa ra đòn, chạm xong, vung quá đà, đỡ. Biến môi trường `KICK=1` thêm hàng đạp, `WALL=1` đặt tường sát mặt, `HAND=1` chụp nhát tay trái của song đao, `STATES=1` chụp lưới trạng thái (né, lướt, xông tới, chém lốc, thế phản, tường khiên, choáng, bị bật, nhảy, gồng sắt, chết).
+- Lưới tay cầm góc nhìn thứ nhất: thêm `fp` sau toạ độ camera, ví dụ `godot --path godot res://tests/poses.tscn -- /tmp/fp.png kaykit-knight spear 0 0 fp`. Cột: cuối lấy đà, giữa ra đòn, chạm xong, vung quá đà, đỡ. Biến môi trường `KICK=1` thêm hàng đạp, `WALL=1` đặt tường sát mặt, `HAND=1` chụp nhát tay trái của song đao, `SEQ=over` (hoặc `slash`, `stab`) chụp 10 khung một loại đòn từ lấy đà tới thu về, `STATES=1` chụp lưới trạng thái (né, lướt, xông tới, chém lốc, thế phản, tường khiên, choáng, bị bật, nhảy, gồng sắt, chết).
 - `--skill-at T`: người chơi dùng skill lúc T (nạp đầy khí thế); `--die-at T`: người chơi bị hạ gục lúc T. Dùng cùng `--shot` để chụp.
 - `--when parry` (hoặc trạng thái khác): chụp lúc người chơi ở trạng thái đó. `--gfx low|med|high`: mức đồ hoạ.
 - Đo thời gian khung: `godot --path godot -- --auto --bench 40` in thời gian khung trung bình / tệ nhất, thời gian card đồ hoạ, và từng khung chậm kèm sự kiện vừa xảy ra.
