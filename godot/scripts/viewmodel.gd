@@ -75,7 +75,7 @@ const SETS := {
 			[Vector3(.1, -.13, -.62), Vector3(-.55, -.6, -.9), Vector3(1, 0, 0)]],
 	},
 	"heavy": {
-		"idle": [Vector3(.3, -.4, -.56), Vector3(.62, .44, -.82), Vector3(.95, 0, .3)],   # rìu: tay sát mép dưới phải, cán chéo lên phải, đầu vượt mép trên
+		"idle": [Vector3(.42, -.5, -.58), Vector3(.98, .1, -.86), Vector3(.95, 0, .3)],   # rìu: tay sát góc dưới phải, cán ngả ra ngoài, đầu rìu thấp ở mép phải (giữa màn hình thoáng)
 		"guard": [Vector3(-.12, -.16, -.46), Vector3(.62, .05, -.5), Vector3(0, -1, 0)],
 		"stun": [Vector3(.44, -.52, -.38), Vector3(.65, .05, -.85), Vector3(1, 0, 0)],
 		# chém ngang cầm hai tay: hai tay giữ chỗ trên cán, đi song song. Tay dẫn quét từ phải sang trái, đầu vũ khí trễ lại
