@@ -16,11 +16,11 @@ extends Node3D
 # (giáo đẩy qua tay khi đâm; rìu / chuỳ: tay trên nắm sát đầu lúc lấy đà rồi trượt xuống khi bổ).
 const SETS := {
 	"blade": {
-		# thủ thế cầm hai tay kiểu game kiếm thuật góc nhìn thứ nhất: hai tay ở giữa-phải phía dưới, tay phải sát chắn kiếm,
-		# tay trái thấp hơn ở chuôi; lưỡi chếch lên phải, mũi ngả ra ngoài về phía đối thủ, chạm mép trên màn hình.
+		# thủ thế kiểu game kiếm thuật góc nhìn thứ nhất: hai tay thấp sát mép dưới phải (gần khuất), chỉ thấy chắn kiếm
+		# và lưỡi dựng lên ở khoảng 70% bề ngang, mũi ngả ra ngoài vượt mép trên; giữa màn hình trống để nhìn đối thủ.
 		# Đầu không nằm bên trái tay (nếu không hai tay đan chéo khi đứng yên và khi thu đòn về).
 		# Mặt lưỡi quay chéo về phía mắt (giữa "phẳng" và "cạnh"): đưa lên lấy đà chặt / đâm không phải vặn lưỡi nhiều
-		"idle": [Vector3(.19, -.22, -.58), Vector3(.52, .68, -.98), Vector3(.35, 0, 1)],
+		"idle": [Vector3(.28, -.42, -.55), Vector3(.47, .56, -.96), Vector3(.35, 0, 1)],
 		"guard": [Vector3(-.2, -.14, -.5), Vector3(.62, .1, -.62), Vector3(0, 0, 1)],
 		"stun": [Vector3(.46, -.5, -.4), Vector3(.75, -.05, -.9), Vector3(1, 0, 0)],
 		# chém ngang kiểu game kiếm thuật góc nhìn thứ nhất: lấy đà kéo hẳn ra sau bên phải (lưỡi gần khuất, chỉ thấy cẳng
@@ -69,7 +69,7 @@ const SETS := {
 			[Vector3(.1, -.13, -.62), Vector3(-.55, -.6, -.9), Vector3(1, 0, 0)]],
 	},
 	"heavy": {
-		"idle": [Vector3(.2, -.27, -.58), Vector3(.37, .62, -.74), Vector3(.95, 0, .3)],
+		"idle": [Vector3(.32, -.5, -.54), Vector3(.56, .44, -.8), Vector3(.95, 0, .3)],   # rìu: tay sát mép dưới phải, cán chéo lên phải, đầu vượt mép trên
 		"guard": [Vector3(-.12, -.16, -.46), Vector3(.62, .05, -.5), Vector3(0, -1, 0)],
 		"stun": [Vector3(.44, -.52, -.38), Vector3(.65, .05, -.85), Vector3(1, 0, 0)],
 		# chém ngang cầm hai tay: hai tay giữ chỗ trên cán, đi song song. Tay dẫn quét từ phải sang trái, đầu vũ khí trễ lại
@@ -165,7 +165,7 @@ func _chop(u: float, sl: float) -> Array:
 		# dưới nhưng vẫn trong khung → cán nằm chéo màn hình, hai nắm tay đứng cạnh nhau
 		var k := smoothstep(.45, 1.0, u)
 		var fin_d: Vector3 = chop.get("fin_d", Vector3(-.9, -.32, -.28)).normalized()
-		var fin_h: Vector3 = chop.get("fin_h", Vector3(.02, -.27, -.54))
+		var fin_h: Vector3 = chop.get("fin_h", Vector3(.02, -.5, -.5))   # đi hẳn xuống dưới khung
 		hand = hand.lerp(fin_h, k)
 		d = d.slerp(fin_d, k * .9)
 		n = (n - d * n.dot(d)).normalized()
@@ -637,10 +637,10 @@ func _cam_target() -> Array:
 			match ty:
 				"slash":
 					# vặn người mạnh: lấy đà xoay sang phải, nghiêng; ra đòn quét sang trái, nghiêng ngược
-					r = Vector3(.018 * absf(w), -.09 * side * w, .07 * side * w) * wt
+					r = Vector3(.018 * absf(w), -.09 * side * w, .26 * side * w * tilt) * wt
 					t = Vector3(.04 * side * w, -.02 * absf(w), 0) * wt
 				"over":
-					r = Vector3(.05 * w if w > 0 else .085 * w, -.015 * w, -.02 * absf(w)) * wt
+					r = Vector3(.07 * w if w > 0 else .13 * w, -.03 * w, (-.06 * absf(w) - .1 * maxf(0, -w)) * tilt) * wt
 					t = Vector3(0, .02 * w if w > 0 else .03 * w, .02 * w if w > 0 else .04 * w) * wt
 				"stab":
 					r = Vector3(.015 * w if w > 0 else -.012 * w, -.025 * w, 0) * wt
@@ -692,6 +692,8 @@ func _events() -> void:
 	last_type = f.atk_type
 
 var near := 0.0
+## Mức nghiêng camera khi chém (1 = như game kiếm thuật góc nhìn thứ nhất, nghiêng ~15°; 0,5; 0 = tắt cho người dễ chóng mặt).
+static var tilt := 1.0
 # cầm hai tay: [chỗ tay phải, chỗ tay trái] dọc cán (đơn vị vũ khí, 0 = gốc vũ khí). Như cầm rìu / giáo thật: tay trên nắm
 # khoảng giữa cán, tay dưới nắm đuôi cán, cách nhau gần nửa cán (không chụm hai nắm tay vào nhau)
 const HANDS := { "axe": [.34, -.13], "mace": [.3, -.13], "spear": [.3, -.42], "sword": [.02, -.23] }
@@ -708,7 +710,7 @@ func _keep_in_frame(pts: Array) -> Vector3:
 	var dx := 0.0; var dy := 0.0
 	for q in pts:
 		var v: Vector3 = q + Vector3(0, 0, dz); var zz := -v.z
-		dy = maxf(dy, -.6 * zz - v.y)                         # dưới mép dưới (chừa chỗ cho cổ tay)
+		dy = maxf(dy, -.82 * zz - v.y)                        # sát mép dưới (được khuất một phần, như game kiếm thuật góc nhìn thứ nhất)
 		if v.x > 1.2 * zz: dx = minf(dx, 1.2 * zz - v.x)
 		if v.x < -1.2 * zz: dx = maxf(dx, -1.2 * zz - v.x)
 	return Vector3(dx, dy, dz)
@@ -806,7 +808,16 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	if f.state != "dead" and f.state != "kick":
 		var pts: Array = [grip.transform.origin]
 		if two_hand: pts.append(grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))
-		frame_fix = frame_fix.lerp(_keep_in_frame(pts), 1 - exp(-30 * dt))
+		# cuối đòn và cuối lấy đà: cho tay và vũ khí đi ra khỏi khung (như game kiếm thuật góc nhìn thứ nhất: vũ khí giấu ra
+		# sau vai khi lấy đà, đi hẳn xuống dưới khung khi kết thúc), chỉ giữ trong khung lúc thủ thế và giữa đòn
+		var fw := 1.0
+		var ap := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
+		if f.atk_type in ["slash", "over"]:
+			match f.state:
+				"windup": fw = 1 - smoothstep(.4, .9, ap)
+				"release": fw = smoothstep(.0, .25, ap) * (1 - smoothstep(.5, .85, ap))
+				"recovery": fw = smoothstep(.35, .9, ap)
+		frame_fix = frame_fix.lerp(_keep_in_frame(pts) * fw, 1 - exp(-30 * dt))
 	else: frame_fix = frame_fix.lerp(Vector3.ZERO, 1 - exp(-10 * dt))
 	grip.transform.origin += frame_fix
 	wp.w.position = Vector3(0, slide + base_slide, 0)

@@ -68,6 +68,7 @@ func _ready() -> void:
 			"--when": i += 1; shot_when = a[i]
 			"--skill-at": i += 1; force_skill = float(a[i])
 			"--die-at": i += 1; force_die = float(a[i])
+			"--cam-tilt": i += 1; ViewModel.tilt = float(a[i])
 			"--bench": i += 1; bench = float(a[i])
 		i += 1
 	process_mode = Node.PROCESS_MODE_ALWAYS # Esc vẫn nhận khi tạm dừng
@@ -149,6 +150,9 @@ func _input(e: InputEvent) -> void:
 				KEY_E: sim.start_attack(me, "stab")
 				KEY_R: sim.start_attack(me, "over")
 				KEY_Q: sim.feint(me)
+				KEY_T: # mức nghiêng camera khi chém: 100% → 50% → tắt
+					ViewModel.tilt = 0.5 if ViewModel.tilt > .75 else 0.0 if ViewModel.tilt > .25 else 1.0
+					_say("Nghiêng camera khi chém: %d%%" % roundi(ViewModel.tilt * 100))
 				KEY_SPACE: sim.jump(me)
 				KEY_F: fkey = true; sim.parry_press(me)
 				KEY_V: sim.use_skill(me, -1 if Input.is_physical_key_pressed(KEY_A) else 1 if Input.is_physical_key_pressed(KEY_D) else 0)
