@@ -23,12 +23,13 @@ const SETS := {
 		"idle": [Vector3(.28, -.42, -.55), Vector3(.47, .56, -.96), Vector3(.35, 0, 1)],
 		"guard": [Vector3(-.2, -.14, -.5), Vector3(.62, .1, -.62), Vector3(0, 0, 1)],
 		"stun": [Vector3(.46, -.5, -.4), Vector3(.75, -.05, -.9), Vector3(1, 0, 0)],
-		# chém ngang kiểu game kiếm thuật góc nhìn thứ nhất: lấy đà kéo hẳn ra sau bên phải (lưỡi gần khuất, chỉ thấy cẳng
+		# chém ngang kiểu game kiếm thuật góc nhìn thứ nhất: lấy đà kéo ra sau vai phải, lưỡi chếch lên (không lật nằm ngang: cổ tay
+		# bị vặn ngửa trông như kiếm xoay khi gồng), gần khuất mép phải (chỉ thấy cẳng
 		# tay vắt ngang góc dưới phải); ra đòn lưỡi nằm gần ngang quét qua phần ba dưới màn hình, tay to sát camera
 		# chém ngang cầm hai tay: hai tay giữ chỗ trên cán, đi song song. Tay dẫn quét từ phải sang trái, đầu vũ khí trễ lại
 		# phía phải rồi quật ra trước mặt — đầu không bao giờ vượt sang trái hai tay, nên tay trái (đuôi cán) luôn ở bên
 		# trái tay phải: hai tay không đan chéo
-		"slash": [[Vector3(.5, -.25, -.38), Vector3(1.35, -.04, -.08), Vector3(0, 1, 0)],
+		"slash": [[Vector3(.46, -.3, -.36), Vector3(1.05, .55, -.1), Vector3(.2, .25, 1)],
 			[Vector3(.06, -.3, -.5), Vector3(.62, -.24, -1.3), Vector3(0, 1, 0)],
 			[Vector3(-.36, -.32, -.48), Vector3(-.24, -.34, -1.55), Vector3(0, 1, 0)]],
 		# đâm: lưỡi nằm ngang (chắn kiếm ngang), như đâm thật — không dựng chắn kiếm đứng lên lúc rút về.
