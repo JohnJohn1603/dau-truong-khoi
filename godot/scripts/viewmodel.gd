@@ -94,7 +94,7 @@ const SETS := {
 		"slide": { "over": [-.16, 0.0], "slash": [-.08, 0.0] },
 	},
 	"spear": {
-		# giáo: tay phải (pose) nắm đuôi cán, sát hông phải (khuất dưới khung); tay trái nắm phía trên cán (xem HANDS),
+		# giáo: tay phải (pose) nắm cán cách đuôi một gang, sát hông phải (khuất dưới khung); tay trái nắm phía trên cán (xem HANDS),
 		# luôn trong khung — mũi giáo thấp, chĩa vào giữa màn hình
 		"idle": [Vector3(.26, -.42, -.28), Vector3(-.02, -.1, -2.0), Vector3(1, 0, 0)],
 		# đỡ: giữ nguyên cách cầm như thủ thế, chỉ nâng cả cây lên trước mặt, không xoay ngang chéo tay.
@@ -913,7 +913,7 @@ var near := 0.0
 static var tilt := 1.0
 # cầm hai tay: [chỗ tay phải, chỗ tay trái] dọc cán (đơn vị vũ khí, 0 = gốc vũ khí). Như cầm rìu / giáo thật: tay trên nắm
 # khoảng giữa cán, tay dưới nắm đuôi cán, cách nhau gần nửa cán (không chụm hai nắm tay vào nhau)
-const HANDS := { "axe": [.34, -.13], "mace": [.3, -.13], "spear": [-.32, .2], "sword": [.02, -.23] }
+const HANDS := { "axe": [.34, -.13], "mace": [.3, -.13], "spear": [-.1, .44], "sword": [.02, -.23] }
 var hand_r := 0.0     # tay phải nắm ở đâu trên cán (vũ khí dời xuống tương ứng)
 var hand_l := -.18    # tay trái
 var base_slide := 0.0
