@@ -133,10 +133,13 @@ const SETS := {
 # [lấy đà, chạm, kết thúc]; wrist: cổ tay [lấy đà (lưỡi ngả ra sau), kết thúc (quật quá)]; off: lưỡi lệch so với tay
 # (dao găm cầm ngược: lưỡi chĩa xuống từ nắm tay); edge: rìu (lưỡi rìu theo chiều chặt).
 const CHOPS := {
-	"blade": { "twist": 45.0, "s": Vector3(.32, -.12, -.3), "t": Vector3(-.1, -.05, -1.4), "tilt": .55, "th": [60.0, -32.0], "r": [.53, .6, .55], "wrist": [26.0, -18.0], "off": 0.0 },
+	# "eye": mặt phẳng chặt đi qua mắt (kiếm dài, rìu, chùy) — chuyển động phẳng qua mắt hiện thành một nét thẳng trên màn
+	# hình (như game kiếm thuật góc nhìn thứ nhất: cẳng tay quét một đường chéo thẳng từ trên phải xuống qua tâm ngắm).
+	# th: lấy đà ~110° (tay vòng ra sau vai phải, khuất trên khung) → kết thúc ~−65° (đi hẳn xuống dưới khung)
+	"blade": { "eye": true, "twist": 22.0, "s": Vector3(.3, -.2, -.6), "t": Vector3(-.06, -.03, -1.4), "tilt": .36, "th": [106.0, -62.0], "r": [.6, .42, .44], "wrist": [12.0, -16.0], "off": 0.0 },
 	"shield": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.4), "tilt": .55, "th": [58.0, -24.0], "r": [.52, .58, .54], "wrist": [26.0, -18.0], "off": 0.0 },
 	"dual": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.2), "tilt": .55, "th": [58.0, -26.0], "r": [.50, .56, .52], "wrist": [30.0, -14.0], "off": 0.0 },
-	"heavy": { "s": Vector3(.3, -.12, -.3), "t": Vector3(-.1, -.06, -1.35), "tilt": .55, "th": [62.0, -26.0], "r": [.50, .56, .52], "wrist": [32.0, -8.0], "off": 0.0, "edge": true },
+	"heavy": { "eye": true, "s": Vector3(.3, -.2, -.6), "t": Vector3(-.06, -.04, -1.35), "tilt": .36, "th": [105.0, -62.0], "r": [.58, .42, .44], "wrist": [16.0, -12.0], "off": 0.0, "edge": true },
 	"spear": { "s": Vector3(.3, -.14, -.3), "t": Vector3(-.08, -.05, -1.8), "tilt": .55, "th": [50.0, -18.0], "r": [.52, .58, .54], "wrist": [10.0, -4.0], "off": 0.0 },
 	"dagger": { "s": Vector3(.3, -.12, -.3), "t": Vector3(-.06, -.1, -1.0), "tilt": .55, "th": [58.0, -24.0], "r": [.12, .52, .48], "wrist": [6.0, -10.0], "off": -70.0 },
 }
@@ -144,11 +147,15 @@ var chop: Dictionary
 var blade_len := 1.0       # khoảng cách tay → mũi (không gian tay cầm)
 var _cf: Vector3; var _cu: Vector3; var _cn: Vector3   # mặt phẳng chặt: hướng tới điểm nhắm, hướng lên, pháp tuyến
 
+var _cc: Vector3   # tâm quay của tay (trên mặt phẳng chặt)
 func _chop_setup() -> void:
-	_cf = ((chop.t as Vector3) - (chop.s as Vector3)).normalized()
+	var eye: bool = chop.get("eye", false)
+	_cf = ((chop.t as Vector3) - (Vector3.ZERO if eye else chop.s as Vector3)).normalized()
 	var up := Vector3(sin(chop.tilt), cos(chop.tilt), 0)
 	_cu = (up - _cf * up.dot(_cf)).normalized()
 	_cn = _cf.cross(_cu).normalized()
+	var s0: Vector3 = chop.s
+	_cc = s0 - _cn * s0.dot(_cn) if eye else s0   # chiếu tâm quay lên mặt phẳng qua mắt
 
 func _arc(deg: float) -> Vector3:
 	var a := deg_to_rad(deg)
@@ -161,12 +168,12 @@ func _chop(u: float, sl: float) -> Array:
 	var rad: float = lerpf(rr[0], rr[1], clampf(u * 2, 0, 1)) if u < .5 else lerpf(rr[1], rr[2], clampf(u * 2 - 1, 0, 1))
 	# cổ tay giữ lưỡi ngả sau ở nửa đầu rồi quật mạnh ở nửa sau (lưỡi trễ rồi vượt tay)
 	var wrist: float = lerpf(wr[0], wr[1], smoothstep(.2, .9, u))
-	var hand: Vector3 = (chop.s as Vector3) + _arc(ang) * rad
+	var hand: Vector3 = _cc + _arc(ang) * rad
 	var d := _arc(ang + wrist + chop.off)
 	var n := _arc(ang + wrist + chop.off + 90) if chop.get("edge", false) else _cn
 	# lúc giơ lên lưỡi còn xoay chéo như thủ thế, vặn dần về lưỡi cạnh dẫn đầu trước lúc chạm (không vặn gắt khi đưa lên)
 	if chop.has("twist"): n = n.rotated(d.normalized(), deg_to_rad(chop.twist) * (1 - smoothstep(0.0, .6, u)))
-	if two_hand:
+	if two_hand and not chop.get("eye", false):
 		# cầm hai tay: cuối nhát mà vũ khí chĩa tới thì cán trùng hướng nhìn, tay trái (phía chuôi) che tay phải.
 		# Kết thúc kiểu game kiếm thuật góc nhìn thứ nhất: lưỡi đổ chéo xuống sang trái theo vệt chém, tay ở giữa phía
 		# dưới nhưng vẫn trong khung → cán nằm chéo màn hình, hai nắm tay đứng cạnh nhau
@@ -547,6 +554,15 @@ func _target() -> Array:
 				# lại về thủ thế từ từ sau khi đã đứng yên (xem settle trong update)
 				o = .06 * sin(minf(p / .3, 1) * PI / 2)
 				back = smoothstep(.1, 1, p) * .5
+			if ty == "over" and chop.get("eye", false):
+				# thu về sau nhát chặt: tay vòng về bên phải dưới khung (lưỡi vẫn chúc xuống), rồi nâng vũ khí từ dưới lên, mũi
+				# dựng dần vào thủ thế — không lật ngược vũ khí qua trước mặt; hết pha mới đi ~2/3 đường, phần còn lại về từ từ
+				var e0: Array = _chop(1 + .04 * sin(minf(p / .25, 1) * PI / 2), slide[1])
+				var low: Array = [Vector3(IDLE[0].x + .02, -.78, IDLE[0].z + .04), Vector3(.1, -.45, -.88).normalized(), IDLE[2]]
+				var a1 := smoothstep(.0, .45, p)
+				var a2 := smoothstep(.35, 1, p) * .7
+				var pr0: Array = _lerp_pose(e0, low, a1, false)
+				return [_lerp_pose(pr0, IDLE, a2, false), true, lerpf(slide[1], 0, a1)]
 			if ty == "over": return [_lerp_pose(_chop(1 + o * .6 * (1 - back), slide[1] * (1 - back)), IDLE, back, false), true, lerpf(slide[1], 0, back)]
 			var pr: Array = _path(P[ty], 1 + o * (1 - back))
 			# cầm hai tay: quá đà chỉ đi theo tay, lưỡi giữ hướng cuối đòn (không quặt sang trái hai tay → không đan chéo);
@@ -697,7 +713,7 @@ func _cam_target() -> Array:
 var settle := 0.0   # vừa đâm xong: về thủ thế chậm (không giật lên)
 func _events() -> void:
 	if f.state != last_state:
-		if last_state == "recovery" and last_type == "stab" and f.state == "idle": settle = .9
+		if last_state == "recovery" and (last_type == "stab" or (last_type == "over" and chop.get("eye", false))) and f.state == "idle": settle = .9
 		if f.state == "feint": jolt += Vector3(.02, -.035, .08); jolt_r += Vector3(-.25, .1, .15)
 		if f.state == "kick": jolt += Vector3(0, -.05, .06)
 		last_state = f.state
@@ -778,7 +794,9 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	goal_pose = _lerp_pose(goal_pose, main_t, k, false) if not left else _lerp_pose(goal_pose, main_t, 1 - exp(-16 * dt), false)
 	var want_p: Array = goal_pose.duplicate()
 	# vũ khí trong lúc đánh đưa gần camera hơn và sát tâm màn hình (lưỡi quét qua giữa, chiếm khung hình)
-	var atk_w := 1.0 if f.state in ["release", "recovery", "spin", "lunge"] and not left else 0.0   # lấy đà thì giữ xa: tay không che màn hình
+	var eye_chop: bool = f.atk_type == "over" and chop.get("eye", false)
+	# chặt qua mắt: không kéo lại gần camera (sẽ đẩy tay lệch khỏi mặt phẳng, vệt chém bị bẻ cong)
+	var atk_w := 1.0 if f.state in ["release", "recovery", "spin", "lunge"] and not left and not eye_chop else 0.0   # lấy đà thì giữ xa: tay không che màn hình
 	near = lerpf(near, atk_w, 1 - exp(-10 * dt))
 	want_p[0] = (want_p[0] as Vector3) * Vector3(1 - .1 * near, 1, 1 - .08 * near)
 	cur = _spring(want_p, dt)
@@ -829,7 +847,13 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 		var fw := 1.0
 		var ap := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
 		if f.atk_type == "stab" and f.state == "windup": fw = 1 - smoothstep(.4, .9, ap)   # rút về hông: được khuất mép dưới
-		if f.atk_type in ["slash", "over"]:
+		if f.atk_type == "over" and chop.get("eye", false):
+			# chặt qua mắt: không dời tay suốt pha bổ xuống (giữ trọn trong mặt phẳng → vệt chém thẳng, không gập ở cuối)
+			match f.state:
+				"windup": fw = 1 - smoothstep(.3, .8, ap)
+				"release": fw = 0.0
+				"recovery": fw = smoothstep(.6, 1, ap)
+		elif f.atk_type in ["slash", "over"]:
 			match f.state:
 				"windup": fw = 1 - smoothstep(.4, .9, ap)
 				"release": fw = smoothstep(.0, .25, ap) * (1 - smoothstep(.5, .85, ap))
