@@ -110,12 +110,12 @@ const SETS := {
 # [lấy đà, chạm, kết thúc]; wrist: cổ tay [lấy đà (lưỡi ngả ra sau), kết thúc (quật quá)]; off: lưỡi lệch so với tay
 # (dao găm cầm ngược: lưỡi chĩa xuống từ nắm tay); edge: rìu (lưỡi rìu theo chiều chặt).
 const CHOPS := {
-	"blade": { "s": Vector3(.32, -.12, -.3), "t": Vector3(-.1, -.05, -1.4), "tilt": .55, "th": [60.0, -32.0], "r": [.45, .6, .55], "wrist": [26.0, -18.0], "off": 0.0 },
-	"shield": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.4), "tilt": .55, "th": [58.0, -24.0], "r": [.44, .58, .54], "wrist": [26.0, -18.0], "off": 0.0 },
-	"dual": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.2), "tilt": .55, "th": [58.0, -26.0], "r": [.42, .56, .52], "wrist": [30.0, -14.0], "off": 0.0 },
-	"heavy": { "s": Vector3(.3, -.12, -.3), "t": Vector3(-.1, -.06, -1.35), "tilt": .55, "th": [62.0, -26.0], "r": [.42, .56, .52], "wrist": [32.0, -8.0], "off": 0.0, "edge": true },
-	"spear": { "s": Vector3(.3, -.14, -.3), "t": Vector3(-.08, -.05, -1.8), "tilt": .55, "th": [50.0, -18.0], "r": [.44, .58, .54], "wrist": [10.0, -4.0], "off": 0.0 },
-	"dagger": { "s": Vector3(.3, -.12, -.3), "t": Vector3(-.06, -.1, -1.0), "tilt": .55, "th": [58.0, -24.0], "r": [.4, .52, .48], "wrist": [6.0, -10.0], "off": -70.0 },
+	"blade": { "s": Vector3(.32, -.12, -.3), "t": Vector3(-.1, -.05, -1.4), "tilt": .55, "th": [60.0, -32.0], "r": [.53, .6, .55], "wrist": [26.0, -18.0], "off": 0.0 },
+	"shield": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.4), "tilt": .55, "th": [58.0, -24.0], "r": [.52, .58, .54], "wrist": [26.0, -18.0], "off": 0.0 },
+	"dual": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.2), "tilt": .55, "th": [58.0, -26.0], "r": [.50, .56, .52], "wrist": [30.0, -14.0], "off": 0.0 },
+	"heavy": { "s": Vector3(.3, -.12, -.3), "t": Vector3(-.1, -.06, -1.35), "tilt": .55, "th": [62.0, -26.0], "r": [.50, .56, .52], "wrist": [32.0, -8.0], "off": 0.0, "edge": true },
+	"spear": { "s": Vector3(.3, -.14, -.3), "t": Vector3(-.08, -.05, -1.8), "tilt": .55, "th": [50.0, -18.0], "r": [.52, .58, .54], "wrist": [10.0, -4.0], "off": 0.0 },
+	"dagger": { "s": Vector3(.3, -.12, -.3), "t": Vector3(-.06, -.1, -1.0), "tilt": .55, "th": [58.0, -24.0], "r": [.12, .52, .48], "wrist": [6.0, -10.0], "off": -70.0 },
 }
 var chop: Dictionary
 var blade_len := 1.0       # khoảng cách tay → mũi (không gian tay cầm)
@@ -207,6 +207,13 @@ func _shield_target() -> Transform3D:
 var slide := 0.0
 const LEFT_FLIP := Basis(Vector3.UP, PI)   # tay trái ôm chuôi từ phía đối diện           # vũ khí trượt dọc tay phải (đơn vị không gian tay cầm)
 var was_air := false
+var weight := 1.0             # nặng nhẹ của vũ khí: vặn người, độ trễ lò xo, quá đà
+var spring_v := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]   # vận tốc lò xo của [tay, hướng lưỡi, pháp tuyến]
+var spring_p: Array = []      # tư thế lò xo đang hiện
+var lag_r := Vector3.ZERO     # vũ khí xoay trễ theo chuột (rad)
+var swing_hit := false        # nhát đang vung đã trúng ai chưa (trượt thì quá đà thêm)
+var bite := 0.0               # lưỡi "cắn" vào lúc trúng (tắt dần)
+var bite_dir := Vector3.ZERO
 
 func setup(fighter) -> void:
 	f = fighter
@@ -219,6 +226,7 @@ func setup(fighter) -> void:
 	chop = CHOPS[{ "axe": "heavy", "mace": "heavy", "spear": "spear", "dagger": "dagger", "dual": "dual", "shield": "shield" }.get(wp.kind, "blade")]
 	blade_len = absf(wp.len) * .78
 	_chop_setup()
+	weight = { "axe": 1.35, "mace": 1.35, "spear": 1.15, "dagger": .7, "dual": .8 }.get(wp.kind, 1.0)
 	var c: Dictionary = Data.character(f.character)
 	var arm: Dictionary = c.get("fpArm", {}) if c.get("fpArm") else { sleeve = "cloth:#5a5a6a", cuff = "leather:#6b4a2e", glove = "leather:#4a3020" }
 	_kaykit_arms(c.id)
@@ -423,7 +431,7 @@ func _target() -> Array:
 		"recovery":
 			if ty == null or not P.has(ty): return [IDLE, false, 0.0]
 			# vung quá đà 25% đầu, rồi thu về
-			var o := .18 * sin(minf(p / .25, 1) * PI / 2)
+			var o := .18 * sin(minf(p / .25, 1) * PI / 2) * (0.55 if swing_hit else 1.5) * weight
 			var back := smoothstep(.2, 1, p)
 			if ty == "over": return [_lerp_pose(_chop(1 + o * .6 * (1 - back), slide[1] * (1 - back)), IDLE, back, false), true, lerpf(slide[1], 0, back)]
 			return [_lerp_pose(_path(P[ty], 1 + o * (1 - back)), IDLE, back), true, lerpf(slide[1], 0, back)]
@@ -486,11 +494,14 @@ func _target() -> Array:
 ## Đỡ trúng / bị đánh / đòn bị bật: dội tay cầm.
 func kick(kind: String) -> void:
 	match kind:
-		"block": jolt += Vector3(-.02, .05, .09); jolt_r += Vector3(.25, 0, .15)
+		"block": jolt += Vector3(-.02, .05, .09); jolt_r += Vector3(.25, 0, .15); cam_kick_once += .015
 		"perfect": jolt += Vector3(-.03, .07, .11); jolt_r += Vector3(.35, 0, .2)
 		"hit": jolt += Vector3(.08, -.1, .06); jolt_r += Vector3(-.3, .25, -.3)
-		"bounced": jolt += Vector3(.12, .02, .1); jolt_r += Vector3(.2, .4, -.4)
-		"connect": jolt += Vector3(-.01, .015, .03); jolt_r += Vector3(.08, 0, 0)
+		"bounced": jolt += Vector3(.16, .05, .13); jolt_r += Vector3(.35, .55, -.5); cam_kick_once += .04 # bị đỡ: bật mạnh
+		"connect": # lưỡi cắn vào: giật ngược theo lưỡi, rung, khựng (main.gd dừng mô phỏng)
+			swing_hit = true; bite = 1.0
+			bite_dir = -(grip.transform.basis.y if grip else Vector3.UP)
+			jolt += Vector3(-.01, .015, .045) * weight; jolt_r += Vector3(.14, .05, 0) * weight
 
 # ------------------------------------------------------------------ camera theo đòn, khựng khi nhử / đổi đòn
 var cam_rot := Vector3.ZERO     # (cúi / ngẩng, xoay, nghiêng) cộng vào camera
@@ -514,10 +525,20 @@ func _cam_target() -> Array:
 				"windup": w = 1 - pow(1 - minf(1, p / .7), 2)
 				"release": w = 1 - 2 * smoothstep(0, 1, p)   # 1 → −1: đi từ thế lấy đà qua phía bên kia
 				"recovery": w = -1 + smoothstep(0, 1, p)
+			# cả thân vặn theo đòn: nặng thì vặn nhiều hơn; lúc ra đòn góc nhìn nới nhẹ (cảm giác lao vào)
+			var wt := weight
+			var punch := sin(p * PI) * (1.0 if f.state == "release" else 0.0)
 			match ty:
-				"slash": r = Vector3(0, -.035 * side, .018 * side) * w
-				"over": r = Vector3(.03 * w if w > 0 else .05 * w, 0, 0)
-				"stab": t = Vector3(0, 0, .035 * w if w > 0 else .07 * w)
+				"slash":
+					r = Vector3(.012 * absf(w), -.07 * side * w, .04 * side * w) * wt
+					t = Vector3(.03 * side * w, -.012 * absf(w), 0) * wt
+				"over":
+					r = Vector3(.05 * w if w > 0 else .085 * w, -.015 * w, -.02 * absf(w)) * wt
+					t = Vector3(0, .02 * w if w > 0 else .03 * w, .02 * w if w > 0 else .04 * w) * wt
+				"stab":
+					r = Vector3(.015 * w if w > 0 else -.012 * w, -.025 * w, 0) * wt
+					t = Vector3(.012 * w, 0, .05 * w if w > 0 else .1 * w) * wt
+			fov = 3.5 * punch * wt
 		"dodge":
 			var k := sin(p * PI)
 			r = Vector3(0, 0, -f.dodge_side * .075 * k); t = Vector3(0, -.05 * k, 0)
@@ -559,8 +580,27 @@ func _events() -> void:
 		if f.state == "feint": jolt += Vector3(.02, -.035, .08); jolt_r += Vector3(-.25, .1, .15)
 		if f.state == "kick": jolt += Vector3(0, -.05, .06)
 		last_state = f.state
+	if f.state == "windup": swing_hit = false
 	if f.state == "windup" and last_type != null and f.atk_type != last_type: jolt += Vector3(-.02, .02, .05); jolt_r += Vector3(.1, -.2, 0) # đổi đòn
 	last_type = f.atk_type
+
+var near := 0.0
+var breath_amp := 1.0
+## Lò xo hơi thiếu cản cho [tay, hướng lưỡi, pháp tuyến]: đổi trạng thái không còn giật, dừng gắt thì quá đà rồi lắng lại.
+## Lúc ra đòn lò xo cứng (bám sát đường chém), lúc khác mềm hơn; vũ khí nặng mềm và nảy nhiều hơn.
+func _spring(goal: Array, dt: float) -> Array:
+	if spring_p.is_empty(): spring_p = goal.duplicate(); return goal
+	var fast: bool = f.state in ["release", "spin", "lunge", "dash", "recoil"]
+	var w: float = (60.0 if fast else 26.0) / sqrt(weight)
+	var z: float = .62 if fast else .78
+	var sub := maxi(1, ceili(dt / .004))
+	var h := dt / sub
+	for _i in sub:
+		for j in 3:
+			var x: Vector3 = spring_p[j]; var g: Vector3 = goal[j]; var v: Vector3 = spring_v[j]
+			v += ((g - x) * w * w - v * 2 * z * w) * h
+			spring_v[j] = v; spring_p[j] = x + v * h
+	return [spring_p[0], (spring_p[1] as Vector3).normalized(), (spring_p[2] as Vector3).normalized()]
 
 func update(dt: float, yaw: float, pitch: float) -> void:
 	_events()
@@ -585,29 +625,51 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	var k := 1.0 if tg[1] else 1 - exp(-22 * dt)
 	slide = lerpf(slide, tg[2], 1.0 if tg[1] else 1 - exp(-22 * dt))
 	_trail.call_deferred(dt, left)
-	cur = _lerp_pose(cur, main_t, k, false) if not left else _lerp_pose(cur, main_t, 1 - exp(-16 * dt), false)
+	var want_p: Array = _lerp_pose(cur, main_t, k, false) if not left else _lerp_pose(cur, main_t, 1 - exp(-16 * dt), false)
+	# vũ khí trong lúc đánh đưa gần camera hơn và sát tâm màn hình (lưỡi quét qua giữa, chiếm khung hình)
+	var atk_w := 1.0 if f.state in ["release", "recovery", "spin", "lunge"] and not left else 0.0   # lấy đà thì giữ xa: tay không che màn hình
+	near = lerpf(near, atk_w, 1 - exp(-10 * dt))
+	want_p[0] = (want_p[0] as Vector3) * Vector3(1 - .1 * near, 1, 1 - .08 * near)
+	cur = _spring(want_p, dt)
 	cur_off = _lerp_pose(cur_off, off_t, k if left else 1 - exp(-16 * dt), false)
 	# trễ theo chuột, nhún theo nhịp chân, thở, tiếp đất
 	var dyaw := angle_difference(last_yaw, yaw); var dp := pitch - last_pitch; last_yaw = yaw; last_pitch = pitch
 	sway = sway.lerp(Vector2(clampf(dyaw * 2.2, -.06, .06), clampf(-dp * 2.2, -.05, .05)), 1 - exp(-10 * dt))
+	# vũ khí xoay trễ theo chuột (nặng trễ nhiều hơn); đang vung thì trễ mạnh hơn nên kéo chuột làm đường chém cong theo
+	var rate := Vector2(dyaw, dp) / maxf(dt, .001)
+	var lk := .022 * weight * (1.8 if f.state == "release" else 1.0)
+	var lag_want := Vector3(clampf(rate.y * lk * .8, -.14, .14), clampf(-rate.x * lk, -.18, .18), clampf(-rate.x * lk * .5, -.1, .1))
+	lag_r = lag_r.lerp(lag_want, 1 - exp(-(9.0 / weight) * dt))
 	var sp := Vector2(f.vel.x, f.vel.z).length()
 	var ph: float = f.walk * PI / 1.1
-	var bob := Vector3(sin(ph) * .012, -absf(cos(ph)) * .016, 0) * clampf(sp / 4, 0, 1.4)
-	var breath := Vector3(0, sin(Time.get_ticks_msec() / 1000.0 * 1.9) * .004, 0)
+	var mv := clampf(sp / 4, 0, 1.4)
+	# nhún theo bước: hình số 8 (ngang theo nhịp hai bước, dọc theo từng bước), vũ khí lắc nghiêng theo bước
+	var bob := Vector3(sin(ph) * .014, -absf(cos(ph)) * .02, 0) * mv
+	var bob_r := Vector3(-absf(cos(ph)) * .025, 0, sin(ph) * .035) * mv * weight
+	# thở: nhẹ khi đứng, mạnh dần theo lúc vừa vận động; vũ khí nhấp nhô và ngả theo nhịp thở
+	var tt := Time.get_ticks_msec() / 1000.0
+	var still := 1 - clampf(mv, 0, 1)
+	breath_amp = lerpf(breath_amp, 1.0 + clampf(sp / 4, 0, 1) * 1.5, 1 - exp(-(2.0 if sp > 1 else .4) * dt))
+	var breath := Vector3(sin(tt * .9) * .002, sin(tt * 1.9) * .006, 0) * breath_amp * (.4 + .6 * still)
+	var breath_r := Vector3(sin(tt * 1.9 - .6) * .02, 0, sin(tt * .9) * .012) * breath_amp * (.4 + .6 * still)
 	var air: bool = f.vel.y != 0
 	if was_air and not air: land = 1.0
 	was_air = air; land = maxf(0, land - dt * 4)
 	var jump := Vector3(0, clampf(-f.vel.y * .008, -.045, .045), 0) if air else Vector3.ZERO # tay trễ theo quán tính khi bật lên / rơi
-	var extra := Vector3(sway.x, sway.y, 0) + bob + breath + jump + Vector3(0, -sin(land * PI) * .05, 0) + jolt
+	bite = maxf(0, bite - dt * 9)
+	var bite_v := bite_dir * .035 * bite * weight + Vector3(sin(tt * 90), cos(tt * 83), 0) * .004 * bite
+	var extra := Vector3(sway.x, sway.y, 0) + bob + breath + jump + Vector3(0, -sin(land * PI) * .05, 0) + jolt + bite_v
 	jolt = jolt.lerp(Vector3.ZERO, 1 - exp(-9 * dt)); jolt_r = jolt_r.lerp(Vector3.ZERO, 1 - exp(-9 * dt))
 	var bl: Vector3 = cur[1] if wp.len >= 0 else -cur[1] # dao găm cầm ngược: lưỡi theo −Y
-	grip.transform = Transform3D(Basis.from_euler(jolt_r) * _basis(bl, cur[2]), cur[0] + extra)
+	var rot_extra := jolt_r + lag_r + bob_r * (1 - near * .7) + breath_r
+	grip.transform = Transform3D(Basis.from_euler(rot_extra) * _basis(bl, cur[2]), cur[0] + extra)
 	wp.w.position = Vector3(0, slide, 0)
-	off_grip.transform = Transform3D(Basis.from_euler(Vector3(jolt_r.x, -jolt_r.y, -jolt_r.z)) * _basis(cur_off[1], cur_off[2]), cur_off[0] + Vector3(-extra.x, extra.y, extra.z))
+	var rot_off := Vector3(rot_extra.x, -jolt_r.y + lag_r.y, -jolt_r.z + lag_r.z - bob_r.z)
+	off_grip.transform = Transform3D(Basis.from_euler(rot_off) * _basis(cur_off[1], cur_off[2]), cur_off[0] + Vector3(-extra.x, extra.y, extra.z))
 	if wp.kind == "shield":
 		var st := _shield_target()
 		shield_t = shield_t.interpolate_with(st, 1 - exp(-(26.0 if f.state == "release" else 15.0) * dt))
-		off_grip.transform = Transform3D(Basis.from_euler(Vector3(jolt_r.x, -jolt_r.y, -jolt_r.z)) * shield_t.basis, shield_t.origin + Vector3(-extra.x, extra.y, extra.z))
+		off_grip.transform = Transform3D(Basis.from_euler(rot_off * .6) * shield_t.basis, shield_t.origin + Vector3(-extra.x, extra.y, extra.z))
 	if body:
 		var lt: Transform3D
 		if two_hand: lt = Transform3D(grip.transform.basis * LEFT_FLIP, grip.transform * (wp.grip_l * .78 + Vector3(0, slide, 0)))
