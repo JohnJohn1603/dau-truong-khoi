@@ -399,7 +399,14 @@ func _place_fist(side: String, slot_vm: Transform3D, wrist_vm: Vector3) -> void:
 	var fr: Node3D = fists.get(side)
 	if fr == null: return
 	var o := slot_vm.origin; var h := slot_vm.basis.y.normalized()
-	var a := o - wrist_vm; a = (a - h * a.dot(h))
+	var a := o - wrist_vm
+	if side == "l" and wp.kind == "spear" and a.length() > .001:
+		# giáo, tay trái: nắm tay xoay theo cẳng tay (cổ tay không gập) — trục nắm tay nghiêng khỏi cán, cán đi hơi chéo
+		# qua nắm tay; dựng nắm tay vuông góc cán thì cẳng tay chạy dọc cán sẽ gãy ở cổ tay
+		var an := a.normalized()
+		var hn := h - an * h.dot(an)
+		if hn.length() > .1: h = hn.normalized() * signf(hn.dot(h))
+	a = (a - h * a.dot(h))
 	var L := clampf(a.length(), .02, .12); a = a.normalized() if a.length() > .001 else slot_vm.basis.x.normalized()
 	var z := h.cross(a).normalized()
 	fr.transform = Transform3D(Basis(h, a, z), o)
