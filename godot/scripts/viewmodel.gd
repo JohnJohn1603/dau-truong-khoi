@@ -81,7 +81,7 @@ const SETS := {
 		# chém ngang cầm hai tay: hai tay giữ chỗ trên cán, đi song song. Tay dẫn quét từ phải sang trái, đầu vũ khí trễ lại
 		# phía phải rồi quật ra trước mặt — đầu không bao giờ vượt sang trái hai tay, nên tay trái (đuôi cán) luôn ở bên
 		# trái tay phải: hai tay không đan chéo
-		"slash": [[Vector3(.5, -.26, -.38), Vector3(1.25, -.02, -.12), Vector3(.7, 0, .7)],
+		"slash": [[Vector3(.5, -.26, -.38), Vector3(.92, .55, -.34), Vector3(.55, .35, .75)],   # lấy đà: đầu vũ khí dựng chếch lên sau vai phải (không nằm bẹt)
 			[Vector3(.06, -.31, -.5), Vector3(.58, -.25, -1.2), Vector3(1, 0, .3)],
 			[Vector3(-.36, -.33, -.48), Vector3(-.26, -.36, -1.4), Vector3(1, 0, 0)]],
 		# đâm rìu / chùy: tay ở giữa phía dưới, cán dựng dốc lên tâm — phần cán sau tay đi thẳng xuống dưới khung, tách khỏi
