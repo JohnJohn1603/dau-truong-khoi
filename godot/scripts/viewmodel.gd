@@ -357,7 +357,7 @@ var blocks := {}          # cẳng tay khối riêng cho góc nhìn thứ nhất
 ## Tay khối góc nhìn thứ nhất thay tay KayKit: "spear" (chỉ khi cầm giáo), "all", "off". Tay KayKit kiểu chibi rất ngắn —
 ## vũ khí dài (giáo) bắt tay với xa thì vai bị kéo ra trước mặt hoặc hở cổ tay; tay khối dài đúng tỉ lệ người, màu lấy từ
 ## chính nhân vật (như các game góc nhìn thứ nhất: tay riêng cho người chơi, tách khỏi model người khác nhìn thấy).
-static var block_arms := "two"   # two: tay khối cho vũ khí hai tay (tay KayKit chibi quá ngắn: giơ cao thì cẳng tay chĩa vào camera thành khối tròn); spear | all | off
+static var block_arms := "all"   # all: tay khối cho mọi vũ khí (tay KayKit chibi quá ngắn: giơ cao thì cẳng tay chĩa vào camera thành khối tròn, găng giáp to bè che bàn tay); two: chỉ vũ khí cầm hai tay; spear | off
 func _use_block(side: String) -> bool:
 	if not blocks.has(side) or block_arms == "off": return false
 	if block_arms == "all": return true
@@ -554,7 +554,7 @@ func _make_fist(col: Color) -> Node3D:
 	if fist_style == "psx":
 		var pm := MeshInstance3D.new(); pm.name = "psx"
 		pm.material_override = _fp_mat(base, false)
-		(pm.material_override as ShaderMaterial).set_shader_parameter("fill", 0.0)   # tay có ngón tự đổ bóng giữa các ngón: không bù sáng, giữ đúng màu găng
+		(pm.material_override as ShaderMaterial).set_shader_parameter("fill", PSX_FILL)   # tay có ngón tự đổ bóng giữa các ngón: bù sáng rất ít — đủ để mặt khuất nắng không thành khối tối, vẫn giữ màu găng
 		pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(pm)
 		return root
@@ -579,6 +579,7 @@ const FIST_FILL := .3    # ánh sáng bù cho nắm tay
 const FIST_1H := 1.15
 const PSX_ARM_W := [.8, .84]   # bàn tay PSX: cổ tay, tay áo thon hơn (cổ tay to hơn bàn tay trông như ống)
 const PSX_WRIST_IN := .012   # bao cổ tay lấn vào cổ bàn tay PSX (che khe nối)
+const PSX_FILL := .13
 const PSX_SCALE := 1.18  # bàn tay PSX so với kích thước gốc
 static var fist_style := "psx"   # psx: bàn tay có ngón (PSX First Person Arms, CC0); block: nắm tay khối kiểu Lego    # phóng nắm tay khi cầm vũ khí một tay    # bề rộng ngón cái dọc cán
 var left_empty := false          # tay trái không cầm gì (lấp lòng nắm)
