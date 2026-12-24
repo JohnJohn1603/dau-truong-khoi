@@ -529,9 +529,9 @@ func _make_fist(col: Color) -> Node3D:
 		var mi := MeshInstance3D.new(); mi.name = n
 		var e := .45
 		if n in ["curl", "thumb", "thumb_tip"]: e = .62
-		elif n[0] in ["g", "h"] and n.length() == 2: e = .3
+		elif n.length() == 2: e = .3
 		mi.mesh = _round_box(e)
-		mi.material_override = _fp_mat(line if n[0] in ["g", "h"] and n.length() == 2 else dark if n == "cuff" else base, false)   # không đệm: tay cầm tạo lại mỗi hiệp
+		mi.material_override = _fp_mat(line if n.length() == 2 else dark if n == "cuff" else base, false)   # không đệm: tay cầm tạo lại mỗi hiệp
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
 	return root
@@ -570,11 +570,10 @@ func _place_fist(side: String, slot_vm: Transform3D, wrist_vm: Vector3) -> void:
 	# đốt ngón cuộn qua đỉnh cán, dừng quá tâm một chút (khe hở giữa đầu ngón và ngón cái để thấy cán)
 	var cz0 := fz * (R + J); var cz1 := -fz * R * .35
 	_part(fr, "curl", Vector3(W * .98, J * 1.05, absf(cz1 - cz0)), Vector3(0, R + J / 2 - .002, (cz0 + cz1) / 2))
-	# rãnh giữa bốn ngón (ba đường mảnh trên đốt cuộn và má ngón)
+	# rãnh giữa bốn ngón: ba đường mảnh trên mặt ngoài má ngón và giữa đỉnh đốt cuộn (ngắn, không ra tới mép bo kẻo nhìn nghiêng thành gai)
 	for i in 3:
 		var gx := (i - 1) * W / 4
-		# chỉ nhô ở mặt ngoài (không lòi vào khe phía cán)
-		_part(fr, "g%d" % (i + 1), Vector3(.0045, J * .5, absf(cz1 - cz0) * .9), Vector3(gx, R + J * .8, (cz0 + cz1) / 2 - fz * .004))
+		_part(fr, "g%d" % (i + 1), Vector3(.0045, J * .4, absf(cz1 - cz0) * .55), Vector3(gx, R + J * .85, (cz0 + cz1) / 2))
 		_part(fr, "h%d" % (i + 1), Vector3(.0045, 2 * R + .004, J * .5), Vector3(gx, -.002, fz * (R + J * .8)))
 	# ngón cái: má nhỏ bên kia cán, sát đầu nắm tay phía mũi, đầu ngón hơi cong vào đỉnh cán
 	var tx := W / 2 - THUMB_W / 2 - .004
