@@ -432,7 +432,7 @@ const BLOCK_SHOULDER := { "r": Vector3(.4, -.6, .25), "l": Vector3(-.38, -.6, .2
 const BLOCK_POLE := { "r": Vector3(.8, -1, .15), "l": Vector3(-.8, -1, .15) }   # khuỷu chĩa xuống, ra ngoài
 const ARM_UP_LEN := .56
 const ARM_FORE_LEN := .44   # từ tâm nắm tay tới khuỷu
-func _seg(mi: Node3D, from: Vector3, to: Vector3, up_hint: Vector3) -> void:
+func _seg(mi: Node3D, from: Vector3, to: Vector3, up_hint: Vector3, w := 1.0) -> void:
 	# trụ có trục Y: đỉnh (+Y) ở `from`, đáy ở `to`, dài = |to - from| (co giãn bằng scale.y)
 	var d := to - from; var L := d.length()
 	if L < .001: mi.visible = false; return
@@ -442,10 +442,10 @@ func _seg(mi: Node3D, from: Vector3, to: Vector3, up_hint: Vector3) -> void:
 	var x := up.cross(y).normalized()
 	var b := Basis(x, y, x.cross(y)).orthonormalized()
 	mi.visible = true
-	mi.transform = Transform3D(b.scaled_local(Vector3(1, L, 1)), (from + to) / 2)
+	mi.transform = Transform3D(b.scaled_local(Vector3(w, L, w)), (from + to) / 2)
 
-func _place_block_arm(side: String, slot_vm: Transform3D) -> void:
-	var o := slot_vm.origin
+## IK hai đoạn từ vai cố định tới điểm o: trả [vai, khuỷu].
+func _arm_ik(side: String, o: Vector3) -> Array:
 	var sh: Vector3 = BLOCK_SHOULDER[side]
 	var a := ARM_UP_LEN; var b := ARM_FORE_LEN
 	var reach := (a + b) * .96
@@ -455,17 +455,39 @@ func _place_block_arm(side: String, slot_vm: Transform3D) -> void:
 	var pole: Vector3 = BLOCK_POLE[side]
 	var pp := (pole - dn * pole.dot(dn)).normalized()
 	var ca := clampf((a * a + d * d - b * b) / (2 * a * d), -1, 1)
-	var elbow := sh + dn * a * ca + pp * a * sqrt(1 - ca * ca)
+	return [sh, sh + dn * a * ca + pp * a * sqrt(1 - ca * ca)]
+
+func _place_block_arm(side: String, slot_vm: Transform3D) -> void:
+	var o := slot_vm.origin
+	var ik := _arm_ik(side, o)
+	var sh: Vector3 = ik[0]; var elbow: Vector3 = ik[1]
 	var dir := (elbow - o).normalized()
 	var wrist: Vector3 = o + dir * .075
 	var up := slot_vm.basis.y.normalized()
 	var root: Node3D = blocks[side]; root.visible = true
-	_seg(root.get_node("bracer"), wrist - dir * .015, wrist - dir * .015 + dir * ARM_BRACER[2], up)
-	_seg(root.get_node("sleeve"), wrist + dir * (ARM_BRACER[2] - .04), elbow, up)
-	_seg(root.get_node("upper"), elbow, sh + (sh - elbow).normalized() * .15, up)
+	var fist_w := wrist
+	if fist_style == "psx":
+		# bàn tay có ngón: bàn tay theo trục cán, cẳng tay nối vào đúng cổ tay của bàn tay (không đâm xuyên qua nắm
+		# tay tới cán). Mu bàn tay xoay theo hướng khuỷu → cổ tay ở phía khuỷu; giải IK lại tới cổ tay đó.
+		var h := up
+		var av := o - elbow; av = av - h * av.dot(h)
+		av = av.normalized() if av.length() > .001 else slot_vm.basis.x.normalized()
+		var z := h.cross(av).normalized()
+		var empty := side == "l" and left_empty
+		var bk := PsxHand.bake(side.to_upper(), PsxHand.POSE_EMPTY[0] if empty else PsxHand.POSE[0], PsxHand.POSE_EMPTY[1] if empty else PsxHand.POSE[1])
+		var wl: Vector3 = bk.wrist * PSX_SCALE * (FIST_1H if not two_hand else 1.0)
+		wrist = o + h * wl.x + av * wl.y + z * wl.z
+		ik = _arm_ik(side, wrist); sh = ik[0]; elbow = ik[1]
+		dir = (elbow - wrist).normalized()
+		fist_w = o - av * .05
+		_seg(root.get_node("bracer"), wrist - dir * PSX_WRIST_IN, wrist - dir * PSX_WRIST_IN + dir * ARM_BRACER[2], up, PSX_ARM_W[0])
+	else:
+		_seg(root.get_node("bracer"), wrist - dir * .015, wrist - dir * .015 + dir * ARM_BRACER[2], up)
+	_seg(root.get_node("sleeve"), wrist + dir * (ARM_BRACER[2] - .04), elbow, up, PSX_ARM_W[1] if fist_style == "psx" else 1.0)
+	_seg(root.get_node("upper"), elbow, sh + (sh - elbow).normalized() * .15, up, PSX_ARM_W[1] if fist_style == "psx" else 1.0)
 	var el: MeshInstance3D = root.get_node("elbow")
-	el.transform = Transform3D(Basis(), elbow); el.scale = Vector3.ONE * ARM_ELBOW
-	_place_fist(side, slot_vm, wrist)
+	el.transform = Transform3D(Basis(), elbow); el.scale = Vector3.ONE * ARM_ELBOW * (PSX_ARM_W[1] if fist_style == "psx" else 1.0)
+	_place_fist(side, slot_vm, fist_w)
 
 ## Màu găng: trung bình màu texture tại các đỉnh gắn xương bàn tay của mesh cánh tay.
 func _glove_color(m: Node3D, s3: Skeleton3D, side: String) -> Color:
@@ -555,6 +577,8 @@ const THUMB_W := .036
 const FINGER_EXT := .028  # má bốn ngón kéo xuống quá đáy cán
 const FIST_FILL := .3    # ánh sáng bù cho nắm tay
 const FIST_1H := 1.15
+const PSX_ARM_W := [.72, .74]   # bàn tay PSX: cổ tay, tay áo thon hơn (cổ tay to hơn bàn tay trông như ống)
+const PSX_WRIST_IN := .012   # bao cổ tay lấn vào cổ bàn tay PSX (che khe nối)
 const PSX_SCALE := 1.18  # bàn tay PSX so với kích thước gốc
 static var fist_style := "psx"   # psx: bàn tay có ngón (PSX First Person Arms, CC0); block: nắm tay khối kiểu Lego    # phóng nắm tay khi cầm vũ khí một tay    # bề rộng ngón cái dọc cán
 var left_empty := false          # tay trái không cầm gì (lấp lòng nắm)
@@ -1003,7 +1027,7 @@ var near := 0.0
 static var tilt := 1.0
 # cầm hai tay: [chỗ tay phải, chỗ tay trái] dọc cán (đơn vị vũ khí, 0 = gốc vũ khí). Như cầm rìu / giáo thật: tay trên nắm
 # khoảng giữa cán, tay dưới nắm đuôi cán, cách nhau gần nửa cán (không chụm hai nắm tay vào nhau)
-const HANDS := { "axe": [.34, -.13], "mace": [.3, -.13], "spear": [-.1, .44], "sword": [.02, -.23] }
+const HANDS := { "axe": [.34, -.13], "mace": [.3, -.13], "spear": [-.1, .44], "sword": [.02, -.2] }
 var hand_r := 0.0     # tay phải nắm ở đâu trên cán (vũ khí dời xuống tương ứng)
 var hand_l := -.18    # tay trái
 var base_slide := 0.0
