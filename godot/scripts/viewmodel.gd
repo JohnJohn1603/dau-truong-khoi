@@ -924,7 +924,7 @@ const SPEAR_GAP := .12       # khe hở tối đa giữa cổ tay trái và cán
 const SPEAR_PULL := Vector3(-.04, 0, .14)
 var spear_k := 1.0
 var spear_close := 0.0
-const SPEAR_CLOSE := .3     # tay trái trước tay phải bao xa lúc đâm từ vai (đơn vị HANDS; thủ thế: HANDS.spear)
+const SPEAR_CLOSE := .44     # tay trái trước tay phải bao xa lúc đâm từ vai (đơn vị HANDS; thủ thế: HANDS.spear)
 
 ## Giữ hai bàn tay luôn trong khung hình và không sát camera: dời cả tư thế (không đổi hướng vũ khí).
 func _keep_in_frame(pts: Array) -> Vector3:
@@ -996,7 +996,7 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 			# chỗ nắm trên cán lùi dần về phía tay phải tới khi hai tay gần chạm; thu về thì tay trái trượt lại chỗ cũ
 			var sh: float = ((cur[0] as Vector3) - (P.stab[0][0] as Vector3)).dot((cur[1] as Vector3).normalized())
 			var ws := 1.0 if f.state == "release" else 1 - smoothstep(.5, 1, ap2)
-			hand_l_eff = maxf(hand_l - maxf(sh, 0) / .78 * ws, hand_r + .16)
+			hand_l_eff = maxf(hand_l - maxf(sh, 0) / .78 * ws, hand_r + .3)
 
 	_trail.call_deferred(dt, left)
 	# đích làm mượt riêng (không lấy từ vị trí lò xo, nếu không hai lớp làm mượt chồng nhau và tay không bao giờ tới đích)
