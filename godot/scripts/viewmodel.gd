@@ -399,7 +399,7 @@ func _forearm_colors(m: Node3D, s3: Skeleton3D, side: String) -> Array:
 	(out[0] as Color).a = 1; (out[1] as Color).a = 1
 	return [Color(out[0].r, out[0].g, out[0].b), Color(out[1].r, out[1].g, out[1].b)]
 
-const FOREARM_R := [.036, .05]   # bán kính cẳng tay khối [cổ tay, phía khuỷu]
+const FOREARM_R := [.05, .068]   # bán kính cẳng tay khối [cổ tay, phía khuỷu] — dày như tay KayKit
 const FOREARM_L := .75           # dài đủ để đi ra khỏi khung
 func _make_block_arm(sleeve: Color, cuff: Color) -> Node3D:
 	var root := Node3D.new(); add_child(root); root.visible = false
