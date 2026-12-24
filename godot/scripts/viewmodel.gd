@@ -141,6 +141,16 @@ func _chop(u: float, sl: float) -> Array:
 	var hand: Vector3 = (chop.s as Vector3) + _arc(ang) * rad
 	var d := _arc(ang + wrist + chop.off)
 	var n := _arc(ang + wrist + chop.off + 90) if chop.get("edge", false) else _cn
+	if two_hand:
+		# cầm hai tay: cuối nhát, nếu tay ngang tầm mắt thì cán chĩa vào mắt và hai nắm tay chồng lên nhau. Như các game
+		# kiếm thuật góc nhìn thứ nhất: tay duỗi, hạ hẳn xuống mép dưới màn hình, vũ khí chĩa tới-xuống trước mặt — chỉ
+		# thấy cán và lưỡi nhô lên từ mép dưới, không thấy hai nắm tay chồng nhau
+		var k := smoothstep(.45, 1.0, u)
+		var fin_d: Vector3 = chop.get("fin_d", Vector3(-.1, -.14, -1)).normalized()
+		var fin_h: Vector3 = chop.get("fin_h", Vector3(.1, -.5, -.42))
+		hand = hand.lerp(fin_h, k)
+		d = d.slerp(fin_d, k * .9)
+		n = (n - d * n.dot(d)).normalized()
 	return [hand, d, n]
 
 func _chop_w() -> Array: return _chop(0, 0)
