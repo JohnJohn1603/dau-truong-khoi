@@ -97,8 +97,9 @@ const SETS := {
 		# giáo: tay phải (pose) nắm đuôi cán, sát hông phải (khuất dưới khung); tay trái nắm phía trên cán (xem HANDS),
 		# luôn trong khung — mũi giáo thấp, chĩa vào giữa màn hình
 		"idle": [Vector3(.26, -.47, -.24), Vector3(-.02, -.12, -2.0), Vector3(1, 0, 0)],
-		# đỡ: giữ nguyên cách cầm như thủ thế, chỉ nâng cả cây lên trước mặt (cán dựng chếch), không xoay ngang chéo tay
-		"guard": [Vector3(.28, -.46, -.36), Vector3(-.1, .5, -1.9), Vector3(1, 0, 0)],
+		# đỡ: giữ nguyên cách cầm như thủ thế, chỉ nâng cả cây lên trước mặt, không xoay ngang chéo tay.
+		# Cán không dựng quá: tay trái phải đi chéo vào cán, cẳng tay chạy dọc theo cán thì cổ tay bị gập
+		"guard": [Vector3(.32, -.36, -.5), Vector3(-.15, .2, -1.9), Vector3(1, 0, 0)],
 		"stun": [Vector3(.42, -.5, -.4), Vector3(.75, .5, -1.4), Vector3(1, 0, 0)],
 		# chém ngang: cán quét từ phải sang trái quanh tay trái, mũi luôn trong khung ở đầu đòn (không giấu ra sau)
 		"slash": [[Vector3(.4, -.3, -.22), Vector3(1.15, .02, -1.35), Vector3(0, 1, 0)],
