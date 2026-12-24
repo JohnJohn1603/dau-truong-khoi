@@ -105,10 +105,11 @@ const SETS := {
 		"slash": [[Vector3(.4, -.3, -.22), Vector3(1.15, .02, -1.35), Vector3(0, 1, 0)],
 			[Vector3(.2, -.32, -.42), Vector3(.25, -.12, -2.0), Vector3(0, 1, 0)],
 			[Vector3(-.04, -.34, -.42), Vector3(-1.3, -.28, -1.25), Vector3(0, 1, 0)]],
-		# đâm: rút về hông rồi tay phải (đuôi cán) đẩy thẳng tới dọc theo cán, cán trượt qua tay trái (xem update)
-		"stab": [[Vector3(.3, -.44, -.04), Vector3(.03, -.14, -1.75), Vector3(1, 0, 0)],
-			[Vector3(.25, -.36, -.3), Vector3(.01, -.06, -2.15), Vector3(1, 0, 0)],
-			[Vector3(.21, -.3, -.46), Vector3(0, 0, -2.4), Vector3(1, 0, 0)]],
+		# đâm một tay (như phóng lao): lấy đà tay trái buông cán giơ ra trước ngắm, tay phải kéo giáo ra sau mép phải
+		# (cán chạy từ góc dưới phải vào tâm); ra đòn tay phải phóng cả cây tới; thu về tay trái nắm lại cán (xem update)
+		"stab": [[Vector3(.36, -.34, .1), Vector3(.02, -.1, -1.9), Vector3(1, 0, 0)],
+			[Vector3(.24, -.3, -.32), Vector3(0, -.06, -2.3), Vector3(1, 0, 0)],
+			[Vector3(.12, -.24, -.84), Vector3(0, -.03, -2.8), Vector3(1, 0, 0)]],
 		# đâm từ trên vai: lấy đà đưa tay lên cạnh tai phải, mũi vẫn chĩa tới; ra đòn đẩy chúc xuống tâm ngắm.
 		# Tay ở sát mép phải để đuôi cán đi ra ngoài khung, không chắn trước mặt
 		"over": [[Vector3(.48, .08, -.3), Vector3(.1, -.12, -1.9), Vector3(1, 0, 0)],
@@ -924,6 +925,10 @@ const SPEAR_GAP := .12       # khe hở tối đa giữa cổ tay trái và cán
 const SPEAR_PULL := Vector3(-.04, 0, .14)
 var spear_k := 1.0
 var spear_close := 0.0
+var spear_free := 0.0               # tay trái buông cán (đâm một tay): 0 nắm cán, 1 tự do
+var spear_lpos := Vector3(-.14, -.2, -.6)
+const SPEAR_AIM := Vector3(-.14, -.2, -.6)     # tay trái giơ ra trước ngắm khi lấy đà đâm
+const SPEAR_TUCK := Vector3(-.3, -.52, -.28)   # ra đòn: tay trái kéo về ngực, thấp xuống mép dưới
 const SPEAR_CLOSE := .44     # tay trái trước tay phải bao xa lúc đâm từ vai (đơn vị HANDS; thủ thế: HANDS.spear)
 
 ## Giữ hai bàn tay luôn trong khung hình và không sát camera: dời cả tư thế (không đổi hướng vũ khí).
@@ -991,12 +996,19 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 				"recovery": wc = 1 - smoothstep(.3, 1, ap2)
 		spear_close = lerpf(spear_close, wc, 1 - exp(-14 * dt))
 		hand_l_eff = lerpf(hand_l, hand_r + SPEAR_CLOSE, spear_close)
-		if f.atk_type == "stab" and f.state in ["release", "recovery"]:
-			# đâm dài (như võ giáo): tay phải ở đuôi cán đẩy, cán trượt qua tay trái — tay trái gần như đứng yên trong khung,
-			# chỗ nắm trên cán lùi dần về phía tay phải tới khi hai tay gần chạm; thu về thì tay trái trượt lại chỗ cũ
-			var sh: float = ((cur[0] as Vector3) - (P.stab[0][0] as Vector3)).dot((cur[1] as Vector3).normalized())
-			var ws := 1.0 if f.state == "release" else 1 - smoothstep(.5, 1, ap2)
-			hand_l_eff = maxf(hand_l - maxf(sh, 0) / .78 * ws, hand_r + .3)
+		# đâm một tay: tay trái buông cán — lấy đà giơ ra trước ngắm, ra đòn kéo về ngực (thấp xuống mép dưới),
+		# thu về nắm lại cán
+		var fw2 := 0.0; var lp := SPEAR_AIM
+		if f.atk_type == "stab" or f.state == "lunge":
+			match f.state:
+				"windup": fw2 = smoothstep(0, .45, ap2)
+				"release": fw2 = 1.0; lp = SPEAR_AIM.lerp(SPEAR_TUCK, smoothstep(0, .7, ap2))
+				"recovery": fw2 = 1 - smoothstep(.35, .9, ap2); lp = SPEAR_TUCK
+				"lunge":
+					fw2 = 1.0 if f.t < .45 else 1 - smoothstep(.75, 1.1, f.t)
+					lp = SPEAR_AIM if f.t < .45 else SPEAR_TUCK
+		spear_free = lerpf(spear_free, fw2, 1 - exp(-16 * dt))
+		spear_lpos = spear_lpos.lerp(lp, 1 - exp(-12 * dt))
 
 	_trail.call_deferred(dt, left)
 	# đích làm mượt riêng (không lấy từ vị trí lò xo, nếu không hai lớp làm mượt chồng nhau và tay không bao giờ tới đích)
@@ -1053,7 +1065,7 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	if f.state != "dead" and f.state != "kick":
 		var pts: Array = [grip.transform.origin]
 		# giáo: tay phải ở đuôi cán, sát hông (khuất được); giữ tay trước (tay trái) trong khung
-		if wp.kind == "spear": pts = [grip.transform * Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)]
+		if wp.kind == "spear" and spear_free < .5: pts = [grip.transform * Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)]
 		# tay trái (đuôi cán) được khuất dưới mép khung (như game kiếm thuật góc nhìn thứ nhất), chỉ giữ trong khung lúc đỡ
 		if two_hand and f.state in ["parry", "wall", "stance"]: pts.append(grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))
 		# cuối đòn và cuối lấy đà: cho tay và vũ khí đi ra khỏi khung (như game kiếm thuật góc nhìn thứ nhất: vũ khí giấu ra
@@ -1086,6 +1098,10 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	if body:
 		var lt: Transform3D
 		if two_hand: lt = Transform3D(grip.transform.basis * LEFT_FLIP, grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))
+		if wp.kind == "spear" and spear_free > .001:
+			# nắm tay tự do: nắm đứng (ngón cái lên), mu tay hướng ra trước
+			var free := Transform3D(Basis(Vector3(0, 0, -1), Vector3(.25, 1, 0).normalized(), Vector3(1, 0, 0)).orthonormalized(), spear_lpos + Vector3(-extra.x, extra.y, extra.z))
+			lt = lt.interpolate_with(free, spear_free)
 		elif wp.kind == "shield": lt = Transform3D(off_grip.transform.basis, off_grip.transform * Vector3(0, 0, .02))
 		else: lt = off_grip.transform
 		_place_kaykit(grip.transform, lt, wp.kind == "dual" or two_hand)
