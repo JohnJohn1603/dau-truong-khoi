@@ -105,10 +105,10 @@ const SETS := {
 		"slash": [[Vector3(.4, -.3, -.22), Vector3(1.15, .02, -1.35), Vector3(0, 1, 0)],
 			[Vector3(.2, -.32, -.42), Vector3(.25, -.12, -2.0), Vector3(0, 1, 0)],
 			[Vector3(-.04, -.34, -.42), Vector3(-1.3, -.28, -1.25), Vector3(0, 1, 0)]],
-		# đâm: hai tay rút về hông rồi đẩy thẳng tới, mũi đi đúng tâm ngắm — không trượt cán trong tay
+		# đâm: rút về hông rồi tay phải (đuôi cán) đẩy thẳng tới dọc theo cán, cán trượt qua tay trái (xem update)
 		"stab": [[Vector3(.3, -.44, -.04), Vector3(.03, -.14, -1.75), Vector3(1, 0, 0)],
-			[Vector3(.22, -.4, -.44), Vector3(0, -.03, -2.25), Vector3(1, 0, 0)],
-			[Vector3(.19, -.38, -.58), Vector3(0, 0, -2.45), Vector3(1, 0, 0)]],
+			[Vector3(.25, -.36, -.3), Vector3(.01, -.06, -2.15), Vector3(1, 0, 0)],
+			[Vector3(.21, -.3, -.46), Vector3(0, 0, -2.4), Vector3(1, 0, 0)]],
 		# đâm từ trên vai: lấy đà đưa tay lên cạnh tai phải, mũi vẫn chĩa tới; ra đòn đẩy chúc xuống tâm ngắm.
 		# Tay ở sát mép phải để đuôi cán đi ra ngoài khung, không chắn trước mặt
 		"over": [[Vector3(.48, .08, -.3), Vector3(.1, -.12, -1.9), Vector3(1, 0, 0)],
@@ -669,6 +669,11 @@ func _target() -> Array:
 
 ## Đỡ trúng / bị đánh / đòn bị bật: dội tay cầm.
 func kick(kind: String) -> void:
+	if wp and wp.kind == "spear" and kind in ["block", "perfect"]:
+		# giáo đỡ trúng: gạt cán sang trái (đẩy vũ khí đối phương ra khỏi đường), rồi về thế đỡ
+		var bk := 1.0 if kind == "block" else 1.4
+		jolt += Vector3(-.1, .02, .02) * bk; jolt_r += Vector3(0, .12, .35) * bk
+		return
 	match kind:
 		"block": jolt += Vector3(-.02, .05, .09); jolt_r += Vector3(.25, 0, .15); cam_kick_once += .015
 		"perfect": jolt += Vector3(-.03, .07, .11); jolt_r += Vector3(.35, 0, .2)
@@ -779,7 +784,7 @@ const SPEAR_GAP := .12       # khe hở tối đa giữa cổ tay trái và cán
 const SPEAR_PULL := Vector3(-.04, 0, .14)
 var spear_k := 1.0
 var spear_close := 0.0
-const SPEAR_CLOSE := .3     # tay trái trước tay phải bao xa lúc đâm (đơn vị HANDS; thủ thế: HANDS.spear)
+const SPEAR_CLOSE := .3     # tay trái trước tay phải bao xa lúc đâm từ vai (đơn vị HANDS; thủ thế: HANDS.spear)
 
 ## Giữ hai bàn tay luôn trong khung hình và không sát camera: dời cả tư thế (không đổi hướng vũ khí).
 func _keep_in_frame(pts: Array) -> Vector3:
@@ -836,16 +841,22 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	slide = lerpf(slide, tg[2], 1.0 if tg[1] else 1 - exp(-22 * dt))
 	hand_l_eff = hand_l
 	if wp.kind == "spear":
-		# giáo đâm / đâm từ vai: hai tay dồn gần nhau trên cán (cầm xa nhau thì hai cánh tay giạng ra hình chữ V)
+		# giáo đâm từ vai: hai tay dồn gần nhau trên cán (cầm xa nhau thì hai cánh tay giạng ra hình chữ V)
 		var ap2 := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
 		var wc := 0.0
-		if f.atk_type in ["stab", "over"]:
+		if f.atk_type == "over":
 			match f.state:
 				"windup": wc = smoothstep(0, .6, ap2)
 				"release": wc = 1.0
 				"recovery": wc = 1 - smoothstep(.3, 1, ap2)
 		spear_close = lerpf(spear_close, wc, 1 - exp(-14 * dt))
 		hand_l_eff = lerpf(hand_l, hand_r + SPEAR_CLOSE, spear_close)
+		if f.atk_type == "stab" and f.state in ["release", "recovery"]:
+			# đâm dài (như võ giáo): tay phải ở đuôi cán đẩy, cán trượt qua tay trái — tay trái gần như đứng yên trong khung,
+			# chỗ nắm trên cán lùi dần về phía tay phải tới khi hai tay gần chạm; thu về thì tay trái trượt lại chỗ cũ
+			var sh: float = ((cur[0] as Vector3) - (P.stab[0][0] as Vector3)).dot((cur[1] as Vector3).normalized())
+			var ws := 1.0 if f.state == "release" else 1 - smoothstep(.5, 1, ap2)
+			hand_l_eff = maxf(hand_l - maxf(sh, 0) / .78 * ws, hand_r + .16)
 
 	_trail.call_deferred(dt, left)
 	# đích làm mượt riêng (không lấy từ vị trí lò xo, nếu không hai lớp làm mượt chồng nhau và tay không bao giờ tới đích)
