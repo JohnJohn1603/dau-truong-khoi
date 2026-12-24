@@ -16,6 +16,7 @@ func _ready() -> void:
 	if a.size() > 3: cp = Vector3(float(a[3]), 1.6, float(a[4]))
 	cam.look_at_from_position(cp, Vector3(0, 1.0, 0))
 	var fpv := a.size() > 5 and a[5] == "fp"
+	if OS.has_environment("FPARMS"): ViewModel.block_arms = OS.get_environment("FPARMS")
 	var vm: ViewModel = null
 	if fpv: v.make_first_person(); vm = ViewModel.new(); cam.add_child(vm); vm.setup(f)
 	if fpv and OS.has_environment("WALL"): # tường sát mặt: tay cầm không được bị che

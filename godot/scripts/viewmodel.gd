@@ -96,7 +96,7 @@ const SETS := {
 	"spear": {
 		# giáo: tay phải (pose) nắm đuôi cán, sát hông phải (khuất dưới khung); tay trái nắm phía trên cán (xem HANDS),
 		# luôn trong khung — mũi giáo thấp, chĩa vào giữa màn hình
-		"idle": [Vector3(.26, -.47, -.24), Vector3(-.02, -.12, -2.0), Vector3(1, 0, 0)],
+		"idle": [Vector3(.26, -.42, -.28), Vector3(-.02, -.1, -2.0), Vector3(1, 0, 0)],
 		# đỡ: giữ nguyên cách cầm như thủ thế, chỉ nâng cả cây lên trước mặt, không xoay ngang chéo tay.
 		# Cán không dựng quá: tay trái phải đi chéo vào cán, cẳng tay chạy dọc theo cán thì cổ tay bị gập
 		"guard": [Vector3(.32, -.36, -.5), Vector3(-.15, .2, -1.9), Vector3(1, 0, 0)],
@@ -350,6 +350,84 @@ static func _fp_materials(root: Node) -> void:
 # vai bên kia theo (trước đây dùng chung một thân: giơ tay phải lên là tay trái bị kéo dài).
 var bodies := {}
 var fists := {}           # nắm tay khối riêng cho góc nhìn thứ nhất (thay bàn tay "găng hộp" KayKit khi cầm vũ khí)
+var blocks := {}          # cẳng tay khối riêng cho góc nhìn thứ nhất (xem _place_block_arm)
+## Tay khối góc nhìn thứ nhất thay tay KayKit: "spear" (chỉ khi cầm giáo), "all", "off". Tay KayKit kiểu chibi rất ngắn —
+## vũ khí dài (giáo) bắt tay với xa thì vai bị kéo ra trước mặt hoặc hở cổ tay; tay khối dài đúng tỉ lệ người, màu lấy từ
+## chính nhân vật (như các game góc nhìn thứ nhất: tay riêng cho người chơi, tách khỏi model người khác nhìn thấy).
+static var block_arms := "spear"
+func _use_block(side: String) -> bool:
+	if not blocks.has(side) or block_arms == "off": return false
+	return block_arms == "all" or wp.kind == "spear"
+
+## Màu cẳng tay KayKit: [tay áo (phần gần khuỷu), cổ tay áo / bao cổ tay (phần gần cổ tay)] — màu chiếm nhiều nhất của các
+## đỉnh thuộc xương cẳng tay, chia theo khoảng cách tới cổ tay.
+func _forearm_colors(m: Node3D, s3: Skeleton3D, side: String) -> Array:
+	var lb := s3.find_bone("lowerarm." + side); var hb := s3.find_bone("hand." + side)
+	var w := s3.get_bone_global_rest(hb).origin; var e := s3.get_bone_global_rest(lb).origin
+	var fl := maxf(e.distance_to(w), .001)
+	var near := {}; var far := {}
+	for n in m.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if not mi.visible or mi.mesh == null or mi.skin == null: continue
+		var mat := mi.get_active_material(0) as BaseMaterial3D
+		if mat == null: continue
+		var img: Image = mat.albedo_texture.get_image() if mat.albedo_texture else null
+		if img and img.is_compressed(): img.decompress()
+		var binds := {}
+		for i in mi.skin.get_bind_count():
+			var bn := mi.skin.get_bind_name(i)
+			binds[i] = s3.find_bone(bn) if bn != "" else mi.skin.get_bind_bone(i)
+		var arr := mi.mesh.surface_get_arrays(0)
+		var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]; var wts: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]; var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var per := bones.size() / maxi(1, uvs.size())
+		for v in uvs.size():
+			var best := 0; var bw := -1.0
+			for j in per:
+				if wts[v * per + j] > bw: bw = wts[v * per + j]; best = bones[v * per + j]
+			if binds.get(best, -1) != lb: continue
+			var c := mat.albedo_color
+			if img: c *= img.get_pixel(clampi(int(uvs[v].x * img.get_width()), 0, img.get_width() - 1), clampi(int(uvs[v].y * img.get_height()), 0, img.get_height() - 1))
+			var key := Color(snappedf(c.r, .1), snappedf(c.g, .1), snappedf(c.b, .1))
+			var bucket: Dictionary = near if vs[v].distance_to(w) < fl * .45 else far
+			var acc: Array = bucket.get(key, [Color(0, 0, 0, 0), 0]); acc[0] += c; acc[1] += 1; bucket[key] = acc
+	var out := []
+	for bucket in [far, near]:
+		var top := [Color(.45, .45, .5), 0]
+		for k in bucket: if bucket[k][1] > top[1]: top = bucket[k]
+		out.append(top[0] / maxf(top[1], 1) if top[1] > 0 else top[0])
+	(out[0] as Color).a = 1; (out[1] as Color).a = 1
+	return [Color(out[0].r, out[0].g, out[0].b), Color(out[1].r, out[1].g, out[1].b)]
+
+const FOREARM_R := [.036, .05]   # bán kính cẳng tay khối [cổ tay, phía khuỷu]
+const FOREARM_L := .75           # dài đủ để đi ra khỏi khung
+func _make_block_arm(sleeve: Color, cuff: Color) -> Node3D:
+	var root := Node3D.new(); add_child(root); root.visible = false
+	for spec in [["fore", sleeve, FOREARM_R[0], FOREARM_R[1], FOREARM_L], ["cuff", cuff, FOREARM_R[0] + .01, FOREARM_R[0] + .016, .09]]:
+		var cm := CylinderMesh.new(); cm.radial_segments = 8; cm.rings = 1
+		cm.top_radius = spec[2]; cm.bottom_radius = spec[3]; cm.height = spec[4]
+		var mt := StandardMaterial3D.new(); mt.albedo_color = spec[1]; mt.roughness = .85
+		var mi := MeshInstance3D.new(); mi.name = spec[0]; mi.mesh = cm; mi.material_override = _fp_mat(mt, false)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+	return root
+
+## Khuỷu (ngoài khung) mà cẳng tay khối hướng về: góc dưới phải / trái, lùi sau camera.
+const BLOCK_ELBOW := { "r": Vector3(.5, -.72, .16), "l": Vector3(-.46, -.74, .14) }
+func _place_block_arm(side: String, slot_vm: Transform3D) -> void:
+	var o := slot_vm.origin
+	var dir: Vector3 = ((BLOCK_ELBOW[side] as Vector3) - o).normalized()
+	var wrist: Vector3 = o + dir * .075
+	var up := slot_vm.basis.y.normalized()
+	if absf(up.dot(dir)) > .9: up = Vector3.UP if absf(dir.y) < .9 else Vector3.FORWARD
+	var b := Basis.looking_at(-dir, up)   # -Z hướng về cổ tay
+	var root: Node3D = blocks[side]; root.visible = true
+	# trục Y của hình trụ: đỉnh (+Y, nhỏ) ở cổ tay
+	var cb := Basis(b.x, -dir, b.x.cross(-dir)).orthonormalized()
+	var fore: MeshInstance3D = root.get_node("fore"); var cf: MeshInstance3D = root.get_node("cuff")
+	fore.transform = Transform3D(cb, wrist + dir * (FOREARM_L / 2 - .01))
+	cf.transform = Transform3D(cb, wrist + dir * .035)
+	_place_fist(side, slot_vm, wrist)
 
 ## Màu găng: trung bình màu texture tại các đỉnh gắn xương bàn tay của mesh cánh tay.
 func _glove_color(m: Node3D, s3: Skeleton3D, side: String) -> Color:
@@ -400,7 +478,7 @@ func _place_fist(side: String, slot_vm: Transform3D, wrist_vm: Vector3) -> void:
 	if fr == null: return
 	var o := slot_vm.origin; var h := slot_vm.basis.y.normalized()
 	var a := o - wrist_vm
-	if side == "l" and wp.kind == "spear" and a.length() > .001:
+	if ((side == "l" and wp.kind == "spear") or _use_block(side)) and a.length() > .001:
 		# giáo, tay trái: nắm tay xoay theo cẳng tay (cổ tay không gập) — trục nắm tay nghiêng khỏi cán, cán đi hơi chéo
 		# qua nắm tay; dựng nắm tay vuông góc cán thì cẳng tay chạy dọc cán sẽ gãy ở cổ tay
 		var an := a.normalized()
@@ -428,6 +506,8 @@ func _kaykit_arms(id: String) -> void:
 		m.scale = Vector3.ONE * BODY_S; m.rotation.y = PI; m.position = BODY_BASE; add_child(m)
 		bodies[side] = m; sks[side] = m.find_children("*", "Skeleton3D", true, false)[0]
 		fists[side] = _make_fist(_glove_color(m, sks[side] as Skeleton3D, side))
+		var fc := _forearm_colors(m, sks[side] as Skeleton3D, side)
+		blocks[side] = _make_block_arm(fc[0], fc[1])
 	body = bodies.r; sk = sks.r
 	for n in ["upperarm.r", "lowerarm.r", "hand.r", "handslot.r", "upperarm.l", "lowerarm.l", "hand.l", "handslot.l"]: B[n] = sk.find_bone(n)
 	reach = sk.get_bone_global_rest(B["upperarm.r"]).origin.distance_to(sk.get_bone_global_rest(B["lowerarm.r"]).origin) + sk.get_bone_global_rest(B["lowerarm.r"]).origin.distance_to(sk.get_bone_global_rest(B["hand.r"]).origin)
@@ -470,6 +550,12 @@ func _shoulder_vm(side: String, base: Vector3) -> Vector3:
 func _place_kaykit(right_vm: Transform3D, left_vm: Transform3D, left_rot: bool) -> void:
 	for pr in [["r", right_vm, true], ["l", left_vm, left_rot]]:
 		var side: String = pr[0]; var tv: Transform3D = pr[1]
+		if pr[2] and _use_block(side):
+			(bodies[side] as Node3D).visible = false
+			_place_block_arm(side, tv)
+			continue
+		(bodies[side] as Node3D).visible = true
+		if blocks.has(side): (blocks[side] as Node3D).visible = false
 		# dời vai theo bàn tay để tay ngắn vẫn với tới
 		# vai dời ra ngoài và thấp xuống: cẳng tay đi chéo từ mép dưới vào nắm tay (thấy chiều dài cẳng tay), không chĩa
 		# thẳng vào mắt thành một khối tròn
@@ -870,7 +956,7 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	near = lerpf(near, atk_w, 1 - exp(-10 * dt))
 	want_p[0] = (want_p[0] as Vector3) * Vector3(1 - .1 * near, 1, 1 - .08 * near)
 	# giáo: cả cây kéo lại gần người (về phía vai trái) — tay KayKit ngắn, để xa thì nắm tay trái hở khỏi cổ tay
-	if wp.kind == "spear": want_p[0] = (want_p[0] as Vector3) + SPEAR_PULL
+	if wp.kind == "spear" and not _use_block("l"): want_p[0] = (want_p[0] as Vector3) + SPEAR_PULL
 	cur = _spring(want_p, dt)
 	cur_off = _lerp_pose(cur_off, off_t, k if left else 1 - exp(-16 * dt), false)
 	# trễ theo chuột, nhún theo nhịp chân, thở, tiếp đất

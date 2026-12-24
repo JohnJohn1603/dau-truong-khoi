@@ -70,6 +70,7 @@ func _ready() -> void:
 			"--die-at": i += 1; force_die = float(a[i])
 			"--cam-tilt": i += 1; ViewModel.tilt = float(a[i])
 			"--voxel-weapons": WeaponModel.voxel = true
+			"--fp-arms": i += 1; ViewModel.block_arms = a[i]   # spear | all | off (tay khối góc nhìn thứ nhất)
 			"--bench": i += 1; bench = float(a[i])
 		i += 1
 	process_mode = Node.PROCESS_MODE_ALWAYS # Esc vẫn nhận khi tạm dừng
