@@ -999,14 +999,12 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 		# đâm một tay: tay trái buông cán — lấy đà giơ ra trước ngắm, ra đòn kéo về ngực (thấp xuống mép dưới),
 		# thu về nắm lại cán
 		var fw2 := 0.0; var lp := SPEAR_AIM
-		if f.atk_type == "stab" or f.state == "lunge":
+		# chỉ riêng đòn đâm (chém, đập, đâm lao tới vẫn hai tay)
+		if f.atk_type == "stab":
 			match f.state:
 				"windup": fw2 = smoothstep(0, .45, ap2)
 				"release": fw2 = 1.0; lp = SPEAR_AIM.lerp(SPEAR_TUCK, smoothstep(0, .7, ap2))
 				"recovery": fw2 = 1 - smoothstep(.35, .9, ap2); lp = SPEAR_TUCK
-				"lunge":
-					fw2 = 1.0 if f.t < .45 else 1 - smoothstep(.75, 1.1, f.t)
-					lp = SPEAR_AIM if f.t < .45 else SPEAR_TUCK
 		spear_free = lerpf(spear_free, fw2, 1 - exp(-16 * dt))
 		spear_lpos = spear_lpos.lerp(lp, 1 - exp(-12 * dt))
 
@@ -1098,12 +1096,12 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	if body:
 		var lt: Transform3D
 		if two_hand: lt = Transform3D(grip.transform.basis * LEFT_FLIP, grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))
+		elif wp.kind == "shield": lt = Transform3D(off_grip.transform.basis, off_grip.transform * Vector3(0, 0, .02))
+		else: lt = off_grip.transform
 		if wp.kind == "spear" and spear_free > .001:
 			# nắm tay tự do: nắm đứng (ngón cái lên), mu tay hướng ra trước
 			var free := Transform3D(Basis(Vector3(0, 0, -1), Vector3(.25, 1, 0).normalized(), Vector3(1, 0, 0)).orthonormalized(), spear_lpos + Vector3(-extra.x, extra.y, extra.z))
 			lt = lt.interpolate_with(free, spear_free)
-		elif wp.kind == "shield": lt = Transform3D(off_grip.transform.basis, off_grip.transform * Vector3(0, 0, .02))
-		else: lt = off_grip.transform
 		_place_kaykit(grip.transform, lt, wp.kind == "dual" or two_hand)
 		visible = f.state != "dead" or f.dead_t < .5
 		return
