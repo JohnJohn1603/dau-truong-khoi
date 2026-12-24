@@ -520,7 +520,7 @@ static func _round_box(e := .45) -> ArrayMesh:
 ## Nắm tay kiểu tay Lego (chữ C ôm cán): một má là khối bốn ngón chụm lại (rộng bằng cả nắm tay, cuộn qua đỉnh cán),
 ## má bên kia chỉ là ngón cái nhỏ (sát đầu nắm tay phía mũi vũ khí); lòng bàn tay nối cổ tay với hai má, cán đi xuyên giữa
 ## và lộ ra ở khe giữa đầu ngón với ngón cái.
-const FIST_PARTS := ["palm", "fingers", "curl", "thumb", "thumb_tip", "cuff", "core", "g1", "g2", "g3", "h1", "h2", "h3"]
+const FIST_PARTS := ["palm", "fingers", "curl", "thumb", "thumb_tip", "cuff", "core", "tips", "g1", "g2", "g3", "h1", "h2", "h3", "t1", "t2"]
 func _make_fist(col: Color) -> Node3D:
 	var root := Node3D.new(); add_child(root); root.visible = false
 	var base := StandardMaterial3D.new(); base.albedo_color = col; base.roughness = .8
@@ -529,7 +529,7 @@ func _make_fist(col: Color) -> Node3D:
 	for n in FIST_PARTS:
 		var mi := MeshInstance3D.new(); mi.name = n
 		var e := .45
-		if n in ["curl", "thumb", "thumb_tip"]: e = .62
+		if n in ["curl", "thumb", "thumb_tip", "tips"]: e = .62
 		elif n.length() == 2: e = .3
 		mi.mesh = _round_box(e)
 		mi.material_override = _fp_mat(line if n.length() == 2 else dark if n == "cuff" else base, false)   # không đệm: tay cầm tạo lại mỗi hiệp
@@ -589,6 +589,14 @@ func _place_fist(side: String, slot_vm: Transform3D, wrist_vm: Vector3) -> void:
 	var tx := W / 2 - THUMB_W / 2 - .004
 	_part(fr, "thumb", Vector3(THUMB_W, 2 * R + .004, J * .9), Vector3(tx, -.006, tz * (R + J * .45)))
 	_part(fr, "thumb_tip", Vector3(THUMB_W * .95, J * .85, J * 1.25), Vector3(tx, R + J * .2, tz * (R + J * .1)))
+	# đầu ba ngón (giữa, áp út, út) ló ra phía ngón cái, cạnh ngón cái — ngón trỏ khuất dưới ngón cái; mỏng hơn
+	# và thấp hơn ngón cái để ngón cái vẫn là khối chính bên này
+	var tx0 := -W * .49; var tx1 := tx - THUMB_W / 2 - .003
+	var ty0 := -R * .25; var ty1 := R + J * .55
+	_part(fr, "tips", Vector3(tx1 - tx0, ty1 - ty0, J * .75), Vector3((tx0 + tx1) / 2, (ty0 + ty1) / 2, tz * (R + J * .3)))
+	for i in 2:
+		var lx := tx0 + (tx1 - tx0) * (i + 1) / 3.0
+		_part(fr, "t%d" % (i + 1), Vector3(.0045, ty1 - ty0 - .01, J * .4), Vector3(lx, (ty0 + ty1) / 2, tz * (R + J * .55)))
 	_part(fr, "cuff", Vector3(W * 1.18, .034, depth * 1.08), Vector3(0, -L - .004, 0))
 	# tay không cầm gì (tay trái buông cán khi đâm giáo): lấp lòng nắm thành nắm đấm kín
 	var core: Node3D = fr.get_node("core"); core.visible = side == "l" and left_empty
