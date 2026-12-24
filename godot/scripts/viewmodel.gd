@@ -204,6 +204,7 @@ var B := {}                # chỉ số xương
 var reach := 0.0           # chiều dài cánh tay (không gian xương)
 const BODY_S := .52
 const BODY_BASE := Vector3(0, -1.02, .04)
+const SHOULDER_OUT := Vector3(.27, -.14, .02)
 var two_hand := false
 var cur: Array
 var cur_off := [Vector3(-.24, -.3, -.52), Vector3(.22, .9, -.38), Vector3(-.9, .2, .3)]
@@ -291,16 +292,16 @@ void fragment() {
 static var _fp_shader: Shader
 static var _fp_cache := {}
 
-static func _fp_mat(m: Material) -> Material:
+static func _fp_mat(m: Material, cache := true) -> Material:
 	if not m is BaseMaterial3D: return m
-	if _fp_cache.has(m): return _fp_cache[m]
+	if cache and _fp_cache.has(m): return _fp_cache[m]
 	if _fp_shader == null: _fp_shader = Shader.new(); _fp_shader.code = FP_SHADER
 	var b := m as BaseMaterial3D
 	var sm := ShaderMaterial.new(); sm.shader = _fp_shader
 	sm.set_shader_parameter("albedo", b.albedo_color)
 	if b.albedo_texture: sm.set_shader_parameter("tex", b.albedo_texture); sm.set_shader_parameter("use_tex", true)
 	sm.set_shader_parameter("rough", b.roughness); sm.set_shader_parameter("metal", b.metallic)
-	_fp_cache[m] = sm
+	if cache: _fp_cache[m] = sm
 	return sm
 
 static func _fp_materials(root: Node) -> void:
@@ -315,6 +316,65 @@ static func _fp_materials(root: Node) -> void:
 # Hai bản sao model, mỗi bản chỉ hiện một cánh tay: vai mỗi bên tự dời theo bàn tay của nó (tay chibi ngắn), không kéo
 # vai bên kia theo (trước đây dùng chung một thân: giơ tay phải lên là tay trái bị kéo dài).
 var bodies := {}
+var fists := {}           # nắm tay khối riêng cho góc nhìn thứ nhất (thay bàn tay "găng hộp" KayKit khi cầm vũ khí)
+
+## Màu găng: trung bình màu texture tại các đỉnh gắn xương bàn tay của mesh cánh tay.
+func _glove_color(m: Node3D, s3: Skeleton3D, side: String) -> Color:
+	var hb := s3.find_bone("hand." + side)
+	for n in m.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if not mi.visible or mi.mesh == null or mi.skin == null: continue
+		var mat := mi.get_active_material(0) as BaseMaterial3D
+		if mat == null: continue
+		var img: Image = mat.albedo_texture.get_image() if mat.albedo_texture else null
+		if img and img.is_compressed(): img.decompress()
+		var binds := {}
+		for i in mi.skin.get_bind_count():
+			var bn := mi.skin.get_bind_name(i)
+			binds[i] = s3.find_bone(bn) if bn != "" else mi.skin.get_bind_bone(i)
+		var arr := mi.mesh.surface_get_arrays(0)
+		var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]; var wts: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var per := bones.size() / maxi(1, uvs.size())
+		var acc := Color(0, 0, 0, 0); var cnt := 0
+		for v in uvs.size():
+			var best := 0; var bw := -1.0
+			for j in per:
+				if wts[v * per + j] > bw: bw = wts[v * per + j]; best = bones[v * per + j]
+			if binds.get(best, -1) != hb: continue
+			var c := mat.albedo_color
+			if img: c *= img.get_pixel(clampi(int(uvs[v].x * img.get_width()), 0, img.get_width() - 1), clampi(int(uvs[v].y * img.get_height()), 0, img.get_height() - 1))
+			acc += c; cnt += 1
+		if cnt > 0: return Color(acc.r / cnt, acc.g / cnt, acc.b / cnt)
+	return Color(.5, .4, .3)
+
+## Nắm tay khối: thân bàn tay từ cổ tay tới cán, ngón cuộn ôm qua cán (gờ đốt tay), ngón cái đè lên cán.
+## Khung: X dọc cán, Y từ cổ tay ra (qua cán), Z pháp tuyến; gốc ở tâm cán. Kích thước đặt lại mỗi khung theo độ dài cổ tay → cán.
+func _make_fist(col: Color) -> Node3D:
+	var root := Node3D.new(); add_child(root); root.visible = false
+	var base := StandardMaterial3D.new(); base.albedo_color = col; base.roughness = .8
+	var dark := StandardMaterial3D.new(); dark.albedo_color = col.darkened(.22); dark.roughness = .8
+	for spec in [["palm", base], ["knuckle", dark], ["thumb", base], ["cuff", dark]]:
+		var mi := MeshInstance3D.new(); mi.name = spec[0]; mi.mesh = BoxMesh.new(); mi.material_override = _fp_mat(spec[1], false)   # không đệm: tay cầm tạo lại mỗi hiệp
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+	return root
+
+const FIST_W := .088     # bề rộng nắm tay dọc cán (bốn ngón)
+const FIST_T := .078     # bề dày
+func _place_fist(side: String, slot_vm: Transform3D, wrist_vm: Vector3) -> void:
+	var fr: Node3D = fists.get(side)
+	if fr == null: return
+	var o := slot_vm.origin; var h := slot_vm.basis.y.normalized()
+	var a := o - wrist_vm; a = (a - h * a.dot(h))
+	var L := clampf(a.length(), .02, .12); a = a.normalized() if a.length() > .001 else slot_vm.basis.x.normalized()
+	var z := h.cross(a).normalized()
+	fr.transform = Transform3D(Basis(h, a, z), o)
+	fr.visible = true
+	var palm: MeshInstance3D = fr.get_node("palm"); (palm.mesh as BoxMesh).size = Vector3(FIST_W, L + .02, FIST_T); palm.position = Vector3(0, -L / 2 + .01, 0)
+	var kn: MeshInstance3D = fr.get_node("knuckle"); (kn.mesh as BoxMesh).size = Vector3(FIST_W * .96, .036, FIST_T * 1.12); kn.position = Vector3(0, .028, 0)
+	var th: MeshInstance3D = fr.get_node("thumb"); (th.mesh as BoxMesh).size = Vector3(.034, .03, .05); th.position = Vector3(FIST_W * .5 + .012, -.005, FIST_T * .22)
+	var cf: MeshInstance3D = fr.get_node("cuff"); (cf.mesh as BoxMesh).size = Vector3(FIST_W * 1.06, .022, FIST_T * 1.08); cf.position = Vector3(0, -L + .005, 0)
 var sks := {}
 func _kaykit_arms(id: String) -> void:
 	for side in ["r", "l"]:
@@ -327,6 +387,7 @@ func _kaykit_arms(id: String) -> void:
 		for ap in m.find_children("*", "AnimationPlayer", true, false): ap.active = false
 		m.scale = Vector3.ONE * BODY_S; m.rotation.y = PI; m.position = BODY_BASE; add_child(m)
 		bodies[side] = m; sks[side] = m.find_children("*", "Skeleton3D", true, false)[0]
+		fists[side] = _make_fist(_glove_color(m, sks[side] as Skeleton3D, side))
 	body = bodies.r; sk = sks.r
 	for n in ["upperarm.r", "lowerarm.r", "hand.r", "handslot.r", "upperarm.l", "lowerarm.l", "hand.l", "handslot.l"]: B[n] = sk.find_bone(n)
 	reach = sk.get_bone_global_rest(B["upperarm.r"]).origin.distance_to(sk.get_bone_global_rest(B["lowerarm.r"]).origin) + sk.get_bone_global_rest(B["lowerarm.r"]).origin.distance_to(sk.get_bone_global_rest(B["hand.r"]).origin)
@@ -338,11 +399,19 @@ func _hand_to(side: String, slot_vm: Transform3D, rot: bool) -> void:
 	var ts := to_sk * slot_vm
 	ts.basis = ts.basis.orthonormalized()
 	var hand_g := ts * s3.get_bone_rest(B["handslot." + side]).affine_inverse()
-	var pole := Vector3(-.5, -1, -.4) if side == "r" else Vector3(.5, -1, -.4)
+	# khuỷu chĩa ra ngoài và xuống (không ngoặt về phía camera): cẳng tay đi chéo từ mép dưới lên nắm tay, thấy rõ
+	# chiều dài cẳng tay thay vì một khối tròn chĩa thẳng vào mắt (không gian skeleton: thân xoay 180°, nên x, z đảo dấu)
+	var pole := Vector3(-.9, -1, .25) if side == "r" else Vector3(.9, -1, .25)
 	AttackPose.ik_bones(s3, B["upperarm." + side], B["lowerarm." + side], B["hand." + side], hand_g.origin, pole)
 	if rot:
 		var cur := s3.get_bone_global_pose(B["hand." + side])
 		s3.set_bone_global_pose(B["hand." + side], Transform3D(hand_g.basis, cur.origin))
+		if fists.has(side):
+			# bàn tay "găng hộp" KayKit thu nhỏ vào cổ tay, thay bằng nắm tay khối ôm cán
+			s3.set_bone_pose_scale(B["hand." + side], Vector3.ONE * .02)
+			var wrist_vm: Vector3 = ((bodies[side] as Node3D).transform * _sk_rel()) * cur.origin
+			_place_fist(side, slot_vm, wrist_vm)
+	elif fists.has(side): (fists[side] as Node3D).visible = false
 
 var _skrel: Transform3D
 var _skrel_ok := false
@@ -362,7 +431,9 @@ func _place_kaykit(right_vm: Transform3D, left_vm: Transform3D, left_rot: bool) 
 	for pr in [["r", right_vm, true], ["l", left_vm, left_rot]]:
 		var side: String = pr[0]; var tv: Transform3D = pr[1]
 		# dời vai theo bàn tay để tay ngắn vẫn với tới
-		var base := BODY_BASE
+		# vai dời ra ngoài và thấp xuống: cẳng tay đi chéo từ mép dưới vào nắm tay (thấy chiều dài cẳng tay), không chĩa
+		# thẳng vào mắt thành một khối tròn
+		var base := BODY_BASE + (SHOULDER_OUT if side == "r" else Vector3(-SHOULDER_OUT.x, SHOULDER_OUT.y, SHOULDER_OUT.z))
 		for i in 3:
 			var sh := _shoulder_vm(side, base); var d: Vector3 = tv.origin - sh
 			var L := reach * BODY_S * .92
