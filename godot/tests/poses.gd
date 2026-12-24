@@ -31,7 +31,9 @@ func _ready() -> void:
 				if fpv: vm.update(1.0 / 120, 0, 0); cam.global_position = v.eye_pos() + Vector3(0, .02, -.06); cam.rotation = vm.cam_rot; cam.position += cam.basis * vm.cam_pos; cam.fov = 85 + vm.fov_add
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
-			var im0 := get_viewport().get_texture().get_image(); im0.resize(960, 540); im0.save_png(out); print("đã chụp ", out); get_tree().quit(); return
+			var im0 := get_viewport().get_texture().get_image()
+			if OS.has_environment("CROP"): im0 = _crop(im0)
+			im0.resize(960, int(960.0 * im0.get_height() / im0.get_width())); im0.save_png(out); print("đã chụp ", out); get_tree().quit(); return
 		var atk0: Dictionary = f.weapon[ty]
 		var marks := [["windup", .35], ["windup", .7], ["windup", 1.0], ["release", .25], ["release", .5], ["release", .75], ["release", 1.0], ["recovery", .2], ["recovery", .5], ["recovery", .9]]
 		if OS.has_environment("MARKS"): # vd MARKS=windup:1,release:.1,release:.2 — chụp dày một đoạn
@@ -53,7 +55,9 @@ func _ready() -> void:
 					print("TR %s %.3f %.3f %.3f %.3f %d %d" % [ph, a1.x, a1.y, a2.x, a2.y, int(cam.is_position_behind(gp)), int(cam.is_position_behind(tp))])
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
-			var img := get_viewport().get_texture().get_image(); img.resize(480, 270); tl.append(img)
+			var img := get_viewport().get_texture().get_image()
+			if OS.has_environment("CROP"): img = _crop(img)
+			img.resize(480, 270); tl.append(img)
 		var MM := Image.create(480 * 5, 270 * ((tl.size() + 4) / 5), false, tl[0].get_format())
 		for i in tl.size(): MM.blit_rect(tl[i], Rect2i(0, 0, 480, 270), Vector2i(i % 5 * 480, i / 5 * 270))
 		MM.save_png(out); print("đã chụp ", out); get_tree().quit(); return
@@ -74,7 +78,9 @@ func _ready() -> void:
 				cam.global_position = v.eye_pos() + Vector3(0, .02, -.06); cam.rotation = vm.cam_rot; cam.position += cam.basis * vm.cam_pos; cam.fov = 85 + vm.fov_add
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
-			var img := get_viewport().get_texture().get_image(); img.resize(480, 270); tl.append(img)
+			var img := get_viewport().get_texture().get_image()
+			if OS.has_environment("CROP"): img = _crop(img)
+			img.resize(480, 270); tl.append(img)
 		var MM := Image.create(480 * 5, 270 * 3, false, tl[0].get_format())
 		for i in tl.size(): MM.blit_rect(tl[i], Rect2i(0, 0, 480, 270), Vector2i(i % 5 * 480, i / 5 * 270))
 		MM.save_png(out); print("đã chụp ", out); get_tree().quit(); return
@@ -106,3 +112,9 @@ func _ready() -> void:
 	var M := Image.create(480 * nc, 270 * ceili(tiles.size() / float(nc)), false, tiles[0].get_format())
 	for i in tiles.size(): M.blit_rect(tiles[i], Rect2i(0, 0, 480, 270), Vector2i(i % nc * 480, i / nc * 270))
 	M.save_png(out); print("đã chụp ", out); get_tree().quit()
+
+## CROP=x0,y0,x1,y1 (toạ độ chuẩn hoá): soi gần một vùng, vd nắm tay
+func _crop(im: Image) -> Image:
+	var c := Array(OS.get_environment("CROP").split(",")).map(func(q): return float(q))
+	var sz := im.get_size()
+	return im.get_region(Rect2i(int(c[0] * sz.x), int(c[1] * sz.y), int((c[2] - c[0]) * sz.x), int((c[3] - c[1]) * sz.y)))
