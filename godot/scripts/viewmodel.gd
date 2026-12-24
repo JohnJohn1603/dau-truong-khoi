@@ -564,7 +564,9 @@ func _place_fist(side: String, slot_vm: Transform3D, wrist_vm: Vector3) -> void:
 	if fr == null: return
 	var o := slot_vm.origin; var h := slot_vm.basis.y.normalized()
 	var a := o - wrist_vm
-	if ((side == "l" and wp.kind == "spear") or _use_block(side)) and a.length() > .001:
+	# bàn tay PSX ôm cán có lòng nắm thật: trục nắm phải trùng trục cán, không xoay theo cẳng tay (xoay thì cán đâm xiên
+	# ra khỏi nắm tay)
+	if fist_style != "psx" and ((side == "l" and wp.kind == "spear") or _use_block(side)) and a.length() > .001:
 		# giáo, tay trái: nắm tay xoay theo cẳng tay (cổ tay không gập) — trục nắm tay nghiêng khỏi cán, cán đi hơi chéo
 		# qua nắm tay; dựng nắm tay vuông góc cán thì cẳng tay chạy dọc cán sẽ gãy ở cổ tay
 		var an := a.normalized()
