@@ -17,9 +17,10 @@ extends Node3D
 const SETS := {
 	"blade": {
 		# thủ thế cầm hai tay kiểu game kiếm thuật góc nhìn thứ nhất: hai tay ở giữa-phải phía dưới, tay phải sát chắn kiếm,
-		# tay trái thấp hơn ở chuôi; lưỡi dựng gần thẳng đứng, hơi ngả tới và chếch phải, mũi chạm mép trên màn hình.
-		# Đầu không nằm bên trái tay (nếu không hai tay đan chéo khi đứng yên và khi thu đòn về)
-		"idle": [Vector3(.19, -.22, -.56), Vector3(.39, .76, -.72), Vector3(-.25, 0, 1)],   # mặt lưỡi và chắn kiếm quay về phía mắt
+		# tay trái thấp hơn ở chuôi; lưỡi chếch lên phải, mũi ngả ra ngoài về phía đối thủ, chạm mép trên màn hình.
+		# Đầu không nằm bên trái tay (nếu không hai tay đan chéo khi đứng yên và khi thu đòn về).
+		# Mặt lưỡi quay chéo về phía mắt (giữa "phẳng" và "cạnh"): đưa lên lấy đà chặt / đâm không phải vặn lưỡi nhiều
+		"idle": [Vector3(.19, -.22, -.58), Vector3(.52, .68, -.98), Vector3(.35, 0, 1)],
 		"guard": [Vector3(-.2, -.14, -.5), Vector3(.62, .1, -.62), Vector3(0, 0, 1)],
 		"stun": [Vector3(.46, -.5, -.4), Vector3(.75, -.05, -.9), Vector3(1, 0, 0)],
 		# chém ngang kiểu game kiếm thuật góc nhìn thứ nhất: lấy đà kéo hẳn ra sau bên phải (lưỡi gần khuất, chỉ thấy cẳng
@@ -30,9 +31,10 @@ const SETS := {
 		"slash": [[Vector3(.5, -.25, -.38), Vector3(1.35, -.04, -.08), Vector3(0, 1, 0)],
 			[Vector3(.06, -.3, -.5), Vector3(.62, -.24, -1.3), Vector3(0, 1, 0)],
 			[Vector3(-.36, -.32, -.48), Vector3(-.24, -.34, -1.55), Vector3(0, 1, 0)]],
-		"stab": [[Vector3(.34, -.3, -.28), Vector3(.08, -.02, -1.1), Vector3(1, .2, 0)],
-			[Vector3(.27, -.25, -.55), Vector3(0, 0, -1.4), Vector3(1, .2, 0)],
-			[Vector3(.24, -.23, -.7), Vector3(0, 0, -1.55), Vector3(1, .2, 0)]],
+		# đâm: lưỡi nằm ngang (chắn kiếm ngang), như đâm thật — không dựng chắn kiếm đứng lên lúc rút về
+		"stab": [[Vector3(.34, -.3, -.28), Vector3(.08, -.02, -1.1), Vector3(.25, 1, 0)],
+			[Vector3(.27, -.25, -.55), Vector3(0, 0, -1.4), Vector3(.15, 1, 0)],
+			[Vector3(.24, -.23, -.7), Vector3(0, 0, -1.55), Vector3(.1, 1, 0)]],
 		"over": [[Vector3(.24, .04, -.42), Vector3(.18, .92, -.32), Vector3(1, 0, 0)],
 			[Vector3(.16, -.04, -.6), Vector3(0, .45, -1.3), Vector3(1, 0, 0)],
 			[Vector3(.1, -.13, -.62), Vector3(-.55, -.6, -.9), Vector3(1, 0, 0)]],
@@ -124,7 +126,7 @@ const SETS := {
 # [lấy đà, chạm, kết thúc]; wrist: cổ tay [lấy đà (lưỡi ngả ra sau), kết thúc (quật quá)]; off: lưỡi lệch so với tay
 # (dao găm cầm ngược: lưỡi chĩa xuống từ nắm tay); edge: rìu (lưỡi rìu theo chiều chặt).
 const CHOPS := {
-	"blade": { "s": Vector3(.32, -.12, -.3), "t": Vector3(-.1, -.05, -1.4), "tilt": .55, "th": [60.0, -32.0], "r": [.53, .6, .55], "wrist": [26.0, -18.0], "off": 0.0 },
+	"blade": { "twist": 45.0, "s": Vector3(.32, -.12, -.3), "t": Vector3(-.1, -.05, -1.4), "tilt": .55, "th": [60.0, -32.0], "r": [.53, .6, .55], "wrist": [26.0, -18.0], "off": 0.0 },
 	"shield": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.4), "tilt": .55, "th": [58.0, -24.0], "r": [.52, .58, .54], "wrist": [26.0, -18.0], "off": 0.0 },
 	"dual": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.2), "tilt": .55, "th": [58.0, -26.0], "r": [.50, .56, .52], "wrist": [30.0, -14.0], "off": 0.0 },
 	"heavy": { "s": Vector3(.3, -.12, -.3), "t": Vector3(-.1, -.06, -1.35), "tilt": .55, "th": [62.0, -26.0], "r": [.50, .56, .52], "wrist": [32.0, -8.0], "off": 0.0, "edge": true },
@@ -155,6 +157,8 @@ func _chop(u: float, sl: float) -> Array:
 	var hand: Vector3 = (chop.s as Vector3) + _arc(ang) * rad
 	var d := _arc(ang + wrist + chop.off)
 	var n := _arc(ang + wrist + chop.off + 90) if chop.get("edge", false) else _cn
+	# lúc giơ lên lưỡi còn xoay chéo như thủ thế, vặn dần về lưỡi cạnh dẫn đầu trước lúc chạm (không vặn gắt khi đưa lên)
+	if chop.has("twist"): n = n.rotated(d.normalized(), deg_to_rad(chop.twist) * (1 - smoothstep(0.0, .6, u)))
 	if two_hand:
 		# cầm hai tay: cuối nhát mà vũ khí chĩa tới thì cán trùng hướng nhìn, tay trái (phía chuôi) che tay phải.
 		# Kết thúc kiểu game kiếm thuật góc nhìn thứ nhất: lưỡi đổ chéo xuống sang trái theo vệt chém, tay ở giữa phía
