@@ -34,9 +34,10 @@ const SETS := {
 		# đâm: lưỡi nằm ngang (chắn kiếm ngang), như đâm thật — không dựng chắn kiếm đứng lên lúc rút về.
 		# Tay đi thấp bên phải, mũi chéo vào tâm ngắm: cán nằm chéo trên màn hình, không trùng hướng nhìn (nếu đâm thẳng từ
 		# ngay dưới mắt thì hai nắm tay và chuôi chồng lên nhau thành một cục)
-		"stab": [[Vector3(.38, -.38, -.3), Vector3(.08, -.1, -1.2), Vector3(.25, 1, 0)],
-			[Vector3(.32, -.35, -.5), Vector3(-.01, -.04, -1.6), Vector3(.15, 1, 0)],
-			[Vector3(.3, -.34, -.62), Vector3(-.02, -.03, -1.75), Vector3(.1, 1, 0)]],
+		# Lấy đà: rút sâu về hông phải (gần khuất mép dưới), mũi vẫn nhắm tâm; phát lực: hai tay duỗi mạnh đẩy mũi vào tâm
+		"stab": [[Vector3(.42, -.46, -.16), Vector3(.12, -.2, -1.05), Vector3(.25, 1, 0)],
+			[Vector3(.31, -.34, -.54), Vector3(-.02, -.04, -1.7), Vector3(.15, 1, 0)],
+			[Vector3(.28, -.32, -.76), Vector3(-.03, -.03, -1.95), Vector3(.1, 1, 0)]],
 		"over": [[Vector3(.24, .04, -.42), Vector3(.18, .92, -.32), Vector3(1, 0, 0)],
 			[Vector3(.16, -.04, -.6), Vector3(0, .45, -1.3), Vector3(1, 0, 0)],
 			[Vector3(.1, -.13, -.62), Vector3(-.55, -.6, -.9), Vector3(1, 0, 0)]],
@@ -644,9 +645,9 @@ func _cam_target() -> Array:
 				"over":
 					r = Vector3(.07 * w if w > 0 else .13 * w, -.03 * w, (-.035 * absf(w) - .05 * maxf(0, -w)) * tilt) * wt
 					t = Vector3(0, .02 * w if w > 0 else .03 * w, .02 * w if w > 0 else .04 * w) * wt
-				"stab":
-					r = Vector3(.015 * w if w > 0 else -.012 * w, -.025 * w, 0) * wt
-					t = Vector3(.012 * w, 0, .05 * w if w > 0 else .1 * w) * wt
+				"stab": # lấy đà: ngả ra sau, vặn vai phải; phát lực: cả người lao tới theo mũi kiếm, cúi nhẹ
+					r = Vector3(.02 * w if w > 0 else -.025 * w, -.04 * w, .02 * w * tilt) * wt
+					t = Vector3(.015 * w, .01 * w, .06 * w if w > 0 else .16 * w) * wt
 			fov = 3.5 * punch * wt
 		"dodge":
 			var k := sin(p * PI)
@@ -814,6 +815,7 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 		# sau vai khi lấy đà, đi hẳn xuống dưới khung khi kết thúc), chỉ giữ trong khung lúc thủ thế và giữa đòn
 		var fw := 1.0
 		var ap := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
+		if f.atk_type == "stab" and f.state == "windup": fw = 1 - smoothstep(.4, .9, ap)   # rút về hông: được khuất mép dưới
 		if f.atk_type in ["slash", "over"]:
 			match f.state:
 				"windup": fw = 1 - smoothstep(.4, .9, ap)
