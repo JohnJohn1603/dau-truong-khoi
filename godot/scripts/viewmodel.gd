@@ -74,7 +74,7 @@ const SETS := {
 			[Vector3(.1, -.13, -.62), Vector3(-.55, -.6, -.9), Vector3(1, 0, 0)]],
 	},
 	"heavy": {
-		"idle": [Vector3(.32, -.5, -.54), Vector3(.56, .44, -.8), Vector3(.95, 0, .3)],   # rìu: tay sát mép dưới phải, cán chéo lên phải, đầu vượt mép trên
+		"idle": [Vector3(.3, -.4, -.56), Vector3(.62, .44, -.82), Vector3(.95, 0, .3)],   # rìu: tay sát mép dưới phải, cán chéo lên phải, đầu vượt mép trên
 		"guard": [Vector3(-.12, -.16, -.46), Vector3(.62, .05, -.5), Vector3(0, -1, 0)],
 		"stun": [Vector3(.44, -.52, -.38), Vector3(.65, .05, -.85), Vector3(1, 0, 0)],
 		# chém ngang cầm hai tay: hai tay giữ chỗ trên cán, đi song song. Tay dẫn quét từ phải sang trái, đầu vũ khí trễ lại
@@ -83,9 +83,11 @@ const SETS := {
 		"slash": [[Vector3(.5, -.26, -.38), Vector3(1.25, -.02, -.12), Vector3(.7, 0, .7)],
 			[Vector3(.06, -.31, -.5), Vector3(.58, -.25, -1.2), Vector3(1, 0, .3)],
 			[Vector3(-.36, -.33, -.48), Vector3(-.26, -.36, -1.4), Vector3(1, 0, 0)]],
-		"stab": [[Vector3(.32, -.3, -.28), Vector3(.1, 0, -1.0), Vector3(1, 0, 0)],
-			[Vector3(.26, -.25, -.55), Vector3(0, 0, -1.3), Vector3(1, 0, 0)],
-			[Vector3(.22, -.23, -.68), Vector3(0, 0, -1.4), Vector3(1, 0, 0)]],
+		# đâm rìu / chùy: tay ở giữa phía dưới, cán dựng dốc lên tâm — phần cán sau tay đi thẳng xuống dưới khung, tách khỏi
+		# cẳng tay (cẳng tay chạy chéo ra góc dưới phải), không nằm dọc theo cẳng tay
+		"stab": [[Vector3(.16, -.5, -.3), Vector3(.13, -.05, -.95), Vector3(1, .2, 0)],
+			[Vector3(-.02, -.44, -.56), Vector3(.05, -.02, -1.25), Vector3(1, .2, 0)],
+			[Vector3(-.04, -.42, -.7), Vector3(.04, -.01, -1.4), Vector3(1, .2, 0)]],
 		"over": [[Vector3(.2, .08, -.34), Vector3(.16, .85, -.05), Vector3(0, -.4, .9)],
 			[Vector3(.14, -.06, -.58), Vector3(0, .45, -1.15), Vector3(0, .8, .55)],
 			[Vector3(.1, -.14, -.6), Vector3(-.5, -.6, -.95), Vector3(0, .78, -.62)]],
@@ -540,6 +542,11 @@ func _target() -> Array:
 			# vung quá đà 25% đầu, rồi thu về
 			var o := .18 * sin(minf(p / .25, 1) * PI / 2) * (0.55 if swing_hit else 1.5) * weight
 			var back := smoothstep(.2, 1, p)
+			if ty == "stab":
+				# đâm xong: không giật lên — mũi trôi tới chút rồi rút về chậm, hết pha thu hồi mới đi được ~nửa đường; phần còn
+				# lại về thủ thế từ từ sau khi đã đứng yên (xem settle trong update)
+				o = .06 * sin(minf(p / .3, 1) * PI / 2)
+				back = smoothstep(.1, 1, p) * .5
 			if ty == "over": return [_lerp_pose(_chop(1 + o * .6 * (1 - back), slide[1] * (1 - back)), IDLE, back, false), true, lerpf(slide[1], 0, back)]
 			var pr: Array = _path(P[ty], 1 + o * (1 - back))
 			# cầm hai tay: quá đà chỉ đi theo tay, lưỡi giữ hướng cuối đòn (không quặt sang trái hai tay → không đan chéo);
@@ -687,8 +694,10 @@ func _cam_target() -> Array:
 	t.y -= .06 * sin(land * PI)
 	return [r, t, fov]
 
+var settle := 0.0   # vừa đâm xong: về thủ thế chậm (không giật lên)
 func _events() -> void:
 	if f.state != last_state:
+		if last_state == "recovery" and last_type == "stab" and f.state == "idle": settle = .9
 		if f.state == "feint": jolt += Vector3(.02, -.035, .08); jolt_r += Vector3(-.25, .1, .15)
 		if f.state == "kick": jolt += Vector3(0, -.05, .06)
 		last_state = f.state
@@ -758,7 +767,8 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 		elif attacking: off_t = _mirror(P.tuck)
 		elif guarding: off_t = _mirror(P.guard)
 	if wp.kind == "dagger": off_t = [Vector3(-.32, -.46, -.5), Vector3(.2, .9, -.3), Vector3(-.9, .2, .3)] # tay không: hạ thấp
-	var k := 1.0 if tg[1] else 1 - exp(-22 * dt)
+	settle = maxf(0, settle - dt)
+	var k := 1.0 if tg[1] else 1 - exp(-(4.5 if settle > 0 and f.state == "idle" else 22.0) * dt)
 	slide = lerpf(slide, tg[2], 1.0 if tg[1] else 1 - exp(-22 * dt))
 	hand_l_eff = hand_l
 
@@ -812,7 +822,8 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	grip.transform = Transform3D(Basis.from_euler(rot_extra) * _basis(bl, cur[2]), cur[0] + extra)
 	if f.state != "dead" and f.state != "kick":
 		var pts: Array = [grip.transform.origin]
-		if two_hand and not (f.atk_type == "stab" and f.state in ["windup", "release", "recovery"]): pts.append(grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))
+		# tay trái (đuôi cán) được khuất dưới mép khung (như game kiếm thuật góc nhìn thứ nhất), chỉ giữ trong khung lúc đỡ
+		if two_hand and f.state in ["parry", "wall", "stance"]: pts.append(grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))
 		# cuối đòn và cuối lấy đà: cho tay và vũ khí đi ra khỏi khung (như game kiếm thuật góc nhìn thứ nhất: vũ khí giấu ra
 		# sau vai khi lấy đà, đi hẳn xuống dưới khung khi kết thúc), chỉ giữ trong khung lúc thủ thế và giữa đòn
 		var fw := 1.0
