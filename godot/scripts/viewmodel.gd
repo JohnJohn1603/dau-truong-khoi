@@ -353,6 +353,8 @@ static func _fp_materials(root: Node) -> void:
 # vai bên kia theo (trước đây dùng chung một thân: giơ tay phải lên là tay trái bị kéo dài).
 var bodies := {}
 var fists := {}           # nắm tay khối riêng cho góc nhìn thứ nhất (thay bàn tay "găng hộp" KayKit khi cầm vũ khí)
+var cubes := {}           # tay khối vuông kiểu voxel (xem _place_cube_arm)
+static var arm_style := "cube"   # cube: mỗi tay một khối hộp thẳng, đầu khối là bàn tay; finger: tay khối hai đoạn + bàn tay có ngón PSX
 var blocks := {}          # cẳng tay khối riêng cho góc nhìn thứ nhất (xem _place_block_arm)
 ## Tay khối góc nhìn thứ nhất thay tay KayKit: "spear" (chỉ khi cầm giáo), "all", "off". Tay KayKit kiểu chibi rất ngắn —
 ## vũ khí dài (giáo) bắt tay với xa thì vai bị kéo ra trước mặt hoặc hở cổ tay; tay khối dài đúng tỉ lệ người, màu lấy từ
@@ -488,6 +490,59 @@ func _place_block_arm(side: String, slot_vm: Transform3D) -> void:
 	var el: MeshInstance3D = root.get_node("elbow")
 	el.transform = Transform3D(Basis(), elbow); el.scale = Vector3.ONE * ARM_ELBOW * (PSX_ARM_W[1] if fist_style == "psx" else 1.0)
 	_place_fist(side, slot_vm, fist_w)
+
+## Tay khối vuông kiểu voxel: một khối hộp thẳng (không khuỷu) từ ngoài khung tới bàn tay; đầu khối màu găng / da là
+## bàn tay, cán vũ khí xuyên ngang qua bàn tay. Dễ đọc, hợp đồ hoạ khối, không có khớp cổ tay / khuỷu để gãy.
+const CUBE_W := .1          # cạnh tiết diện vuông của cánh tay
+const CUBE_HAND := .11      # dài bàn tay (đầu khối)
+const CUBE_HAND_W := 1.12   # bàn tay to hơn cổ tay chút, bo tròn
+const CUBE_HAND_ROUND := .55
+const CUBE_FRONT := .04     # bàn tay nhô quá tâm cán về phía trước
+const CUBE_CUFF := .035     # vòng cổ tay áo (màu cổ tay)
+const CUBE_HIGH := [-.3, .05]   # tay cao từ đây (y) thì khối tay dựng dần xuống mép dưới
+const CUBE_DOWN := Vector3(.3, -1, .3)
+const CUBE_SHOULDER := { "r": Vector3(.42, -.75, .3), "l": Vector3(-.42, -.75, .3) }
+func _make_cube_arm(sleeve: Color, cuff: Color, glove: Color) -> Node3D:
+	var root := Node3D.new(); add_child(root); root.visible = false
+	for spec in [["arm", sleeve], ["cuff", cuff], ["hand", glove]]:
+		var mt := StandardMaterial3D.new(); mt.albedo_color = spec[1]; mt.roughness = .9
+		var mi := MeshInstance3D.new(); mi.name = spec[0]; mi.material_override = _fp_mat(mt, false)
+		# bàn tay: khối bo tròn ôm cán (kiểu tay đồ chơi khối) — cánh tay vẫn là hộp vuông
+		mi.mesh = _round_box(CUBE_HAND_ROUND) if spec[0] == "hand" else BoxMesh.new()   # cạnh 1, co giãn bằng scale
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+	return root
+
+## Hộp trục Y từ a tới b, tiết diện w × w, mặt bên quay theo x_hint.
+func _box(mi: Node3D, a: Vector3, b: Vector3, x_hint: Vector3, w: float) -> void:
+	var d := b - a; var L := d.length()
+	if L < .001: mi.visible = false; return
+	var y := d / L
+	var x := x_hint - y * x_hint.dot(y)
+	if x.length() < .01: x = Vector3.UP - y * y.y
+	x = x.normalized()
+	mi.visible = true
+	mi.transform = Transform3D(Basis(x, y, x.cross(y)).scaled_local(Vector3(w, L, w)), (a + b) / 2)
+
+func _place_cube_arm(side: String, slot_vm: Transform3D) -> void:
+	var o := slot_vm.origin
+	var sh: Vector3 = CUBE_SHOULDER[side]
+	var back := (sh - o).normalized()          # từ bàn tay về vai
+	# tay giơ cao (bổ từ trên xuống): khối tay hướng thẳng xuống mép dưới thay vì chĩa về vai sau camera — chĩa về vai
+	# thì khối đi sát camera thành mảng lớn che nửa màn hình
+	var hi := smoothstep(CUBE_HIGH[0], CUBE_HIGH[1], o.y)
+	if hi > 0:
+		var down := Vector3(CUBE_DOWN.x * (1 if side == "r" else -1), CUBE_DOWN.y, CUBE_DOWN.z).normalized()
+		back = back.lerp(down, hi * .9).normalized()
+		sh = o + back * 1.2
+	var h := slot_vm.basis.y.normalized()      # trục cán: một mặt bên của khối song song với cán
+	var root: Node3D = cubes[side]; root.visible = true
+	var tip := o - back * CUBE_FRONT
+	var wrist := tip + back * CUBE_HAND
+	var cuff_end := wrist + back * CUBE_CUFF
+	_box(root.get_node("hand"), tip, wrist + back * .01, h, CUBE_W * CUBE_HAND_W)
+	_box(root.get_node("cuff"), wrist - back * .002, cuff_end, h, CUBE_W * 1.06)
+	_box(root.get_node("arm"), cuff_end - back * .002, sh + back * .4, h, CUBE_W * 1.04)
 
 ## Màu găng: trung bình màu texture tại các đỉnh gắn xương bàn tay của mesh cánh tay.
 func _glove_color(m: Node3D, s3: Skeleton3D, side: String) -> Color:
@@ -673,6 +728,7 @@ func _kaykit_arms(id: String) -> void:
 		var cuff: Color = fc[1]
 		if fist_style == "psx" and cuff.s < .25: cuff = gc
 		blocks[side] = _make_block_arm(fc[0], cuff)
+		cubes[side] = _make_cube_arm(fc[0], fc[1], gc)
 	body = bodies.r; sk = sks.r
 	for n in ["upperarm.r", "lowerarm.r", "hand.r", "handslot.r", "upperarm.l", "lowerarm.l", "hand.l", "handslot.l"]: B[n] = sk.find_bone(n)
 	reach = sk.get_bone_global_rest(B["upperarm.r"]).origin.distance_to(sk.get_bone_global_rest(B["lowerarm.r"]).origin) + sk.get_bone_global_rest(B["lowerarm.r"]).origin.distance_to(sk.get_bone_global_rest(B["hand.r"]).origin)
@@ -724,6 +780,13 @@ func _shoulder_vm(side: String, base: Vector3) -> Vector3:
 func _place_kaykit(right_vm: Transform3D, left_vm: Transform3D, left_rot: bool) -> void:
 	for pr in [["r", right_vm, true], ["l", left_vm, left_rot]]:
 		var side: String = pr[0]; var tv: Transform3D = pr[1]
+		if arm_style == "cube" and cubes.has(side):
+			(bodies[side] as Node3D).visible = false
+			if blocks.has(side): (blocks[side] as Node3D).visible = false
+			if fists.has(side): (fists[side] as Node3D).visible = false
+			_place_cube_arm(side, tv)
+			continue
+		if cubes.has(side): (cubes[side] as Node3D).visible = false
 		if pr[2] and _use_block(side):
 			(bodies[side] as Node3D).visible = false
 			_place_block_arm(side, tv)
