@@ -38,7 +38,7 @@ const SETS := {
 		# Lấy đà: rút sâu về hông phải (gần khuất mép dưới), mũi vẫn nhắm tâm; phát lực: hai tay duỗi mạnh đẩy mũi vào tâm.
 		# Tay thấp sát mép dưới, kiếm chếch lên vào tâm đủ dốc để chuôi và tay trái nằm dưới mép khung (như game kiếm thuật
 		# góc nhìn thứ nhất): chỉ thấy tay phải và lưỡi — hai cẳng tay không đè chéo lên nhau
-		"stab": [[Vector3(.42, -.5, -.16), Vector3(.12, -.22, -1.05), Vector3(.25, 1, 0)],
+		"stab": [[Vector3(.36, -.36, -.2), Vector3(.12, -.2, -1.05), Vector3(.25, 1, 0)],   # lấy đà: rút về cạnh sườn phải, vẫn trong mép dưới khung
 			[Vector3(.3, -.43, -.52), Vector3(-.02, -.04, -1.7), Vector3(.15, 1, 0)],
 			[Vector3(.24, -.46, -.7), Vector3(-.02, -.03, -1.95), Vector3(.1, 1, 0)]],
 		"over": [[Vector3(.24, .04, -.42), Vector3(.18, .92, -.32), Vector3(1, 0, 0)],
@@ -92,7 +92,9 @@ const SETS := {
 		"over": [[Vector3(.2, .08, -.34), Vector3(.16, .85, -.05), Vector3(0, -.4, .9)],
 			[Vector3(.14, -.06, -.58), Vector3(0, .45, -1.15), Vector3(0, .8, .55)],
 			[Vector3(.1, -.14, -.6), Vector3(-.5, -.6, -.95), Vector3(0, .78, -.62)]],
-		"slide": { "over": [-.16, 0.0], "slash": [-.08, 0.0] },
+		# lấy đà: tay trên (tay phải, nắm gần đầu rìu / chùy) trượt xuống sát tay dưới — vũ khí trượt lên trong tay
+		# (+), hai tay dồn ở đuôi cán cho đòn dài và mạnh; giữ nguyên suốt nhát, thu về mới trượt lại lên
+		"slide": { "over": [.25, .25], "slash": [.22, .22] },
 	},
 	"spear": {
 		# giáo: tay phải (pose) nắm cán cách đuôi một gang, sát hông phải (khuất dưới khung); tay trái nắm phía trên cán (xem HANDS),
@@ -989,6 +991,9 @@ func _over_wind(c: float) -> Array:
 	if not chop.get("eye", false): return _chop(-.05 * c, 0.0)
 	var n: Vector3 = _cn if not chop.get("edge", false) else Vector3(-1, .2, 0)
 	return [TAG_HAND + Vector3(.02, .015, .05) * c, TAG_DIR.normalized(), n]
+const WIND_COIL := .05    # cuối lấy đà nén thêm (m) — gồng lấy lực trước khi tung
+const STRIKE_A := 2.4     # chém / đâm: tốc độ ∝ e^(A·p) — tăng tới cuối pha
+static func _strike_curve(p: float) -> float: return (exp(STRIKE_A * p) - 1) / (exp(STRIKE_A) - 1)
 const WIND_REACH := .82   # lấy đà: tới thế lúc này (phần còn lại nén thêm)
 const WIND_LAG := .12     # lưỡi bắt đầu xoay trễ sau tay
 const WHIP := .07         # biên độ cổ tay trễ / quật (đơn vị tiến trình đòn)
@@ -1007,6 +1012,8 @@ func _target() -> Array:
 			# tới thế ngay); tay dẫn, lưỡi theo sau (cổ tay trễ pha); cuối pha nén thêm chút như lò xo, không rung.
 			var x := minf(1.0, p / WIND_REACH)
 			var r := x * x * (3 - 2 * x)
+			# tay trượt dọc cán xong sớm (nửa đầu lấy đà) rồi mới vung lên hết
+			var rs := smoothstep(0.0, .55, p)
 			var xd := clampf((p - WIND_LAG) / (WIND_REACH - WIND_LAG), 0, 1)
 			var rd := xd * xd * (3 - 2 * xd)
 			var c := smoothstep(WIND_REACH * .8, 1.0, p)
@@ -1014,12 +1021,12 @@ func _target() -> Array:
 				var cw: Array = _over_wind(c)
 				var pw := _lerp_pose(IDLE, cw, r, false)
 				pw[1] = (IDLE[1] as Vector3).normalized().slerp((cw[1] as Vector3).normalized(), rd)
-				return [pw, false, slide[0] * r]
+				return [pw, false, slide[0] * rs]
 			var k: Array = P[ty]
 			var pose := _lerp_pose(IDLE, k[0], r)
 			pose[1] = (IDLE[1] as Vector3).normalized().slerp((k[0][1] as Vector3).normalized(), rd)
-			pose[0] += (k[0][0] - k[1][0]).normalized() * .03 * c
-			return [pose, false, slide[0] * r]
+			pose[0] += (k[0][0] - k[1][0]).normalized() * WIND_COIL * c
+			return [pose, false, slide[0] * rs]
 		"release":
 			var k: Array = P[ty]
 			# ra đòn: tăng tốc từ đứng yên tới cực đại ngay quanh lúc chạm (giữa đường), cuối pha vẫn còn đà (không dừng ở
@@ -1035,7 +1042,14 @@ func _target() -> Array:
 					var tg: Array = _over_wind(1.0)
 					co = [(tg[0] as Vector3).lerp(co[0], kb), (tg[1] as Vector3).normalized().slerp((co[1] as Vector3).normalized(), kb), (tg[2] as Vector3).lerp(co[2], kb)]
 				return [co, true, sq]
+			# chém / đâm: lực dồn tới cuối như nhát chặt — tốc độ tăng liên tục tới cuối pha (không đạt đỉnh giữa đường rồi
+			# chùng xuống), đà chảy thẳng sang quá đà; bắt đầu từ đúng thế nén cuối lấy đà (không nhảy)
+			q = _strike_curve(p)
 			var pr := _path(k, q)
+			# đâm: mũi đi thẳng một đường (thẳng tay đẩy tới), tốc độ đều theo đường cong lực — đường cong ba điểm làm tốc
+			# độ vọt ở đầu rồi chùng giữa đường
+			if ty == "stab": pr[0] = (k[0][0] as Vector3).lerp(k[2][0], q)
+			pr[0] = (pr[0] as Vector3) + (k[0][0] - k[1][0]).normalized() * WIND_COIL * (1 - smoothstep(0, .3, q))
 			# cổ tay trễ pha (chuỗi truyền lực vai → khuỷu → cổ tay → lưỡi): nửa đầu lưỡi trễ sau tay, tới lúc chạm bắt kịp,
 			# nửa sau quật vượt qua tay
 			if ty != "stab": pr[1] = (_path(k, clampf(q - WHIP * sin(TAU * q), 0, 1)) as Array)[1]
@@ -1361,7 +1375,7 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	# vũ khí trong lúc đánh đưa gần camera hơn và sát tâm màn hình (lưỡi quét qua giữa, chiếm khung hình)
 	var eye_chop: bool = f.atk_type == "over" and chop.get("eye", false)
 	# chặt qua mắt: không kéo lại gần camera (sẽ đẩy tay lệch khỏi mặt phẳng, vệt chém bị bẻ cong)
-	var atk_w := 1.0 if f.state in ["release", "recovery", "spin", "lunge"] and not left and not eye_chop else 0.0   # lấy đà thì giữ xa: tay không che màn hình
+	var atk_w := 1.0 if (f.state in ["release", "recovery", "spin", "lunge"] or (f.state == "windup" and f.atk_type == "stab")) and not left and not eye_chop else 0.0   # lấy đà thì giữ xa: tay không che màn hình
 	near = lerpf(near, atk_w, 1 - exp(-10 * dt))
 	want_p[0] = (want_p[0] as Vector3) * Vector3(1 - .1 * near, 1, 1 - .08 * near)
 	# giáo: cả cây kéo lại gần người (về phía vai trái) — tay KayKit ngắn, để xa thì nắm tay trái hở khỏi cổ tay
@@ -1429,7 +1443,13 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 		# sau vai khi lấy đà, đi hẳn xuống dưới khung khi kết thúc), chỉ giữ trong khung lúc thủ thế và giữa đòn
 		var fw := 1.0
 		var ap := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
-		if f.atk_type == "stab" and f.state == "windup": fw = 1 - smoothstep(.4, .9, ap)   # rút về hông: được khuất mép dưới
+		# đâm: thế lấy đà đã nằm trong khung — không kéo vào khung suốt lấy đà → ra đòn (lực kéo phụ ghìm tay giữa nhát
+		# rồi buông ở cuối thành một cú giật), thu về mới bật lại
+		if f.atk_type == "stab":
+			match f.state:
+				"windup": fw = 1 - smoothstep(.0, .5, ap)
+				"release": fw = 0.0
+				"recovery": fw = smoothstep(.2, .8, ap)
 		if f.atk_type == "over" and chop.get("eye", false):
 			# chặt qua mắt: không dời tay suốt pha bổ xuống (giữ trọn trong mặt phẳng → vệt chém thẳng, không gập ở cuối)
 			match f.state:
