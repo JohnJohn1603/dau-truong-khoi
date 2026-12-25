@@ -198,3 +198,6 @@ Khung hình: 60 khung/giây (giới hạn bởi đồng bộ màn hình) trên I
 - Dao găm góc nhìn thứ nhất cầm xuôi kiểu game bắn súng: tay thấp bên phải, lưỡi chếch lên sang trái (cán vắt ngang
   lòng bàn tay, không thẳng hàng cẳng tay); chém vung ngang phải → trái,
   đâm thọc thẳng, bổ chéo từ thái dương xuống.
+- Kiếm khiên: thế đỡ nâng khiên cao hơn (che ngực, mép trên vẫn dưới tâm ngắm); nhát bổ một tay tâm quay sát vai, bán
+  kính ngắn (khuỷu gập, tay không duỗi dài ra xa); chém / bổ ra đòn 0,17 s thay 0,2 s, phần bớt cộng vào thu về (tổng
+  nhịp đòn không đổi).

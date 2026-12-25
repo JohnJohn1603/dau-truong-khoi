@@ -161,8 +161,8 @@ const CHOPS := {
 	"blade": { "eye": true, "eye_x": EYE_X, "twist": 22.0, "s": CHOP_S, "t": Vector3(-.06, -.03, -1.4), "tilt": CHOP_TILT, "th": [BLADE_TH0, -62.0], "r": [.5, .42, .44], "wrist": [12.0, 30.0], "off": 0.0 },
 	# kiếm một tay bổ: lấy đà kiếm cạnh tai phải, khuỷu gập, lưỡi dựng ngược ra sau ("tag": thay cho thế giơ thẳng tay)
 	# bổ một tay theo cùng mặt phẳng qua mắt như kiếm dài (cẳng tay quét một đường chéo thẳng, lưỡi nối dài cẳng tay —
-	# không bẻ cổ tay gập lưỡi xuống ở cuối nhát), bán kính ngắn hơn vì một tay
-	"shield": { "eye": true, "eye_x": EYE_X, "twist": 22.0, "s": CHOP_S, "t": Vector3(-.06, -.03, -1.4), "tilt": CHOP_TILT, "th": [BLADE_TH0, -62.0], "r": [.46, .4, .42], "wrist": [12.0, 30.0], "off": 0.0,
+	# không bẻ cổ tay gập lưỡi xuống ở cuối nhát), bán kính ngắn hẳn (một tay, khuỷu còn gập — không duỗi tay dài ra xa)
+	"shield": { "eye": true, "eye_x": EYE_X, "twist": 22.0, "s": Vector3(.24, -.26, -.2), "t": Vector3(-.06, -.03, -1.4), "tilt": CHOP_TILT, "th": [BLADE_TH0, -62.0], "r": [.31, .27, .29], "wrist": [12.0, 30.0], "off": 0.0,
 		"tag": [Vector3(.36, -.02, -.3), Vector3(.25, .75, .65)] },
 	"dual": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.2), "tilt": .55, "th": [58.0, -26.0], "r": [.50, .56, .52], "wrist": [30.0, -14.0], "off": 0.0 },
 	"heavy": { "eye": true, "eye_x": EYE_X, "s": CHOP_S, "t": Vector3(-.06, -.04, -1.35), "tilt": CHOP_TILT, "th": [CHOP_TH0, -62.0], "r": [.58, .42, .44], "wrist": [16.0, 30.0], "off": 0.0, "edge": true },
@@ -238,7 +238,7 @@ const ARC_C := Vector3(0, -.25, -.05)   # tâm cung quét (vai)
 # Khiên (tay trái): [vị trí, (cúi, xoay, nghiêng)]. Đặt chếch nên thấy vành và mặt sau xiên, không phải đĩa tối nhìn thẳng.
 const SHIELD := {
 	"idle": [Vector3(-.36, -.38, -.5), Vector3(.06, .8, .12)],
-	"guard": [Vector3(-.2, -.25, -.5), Vector3(.1, .42, .05)],      # mép trên dưới tâm ngắm, không che đối thủ
+	"guard": [Vector3(-.2, -.19, -.5), Vector3(.1, .42, .05)],      # nâng cao che ngực, mép trên vẫn dưới tâm ngắm
 	"cover": [Vector3(-.3, -.3, -.52), Vector3(.08, .6, .1)],       # lấy đà: khiên đưa lên che thân
 	"swing": [Vector3(-.46, -.52, -.4), Vector3(0, 1.05, .25)],     # ra đòn: kéo khiên xuống ra sau (giữ thăng bằng)
 	"stun": [Vector3(-.5, -.58, -.38), Vector3(-.1, 1.15, .35)],
