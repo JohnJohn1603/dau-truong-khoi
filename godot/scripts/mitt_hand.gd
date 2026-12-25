@@ -7,14 +7,16 @@ const R_IN := .0155          # bán kính lỗ nắm (cán thử .014)
 const T := .027              # bề dày khối ngón
 const X0 := -.056            # mép ngón út
 const X1 := .05              # mép ngón trỏ
-const WRIST_Y := -.088
+const WRIST_Y := -.074
 const WRAP := [-.6, 4.35]    # góc cuộn khối ngón (rad): từ phía mu, qua đỉnh, vòng về lòng bàn tay
+const NU := 10; const NV := 6; const NA := 12; const NP := 10   # ít mặt: low-poly mặt phẳng như găng Normalgon
+static var FACETED := true
 static var _cache := {}
 
 static func _spow(v: float, e: float) -> float: return signf(v) * pow(absf(v), e)
 
 # siêu elip khối: tâm c, nửa cạnh h, độ vuông e (nhỏ = vuông hơn), xoay bởi basis b
-static func _blob(st: SurfaceTool, c: Vector3, h: Vector3, e: float, b := Basis(), nu := 14, nv := 10) -> void:
+static func _blob(st: SurfaceTool, c: Vector3, h: Vector3, e: float, b := Basis(), nu := NU, nv := NV) -> void:
 	var base := _n
 	for j in nv + 1:
 		var v := -PI / 2 + PI * j / nv
@@ -29,7 +31,7 @@ static func _blob(st: SurfaceTool, c: Vector3, h: Vector3, e: float, b := Basis(
 			st.add_index(a + 1); st.add_index(d); st.add_index(d + 1)
 
 # ống quét theo cung tròn quanh trục X: tiết diện siêu elip (nửa rộng hx dọc X, nửa dày ht theo bán kính), hai đầu thu tròn
-static func _sweep(st: SurfaceTool, xc: float, hx: float, rc: float, ht: float, a0: float, a1: float, e: float, cap0: bool, cap1: bool, na := 26, np := 16, xs := 0.0) -> void:
+static func _sweep(st: SurfaceTool, xc: float, hx: float, rc: float, ht: float, a0: float, a1: float, e: float, cap0: bool, cap1: bool, na := NA, np := NP, xs := 0.0) -> void:
 	var base := _n
 	for k in na + 1:
 		var f := float(k) / na
@@ -73,9 +75,15 @@ static func bake(side: String, _anim: String = "", _t: float = 0.0) -> Dictionar
 		var ra: Array = (r.mesh as ArrayMesh).surface_get_arrays(0)
 		var mv: PackedVector3Array = ra[Mesh.ARRAY_VERTEX]; var mn: PackedVector3Array = ra[Mesh.ARRAY_NORMAL]
 		for i in mv.size(): mv[i].z = -mv[i].z; mn[i].z = -mn[i].z
-		var ix: PackedInt32Array = ra[Mesh.ARRAY_INDEX]
-		for k in range(0, ix.size(), 3): var ti := ix[k + 1]; ix[k + 1] = ix[k + 2]; ix[k + 2] = ti
-		ra[Mesh.ARRAY_VERTEX] = mv; ra[Mesh.ARRAY_NORMAL] = mn; ra[Mesh.ARRAY_INDEX] = ix
+		if ra[Mesh.ARRAY_INDEX] != null:
+			var ix: PackedInt32Array = ra[Mesh.ARRAY_INDEX]
+			for k in range(0, ix.size(), 3): var ti := ix[k + 1]; ix[k + 1] = ix[k + 2]; ix[k + 2] = ti
+			ra[Mesh.ARRAY_INDEX] = ix
+		else:
+			for k in range(0, mv.size(), 3):
+				var tv := mv[k + 1]; mv[k + 1] = mv[k + 2]; mv[k + 2] = tv
+				var tn := mn[k + 1]; mn[k + 1] = mn[k + 2]; mn[k + 2] = tn
+		ra[Mesh.ARRAY_VERTEX] = mv; ra[Mesh.ARRAY_NORMAL] = mn
 		var lm := ArrayMesh.new(); lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ra)
 		var w: Vector3 = r.wrist; w.z = -w.z
 		_cache[side] = { mesh = lm, wrist = w, width = r.width }
@@ -94,6 +102,9 @@ static func bake(side: String, _anim: String = "", _t: float = 0.0) -> Dictionar
 	var arr := []; arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = _V; arr[Mesh.ARRAY_NORMAL] = _N; arr[Mesh.ARRAY_INDEX] = _I
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	if FACETED:
+		var fs := SurfaceTool.new(); fs.create_from(am, 0); fs.deindex(); fs.generate_normals()
+		am = fs.commit()
 	var out := { mesh = am, wrist = Vector3(xm - .004, WRIST_Y, -R_IN * .4), width = X1 - X0 }
 	_cache[side] = out
 	return out

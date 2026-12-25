@@ -493,7 +493,7 @@ func _place_block_arm(side: String, slot_vm: Transform3D) -> void:
 		var z := h.cross(av).normalized()
 		var empty := side == "l" and left_empty
 		var bk := _hand_bake(side, empty)
-		var wl: Vector3 = bk.wrist * _hand_scale() * (FIST_1H if not two_hand else 1.0)
+		var wl: Vector3 = bk.wrist * _hand_scale() * (_fist_1h() if not two_hand else 1.0)
 		wrist = o + h * wl.x + av * wl.y + z * wl.z
 		ik = _arm_ik(side, wrist); sh = ik[0]; elbow = ik[1]
 		dir = (elbow - wrist).normalized()
@@ -652,7 +652,8 @@ const FIST_J := .03      # bề dày má ngón
 const THUMB_W := .036
 const FINGER_EXT := .028  # má bốn ngón kéo xuống quá đáy cán
 const FIST_FILL := .3    # ánh sáng bù cho nắm tay
-const FIST_1H := 1.15
+const FIST_1H := 1.15   # PSX / Quaternius; găng mitt dùng MITT_1H
+const MITT_1H := .9
 const PSX_ARM_W := [.8, .84]   # bàn tay PSX: cổ tay, tay áo thon hơn (cổ tay to hơn bàn tay trông như ống)
 const PSX_WRIST_IN := .012   # bao cổ tay lấn vào cổ bàn tay PSX (che khe nối)
 const PSX_CUFF_FLARE := true
@@ -660,7 +661,8 @@ const PSX_CUFF := [.056, .047, 1.0]   # cổ tay áo loe: [bán kính miệng (p
 const PSX_CUFF_LEN := .07
 static var hand_model := "mitt"   # mitt: găng hoạt hình dựng bằng code (mitt_hand.gd); quat: găng Quaternius (CC0); psx: tay có ngón (PSX, CC0)
 const QUAT_SCALE := 1.05
-const MITT_SCALE := 1.3
+const MITT_SCALE := 1.05
+static func _fist_1h() -> float: return MITT_1H if hand_model == "mitt" else FIST_1H
 static func _hand_scale() -> float: return QUAT_SCALE if hand_model == "quat" else MITT_SCALE if hand_model == "mitt" else PSX_SCALE
 static func _hand_bake(side: String, empty: bool) -> Dictionary:
 	if hand_model == "quat": return QuatHand.bake(side.to_upper())
@@ -689,7 +691,7 @@ func _place_fist(side: String, slot_vm: Transform3D, wrist_vm: Vector3) -> void:
 	var L := clampf(a.length(), .02, .16); a = a.normalized() if a.length() > .001 else slot_vm.basis.x.normalized()
 	var z := h.cross(a).normalized()
 	# vũ khí một tay: nắm tay to hơn chút cho khối bốn ngón trồi khỏi cổ tay áo
-	var k := FIST_1H if not two_hand else 1.0
+	var k := _fist_1h() if not two_hand else 1.0
 	fr.transform = Transform3D(Basis(h, a, z).scaled_local(Vector3.ONE * k), o)
 	L /= k
 	fr.visible = true
