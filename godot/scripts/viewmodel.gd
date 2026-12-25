@@ -64,10 +64,13 @@ const SETS := {
 		"idle": [Vector3(.28, -.3, -.5), Vector3(.12, .28, -.95), Vector3(.9, .2, .3)],
 		"guard": [Vector3(.34, -.36, -.44), Vector3(.42, .18, -.9), Vector3(.9, .2, .3)],
 		"stun": [Vector3(.46, -.5, -.4), Vector3(.75, -.05, -.9), Vector3(1, 0, 0)],
-		"slash": [[Vector3(.5, -.24, -.38), Vector3(1.3, -.04, -.1), Vector3(0, 1, 0)],
-			[Vector3(.14, -.29, -.52), Vector3(-.3, -.25, -1.4), Vector3(0, 1, 0)],
-			[Vector3(-.2, -.32, -.5), Vector3(-1.05, -.36, -.82), Vector3(0, 1, 0)]],
-		"stab": [[Vector3(.36, -.3, -.28), Vector3(.12, -.04, -1.05), Vector3(1, .2, 0)],
+		# chém một tay: lấy đà nâng kiếm ngang vai phải, khuỷu gập, lưỡi dựng chếch ra sau (không bẻ cổ tay cho lưỡi nằm
+		# bẹt ra mép); chém chéo từ trên phải xuống dưới trái, kết thúc lưỡi chúc xuống trước khiên (không cắm vào khiên)
+		"slash": [[Vector3(.44, -.16, -.34), Vector3(.82, .42, .02), Vector3(.35, .25, .9)],
+			[Vector3(.14, -.28, -.54), Vector3(-.32, -.3, -1.4), Vector3(0, 1, .25)],
+			[Vector3(-.06, -.38, -.5), Vector3(-.78, -.72, -.78), Vector3(0, 1, 0)]],
+		# đâm một tay: lấy đà rút về sườn phải, xa mắt (lưỡi không chắn sát camera)
+		"stab": [[Vector3(.38, -.38, -.2), Vector3(.14, -.12, -1.05), Vector3(1, .2, 0)],
 			[Vector3(.28, -.24, -.55), Vector3(.02, 0, -1.35), Vector3(1, .2, 0)],
 			[Vector3(.25, -.22, -.7), Vector3(.02, 0, -1.5), Vector3(1, .2, 0)]],
 		"over": [[Vector3(.24, .04, -.42), Vector3(.18, .92, -.32), Vector3(1, 0, 0)],
@@ -120,20 +123,23 @@ const SETS := {
 			[Vector3(.4, -.06, -.58), Vector3(0, -.2, -2.3), Vector3(1, 0, 0)],
 			[Vector3(.36, -.12, -.66), Vector3(0, -.3, -2.45), Vector3(1, 0, 0)]],
 	},
-	"dagger": { # cầm ngược: lưỡi chìa ra dưới nắm tay, nằm ngang sang trái để không bị nắm tay che
-		"idle": [Vector3(.24, -.22, -.45), Vector3(-.04, -.32, -.56), Vector3(0, 1, 0)],
-		"guard": [Vector3(.06, -.1, -.42), Vector3(-.28, .0, -.46), Vector3(0, 0, 1)],
-		"stun": [Vector3(.44, -.46, -.4), Vector3(.3, -.62, -.5), Vector3(0, 1, 0)],
-		"slash": [[Vector3(.46, -.04, -.38), Vector3(.42, -.36, -.44), Vector3(1, 0, 0)],
-			[Vector3(.1, -.12, -.5), Vector3(-.2, -.2, -.62), Vector3(0, 1, 0)],
-			[Vector3(-.3, -.24, -.44), Vector3(-.56, -.3, -.38), Vector3(0, 1, 0)]],
-		"stab": [[Vector3(.32, -.18, -.28), Vector3(.06, -.24, -.34), Vector3(0, 1, 0)],
-			[Vector3(.22, -.1, -.55), Vector3(-.08, -.18, -.62), Vector3(0, 1, 0)],
-			[Vector3(.2, -.08, -.68), Vector3(-.1, -.16, -.76), Vector3(0, 1, 0)]],
-		"over": [[Vector3(.22, .14, -.36), Vector3(0, .06, -.5), Vector3(0, 1, 0)],
-			[Vector3(.14, -.02, -.52), Vector3(-.08, -.22, -.64), Vector3(1, 0, 0)],
-			[Vector3(.1, -.18, -.56), Vector3(-.06, -.48, -.62), Vector3(1, 0, 0)]],
+	"dagger": { # cầm xuôi kiểu dao găm bắn súng góc nhìn thứ nhất: tay thấp bên phải, lưỡi chĩa tới hơi hếch lên vào giữa,
+		# mặt lưỡi dựng (lưỡi sắc quay xuống); chém = vung ngang chéo phải → trái, đâm = rút về sườn rồi thọc thẳng tới
+		"idle": [Vector3(.26, -.3, -.46), Vector3(-.22, .38, -1), Vector3(1, .1, -.2)],
+		"guard": [Vector3(.12, -.16, -.42), Vector3(-.15, .9, -.4), Vector3(1, 0, .1)],
+		"stun": [Vector3(.42, -.46, -.4), Vector3(.3, .3, -.8), Vector3(1, 0, 0)],
+		"slash": [[Vector3(.42, -.22, -.44), Vector3(.55, .35, -.8), Vector3(0, 1, .3)],
+			[Vector3(.08, -.24, -.58), Vector3(-.35, .1, -1), Vector3(0, 1, 0)],
+			[Vector3(-.26, -.34, -.46), Vector3(-.95, -.15, -.45), Vector3(0, 1, 0)]],
+		"stab": [[Vector3(.34, -.3, -.26), Vector3(-.05, .25, -1), Vector3(1, 0, 0)],
+			[Vector3(.2, -.24, -.56), Vector3(-.12, .12, -1), Vector3(1, 0, 0)],
+			[Vector3(.12, -.2, -.72), Vector3(-.15, .08, -1), Vector3(1, 0, 0)]],
+		# đòn trên: giơ dao cạnh thái dương phải rồi bổ chéo xuống qua tâm ngắm
+		"over": [[Vector3(.34, -.08, -.44), Vector3(.12, .85, -.5), Vector3(1, 0, .2)],
+			[Vector3(.16, -.14, -.56), Vector3(-.1, .25, -1), Vector3(1, 0, 0)],
+			[Vector3(0, -.38, -.5), Vector3(-.15, -.75, -.65), Vector3(1, 0, 0)]],
 	},
+
 }
 
 # Nhát chặt (góc nhìn thứ nhất): cánh tay quay quanh vai phải trong một mặt phẳng đi qua vai và điểm nhắm ngay tâm ngắm
@@ -153,12 +159,14 @@ const CHOPS := {
 	# hình (như game kiếm thuật góc nhìn thứ nhất: cẳng tay quét một đường chéo thẳng từ trên phải xuống qua tâm ngắm).
 	# th: lấy đà ~110° (tay vòng ra sau vai phải, khuất trên khung) → kết thúc ~−65° (đi hẳn xuống dưới khung)
 	"blade": { "eye": true, "eye_x": EYE_X, "twist": 22.0, "s": CHOP_S, "t": Vector3(-.06, -.03, -1.4), "tilt": CHOP_TILT, "th": [BLADE_TH0, -62.0], "r": [.5, .42, .44], "wrist": [12.0, 30.0], "off": 0.0 },
-	"shield": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.4), "tilt": .55, "th": [58.0, -24.0], "r": [.52, .58, .54], "wrist": [26.0, -18.0], "off": 0.0 },
+	# kiếm một tay bổ: lấy đà kiếm cạnh tai phải, khuỷu gập, lưỡi dựng ngược ra sau ("tag": thay cho thế giơ thẳng tay)
+	"shield": { "s": Vector3(.3, -.16, -.3), "t": Vector3(-.06, -.05, -1.4), "tilt": .55, "th": [58.0, -24.0], "r": [.42, .48, .46], "wrist": [26.0, -18.0], "off": 0.0,
+		"tag": [Vector3(.36, -.02, -.3), Vector3(.25, .75, .65)] },
 	"dual": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.2), "tilt": .55, "th": [58.0, -26.0], "r": [.50, .56, .52], "wrist": [30.0, -14.0], "off": 0.0 },
 	"heavy": { "eye": true, "eye_x": EYE_X, "s": CHOP_S, "t": Vector3(-.06, -.04, -1.35), "tilt": CHOP_TILT, "th": [CHOP_TH0, -62.0], "r": [.58, .42, .44], "wrist": [16.0, 30.0], "off": 0.0, "edge": true },
 	# giáo: đòn trên là đâm từ trên vai xuống (theo SETS.spear.over), không chặt — "path": dùng đường ba điểm thay cho cung chặt
 	"spear": { "path": true, "s": Vector3(.3, -.14, -.3), "t": Vector3(-.08, -.05, -1.8), "tilt": .55, "th": [50.0, -18.0], "r": [.52, .58, .54], "wrist": [10.0, -4.0], "off": 0.0 },
-	"dagger": { "s": Vector3(.3, -.12, -.3), "t": Vector3(-.06, -.1, -1.0), "tilt": .55, "th": [58.0, -24.0], "r": [.12, .52, .48], "wrist": [6.0, -10.0], "off": -70.0 },
+	"dagger": { "path": true, "s": Vector3(.3, -.12, -.3), "t": Vector3(-.06, -.1, -1.0), "tilt": .55, "th": [58.0, -24.0], "r": [.12, .52, .48], "wrist": [6.0, -10.0], "off": -70.0 },
 }
 var chop: Dictionary
 var blade_len := 1.0       # khoảng cách tay → mũi (không gian tay cầm)
@@ -220,6 +228,10 @@ static func _prep(src: Dictionary) -> Dictionary:
 		else: out[k] = [v[0], (v[1] - v[0]).normalized(), v[2]]
 	return out
 
+const SHIELD_ATTACH := Vector3(0, -.03, .035)   # dời model khiên trong khung tay cầm: mặt sau sát cẳng tay
+const STRAP_D := .2                    # quai cẳng tay cách tay cầm (về phía khuỷu)
+const STRAP_Z := -.005
+const STRAP_SIZE := Vector3(.15, .045, .13)
 const ARC_C := Vector3(0, -.25, -.05)   # tâm cung quét (vai)
 # Khiên (tay trái): [vị trí, (cúi, xoay, nghiêng)]. Đặt chếch nên thấy vành và mặt sau xiên, không phải đĩa tối nhìn thẳng.
 const SHIELD := {
@@ -257,19 +269,40 @@ var jolt_r := Vector3.ZERO   # dội (góc)
 var land := 0.0
 var shield_t := Transform3D(Basis.from_euler(SHIELD.idle[1]), SHIELD.idle[0])
 
+## Khiên quai da (enarmes): cẳng tay trái luồn qua quai, áp dọc mặt sau khiên; bàn tay nắm thanh ngang vuông góc với
+## cẳng tay. Cánh tay quyết định khiên (không phải ngược lại): khuỷu giải IK tự nhiên từ vai tới tay cầm H, khiên dựng
+## theo cẳng tay — trục Y của khiên dọc cẳng tay (khuỷu → tay), mặt khiên chứa cẳng tay, hướng mặt lấy gần nhất với tư thế
+## đích (sb0). Đỡ / đập khiên: tay và cẳng tay đi tới đâu khiên theo tới đó như một khối.
+func _shield_on_arm(H: Vector3, sb0: Basis) -> Transform3D:
+	var ik := _arm_ik("l", H)
+	var F := ((ik[1] as Vector3) - H).normalized()          # tay → khuỷu
+	var z0 := sb0.z.normalized()                              # phía người cầm (mặt sau khiên)
+	var Zs := z0 - F * z0.dot(F)
+	if Zs.length() < .05: Zs = sb0.x.cross(F)
+	Zs = Zs.normalized()
+	var Ys := -F
+	return Transform3D(Basis(Ys.cross(Zs), Ys, Zs), H)
+
 func _shield_target() -> Transform3D:
 	var p := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
 	var a: Array = SHIELD.idle; var b: Array = SHIELD.idle; var u := 1.0
 	match f.state:
 		"parry", "stance": a = SHIELD.guard; b = a
-		"wall": a = SHIELD.wall; b = a
+		"wall": a = SHIELD.guard; b = SHIELD.wall; u = smoothstep(0, .18, p)
 		"windup": b = SHIELD.cover; u = minf(1, p / .6)
 		"release": a = SHIELD.cover; b = SHIELD.swing; u = smoothstep(0, 1, p)
 		"recovery": a = SHIELD.swing; b = SHIELD.idle; u = smoothstep(.1, 1, p)
 		"stun", "recoil": a = SHIELD.stun; b = a
 		"kick", "lunge": b = SHIELD.cover
 	var pos: Vector3 = (a[0] as Vector3).lerp(b[0], u); var rot: Vector3 = (a[1] as Vector3).lerp(b[1], u)
+	# tường khiên vào thế bằng một cú húc: vai + khuỷu đẩy khiên tới rồi rút về giữ thế (khiên theo cẳng tay)
+	if f.state == "wall": pos += SHIELD_BASH * _bash_k(p)
 	return Transform3D(Basis.from_euler(rot), pos)
+
+const SHIELD_BASH := Vector3(.03, .03, -.17)
+static func _bash_k(p: float) -> float:
+	var x := clampf(p / .28, 0, 1)
+	return sin(pow(x, .7) * PI) * (1 - .35 * x)
 var slide := 0.0
 const LEFT_FLIP := Basis(Vector3.UP, PI)   # tay trái ôm chuôi từ phía đối diện           # vũ khí trượt dọc tay phải (đơn vị không gian tay cầm)
 var was_air := false
@@ -286,6 +319,8 @@ func setup(fighter) -> void:
 	wp = WeaponModel.build(f.weapon.id)
 	grip = Node3D.new(); add_child(grip)
 	wp.w.scale = Vector3.ONE * .78; grip.add_child(wp.w)
+	# dao găm góc nhìn thứ nhất cầm xuôi: model có lưỡi theo −Y (cầm ngược) → lật nửa vòng để lưỡi ra phía ngón cái
+	if wp.kind == "dagger": wp.w.rotate_object_local(Vector3.BACK, PI)
 	two_hand = not (wp.kind in ["shield", "dual", "dagger"])
 	P = _prep(SETS[{ "axe": "heavy", "mace": "heavy", "spear": "spear", "dagger": "dagger", "dual": "dual", "shield": "shield" }.get(wp.kind, "blade")])
 	IDLE = P.idle; cur = IDLE.duplicate()
@@ -304,6 +339,17 @@ func setup(fighter) -> void:
 	if wp.off: wp.off.scale = Vector3.ONE * .72; off_grip.add_child(wp.off)
 	for n in find_children("*", "GeometryInstance3D", true, false): n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fp_materials(self)
+	if wp.kind == "shield":
+		# mặt khiên áp sát cẳng tay (không hở khoảng không giữa tay và khiên); quai da quanh cẳng tay gần khuỷu + thanh nắm
+		wp.off.position = SHIELD_ATTACH
+		var leather := _fp_mat(_mat("leather:#5a3a22"))
+		var strap := MeshInstance3D.new(); var sbm := BoxMesh.new(); sbm.size = STRAP_SIZE; strap.mesh = sbm
+		strap.position = Vector3(0, -STRAP_D, STRAP_Z); strap.material_override = leather; off_grip.add_child(strap)
+		var pad := MeshInstance3D.new(); var pbm := BoxMesh.new(); pbm.size = Vector3(STRAP_SIZE.x * .8, STRAP_D + .04, .012); pad.mesh = pbm
+		pad.position = Vector3(0, -STRAP_D * .5, SHIELD_ATTACH.z - .085); pad.material_override = leather; off_grip.add_child(pad)
+		var bar := MeshInstance3D.new(); var bbm := BoxMesh.new(); bbm.size = Vector3(.13, .03, .03); bar.mesh = bbm
+		bar.material_override = _fp_mat(_mat("wood:#6b4a2e")); off_grip.add_child(bar)
+		for n in [strap, pad, bar]: (n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if wp.kind == "shield": # mặt sau khiên quay lưng với nắng nên rất tối: làm sáng riêng bản góc nhìn thứ nhất
 		for mi: MeshInstance3D in wp.off.find_children("*", "MeshInstance3D", true, false):
 			if mi.material_override:
@@ -989,6 +1035,9 @@ const TAG_HAND := Vector3(.4, -.22, -.42)
 const TAG_DIR := Vector3(.3, .8, .6)
 const TAG_BLEND := .45   # phần đầu pha ra đòn: tay rời vai nhập vào cung chặt
 func _over_wind(c: float) -> Array:
+	if chop.has("tag"):
+		var tg: Array = chop.tag
+		return [(tg[0] as Vector3) + Vector3(.015, .01, .04) * c, (tg[1] as Vector3).normalized(), _cn]
 	if not chop.get("eye", false): return _chop(-.05 * c, 0.0)
 	var n: Vector3 = _cn if not chop.get("edge", false) else Vector3(-1, .2, 0)
 	return [TAG_HAND + Vector3(.02, .015, .05) * c, TAG_DIR.normalized(), n]
@@ -1058,7 +1107,7 @@ func _target() -> Array:
 			if ty == "over" and not chop.get("path", false):
 				var sq := lerpf(slide[0], slide[1], smoothstep(0, SLIDE_DONE, q))
 				var co: Array = _chop(q, sq)
-				if chop.get("eye", false):
+				if chop.get("eye", false) or chop.has("tag"):
 					# từ thế vác vai phải vào cung chặt: tay rời vai đi lên – ra trước rồi bổ xuống theo cung (liền mạch, không
 					# nhảy: q = 0 đúng bằng thế lấy đà)
 					var kb := smoothstep(0, TAG_BLEND, q)
@@ -1360,6 +1409,7 @@ var torso_lift := 0.0  # vai nhô lên (đòn bổ lấy đà)
 func _torso_target() -> Vector2:
 	var p := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
 	var ty = f.atk_type
+	if f.state == "wall" and wp.kind == "shield": return Vector2(_bash_k(p) * .9, 0)   # húc khiên: vai trái dồn tới (vai phải lùi)
 	if not f.state in ["windup", "release", "recovery"] or ty == null: return Vector2.ZERO
 	var w := 0.0
 	match f.state:
@@ -1532,7 +1582,9 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	if wp.kind == "shield":
 		var st := _shield_target()
 		shield_t = shield_t.interpolate_with(st, 1 - exp(-(26.0 if f.state == "release" else 15.0) * dt))
-		off_grip.transform = Transform3D(Basis.from_euler(rot_off * .6) * shield_t.basis, shield_t.origin + Vector3(-extra.x, extra.y, extra.z))
+		var sb0: Basis = Basis.from_euler(rot_off * .6) * shield_t.basis
+		var H: Vector3 = shield_t.origin + Vector3(-extra.x, extra.y, extra.z)
+		off_grip.transform = _shield_on_arm(H, sb0)
 	if body:
 		var lt: Transform3D
 		if two_hand: lt = Transform3D(grip.transform.basis * LEFT_FLIP, grip.transform * (Vector3(0, hand_l_eff * .78 + slide + base_slide, 0)))

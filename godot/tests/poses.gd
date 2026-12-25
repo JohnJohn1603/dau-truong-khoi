@@ -64,6 +64,27 @@ func _ready() -> void:
 		var MM := Image.create(480 * 5, 270 * ((tl.size() + 4) / 5), false, tl[0].get_format())
 		for i in tl.size(): MM.blit_rect(tl[i], Rect2i(0, 0, 480, 270), Vector2i(i % 5 * 480, i / 5 * 270))
 		MM.save_png(out); print("đã chụp ", out); get_tree().quit(); return
+	if fpv and OS.has_environment("WALLSEQ"): # húc khiên / tường khiên: chuỗi khung theo thời gian (giây)
+		var tl := []
+		f.state = "wall"; f.dur = 1.35; f.atk_type = null; f.t = 0.0
+		for tm in [0.0, .08, .16, .24, .32, .45, .7, 1.0, 1.3]:
+			while f.t < tm - 1e-4:
+				f.t = minf(tm, f.t + 1.0 / 120); v.update(1.0 / 120); vm.update(1.0 / 120, 0, 0)
+				cam.global_position = v.eye_pos() + Vector3(0, .02, -.06); cam.rotation = vm.cam_rot; cam.position += cam.basis * vm.cam_pos; cam.fov = 85 + vm.fov_add
+				await get_tree().process_frame
+			if tm == 0.0:
+				for i in 60: vm.update(1.0 / 120, 0, 0); await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image(); img.resize(480, 270); tl.append(img)
+		f.state = "idle"
+		for i in 60:
+			v.update(1.0 / 60); vm.update(1.0 / 60, 0, 0); cam.global_position = v.eye_pos() + Vector3(0, .02, -.06); cam.rotation = vm.cam_rot
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var im2 := get_viewport().get_texture().get_image(); im2.resize(480, 270); tl.append(im2)
+		var MM := Image.create(480 * 5, 270 * 2, false, tl[0].get_format())
+		for i in tl.size(): MM.blit_rect(tl[i], Rect2i(0, 0, 480, 270), Vector2i(i % 5 * 480, i / 5 * 270))
+		MM.save_png(out); print("đã chụp ", out); get_tree().quit(); return
 	if fpv and OS.has_environment("STATES"): # lưới trạng thái: [trạng thái, t, dur, nhãn]
 		var T := [["dodge", .1, .2], ["dash", .15, .5], ["dash", .38, .5], ["lunge", .35, .75], ["lunge", .6, .75],
 			["spin", .35, 1.3], ["spin", .62, 1.3], ["stance", .3, .55], ["wall", .5, 1.35], ["stun", .25, .8],

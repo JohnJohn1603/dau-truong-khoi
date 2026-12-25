@@ -189,4 +189,10 @@ Khung hình: 60 khung/giây (giới hạn bởi đồng bộ màn hình) trên I
   phần đường, phần còn lại lắng chậm (đâm lắng chậm hơn); lò xo gần tới hạn (không nảy); camera giữ thế theo đà.
 - Rìu, chùy (kỹ thuật trượt tay): giơ lên hai tay vẫn cách nhau; bổ / chém xuống tay trên trượt về sát tay dưới trong nửa
   đầu cú đánh, giữ ở đuôi cán tới hết nhát; thu về tay trên nắm lại lên cao.
-
+- Khiên quai da (enarmes): cẳng tay trái luồn qua quai, bàn tay nắm thanh ngang sau khiên; cánh tay giải IK từ vai tới
+  tay cầm rồi khiên dựng theo cẳng tay (trục khiên dọc cẳng tay), nên đỡ / húc khiên / thu về khiên và cẳng tay đi như
+  một khối. Tường khiên vào thế bằng một cú húc: vai + khuỷu đẩy khiên tới rồi rút về giữ thế.
+- Kiếm ngắn (đi với khiên): chém lấy đà nâng kiếm ngang vai phải, kết thúc trước khiên; bổ lấy đà kiếm cạnh tai phải
+  (khuỷu gập, không giơ thẳng tay); đâm lấy đà rút về sườn.
+- Dao găm góc nhìn thứ nhất cầm xuôi kiểu game bắn súng: tay thấp bên phải, lưỡi chĩa tới; chém vung ngang phải → trái,
+  đâm thọc thẳng, bổ chéo từ thái dương xuống.
