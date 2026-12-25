@@ -363,6 +363,7 @@ var bodies := {}
 var fists := {}           # nắm tay khối riêng cho góc nhìn thứ nhất (thay bàn tay "găng hộp" KayKit khi cầm vũ khí)
 var cubes := {}           # tay khối vuông kiểu voxel (xem _place_cube_arm)
 static var arm_style := "finger"   # cube: mỗi tay một khối hộp thẳng, đầu khối là bàn tay; finger: tay khối hai đoạn + bàn tay có ngón PSX
+var dbg := {}            # số đo cho test (tests/motion.gd)
 var blocks := {}          # cẳng tay khối riêng cho góc nhìn thứ nhất (xem _place_block_arm)
 ## Tay khối góc nhìn thứ nhất thay tay KayKit: "spear" (chỉ khi cầm giáo), "all", "off". Tay KayKit kiểu chibi rất ngắn —
 ## vũ khí dài (giáo) bắt tay với xa thì vai bị kéo ra trước mặt hoặc hở cổ tay; tay khối dài đúng tỉ lệ người, màu lấy từ
@@ -440,6 +441,13 @@ func _make_block_arm(sleeve: Color, cuff: Color) -> Node3D:
 ## thì vai trượt theo hướng bàn tay (vẫn ngoài khung) để khuỷu luôn gập nhẹ, không duỗi thẳng thành sào.
 const BLOCK_SHOULDER := { "r": Vector3(.4, -.6, .25), "l": Vector3(-.38, -.6, .25) }
 const BLOCK_POLE := { "r": Vector3(.8, -1, .15), "l": Vector3(-.8, -1, .15) }   # khuỷu chĩa xuống, ra ngoài
+const TWO_HAND_L_SH := Vector3(.12, .02, -.16)
+const TORSO_Z := .08   # vai tiến / lùi theo thân vặn (m)
+const ELBOW_SOLVE := true
+const ELBOW_HYST := .5   # khuỷu không nhảy giữa hai nghiệm xa nhau
+const ELBOW_EASE := .06   # khuỷu dời dần về vị trí tốt nhất (mỗi lần giải)
+const ELBOW_NAT := .25   # giá khuỷu lệch khỏi hướng tự nhiên (so với độ lệch cổ tay)
+var _elbow_phi := {}
 const SH_LIFT_Y := [-.05, .4]
 const SH_LIFT := Vector3(.1, .42, -.1)
 const ARM_UP_LEN := .56
@@ -456,9 +464,36 @@ func _seg(mi: Node3D, from: Vector3, to: Vector3, up_hint: Vector3, w := 1.0) ->
 	mi.visible = true
 	mi.transform = Transform3D(b.scaled_local(Vector3(w, L, w)), (from + to) / 2)
 
+var _wl_q := Quaternion()
+const WRIST_MAX := 35.0   # độ lệch cổ tay tối đa (độ)
+## Trả hướng cán đã kẹp sao cho cẳng tay (IK tới o) lệch khỏi mặt phẳng vuông góc cán không quá WRIST_MAX.
+func _wrist_limit(side: String, o: Vector3, h: Vector3, _n: Vector3) -> Vector3:
+	var hn := h.normalized()
+	# khuỷu tự nhiên (không qua bộ chọn khuỷu có trạng thái): phép kẹp là hàm liên tục của vị trí tay + hướng cán
+	var ik := _arm_ik(side, o)
+	var fd := (o - (ik[1] as Vector3)).normalized()
+	var c := fd.dot(hn)
+	var lim := sin(deg_to_rad(WRIST_MAX))
+	if absf(c) <= lim: return h
+	var ax := fd.cross(hn)
+	var al := ax.length()
+	if al < 1e-4: return h
+	ax /= al
+	var rot := acos(signf(c) * lim) - acos(clampf(c, -1, 1))
+	# cán gần song song cẳng tay: trục quay không ổn định → hiệu chỉnh nhỏ dần về 0 (không lật lưỡi)
+	rot *= smoothstep(.1, .35, al)
+	return hn.rotated(ax, rot) * h.length()
+
 ## IK hai đoạn từ vai cố định tới điểm o: trả [vai, khuỷu].
-func _arm_ik(side: String, o: Vector3) -> Array:
+func _arm_ik(side: String, o: Vector3, shaft := Vector3.ZERO) -> Array:
 	var sh: Vector3 = BLOCK_SHOULDER[side]
+	# vai theo thân vặn: lấy đà vai phải lùi ra sau + hạ, vai trái nhô tới; ra đòn ngược lại (song đao tay trái đánh thì
+	# đảo chiều); đòn bổ: hai vai nhô lên lúc lấy đà
+	var tsg := -1.0 if (wp and wp.kind == "dual" and f and f.hand == 1) else 1.0
+	# cầm hai tay: vai trái xoay tới trước, vào trong (thân hơi nghiêng về vũ khí) — cánh tay trái còn gập khuỷu, không
+	# duỗi thẳng tới đuôi cán (duỗi thẳng thì cổ tay trái phải bẻ gập theo cán)
+	if side == "l" and two_hand and wp and wp.kind != "spear": sh += TWO_HAND_L_SH
+	sh += Vector3(-.03 * torso * tsg, -.02 * absf(torso), TORSO_Z * torso * tsg * signf(sh.x)) + Vector3(0, .05, 0) * torso_lift
 	# tay giơ cao (lấy đà bổ): vai nhô lên + dạt ra ngoài như người thật giơ tay — cánh tay đi sát mép khung, không
 	# chạy chéo một dải lớn từ góc dưới lên giữa màn hình
 	var lift := smoothstep(SH_LIFT_Y[0], SH_LIFT_Y[1], o.y)
@@ -473,11 +508,34 @@ func _arm_ik(side: String, o: Vector3) -> Array:
 	pole = pole.lerp(Vector3(signf(pole.x) * 1.0, .25, .5), lift)
 	var pp := (pole - dn * pole.dot(dn)).normalized()
 	var ca := clampf((a * a + d * d - b * b) / (2 * a * d), -1, 1)
-	return [sh, sh + dn * a * ca + pp * a * sqrt(1 - ca * ca)]
+	var sa := sqrt(1 - ca * ca)
+	if shaft != Vector3.ZERO and ELBOW_SOLVE:
+		# khuỷu chọn trên vòng tròn khả dĩ (quanh trục vai → tay) sao cho cẳng tay gần vuông góc với cán: cổ tay gần
+		# thẳng (người thật chỉ lệch cổ tay quay / trụ ~20–35°), không bẻ gập để bàn tay "dán" vào cán. Ưu tiên khuỷu gần
+		# hướng tự nhiên (thõng xuống, ra ngoài) và không nhảy góc giữa các khung.
+		var hn := shaft.normalized()
+		var best := 1e9; var bphi := 0.0
+		var prev: float = _elbow_phi.get(side, 0.0)
+		for i in 21:
+			var phi := deg_to_rad(-100.0 + 10.0 * i)
+			var q := pp.rotated(dn, phi)
+			var el := sh + dn * a * ca + q * a * sa
+			var fd := (o - el).normalized()
+			var dev := absf(fd.dot(hn))
+			# khuỷu không vểnh cao hơn bàn tay / chĩa vào giữa người
+			# trọng lực: khuỷu thấp hơn trung điểm vai – tay (không xoè ngang thành "cánh gà")
+			var bad := maxf(0.0, el.y - lerpf(sh.y, o.y, .5)) * 3.0 + maxf(0.0, -(el.x - sh.x) * signf(sh.x) - .12) * 1.5
+			var sc := dev + ELBOW_NAT * (1 - cos(phi)) + bad + ELBOW_HYST * absf(phi - prev)
+			if sc < best: best = sc; bphi = phi
+		# khung sau bám theo dần (không lật khuỷu tức thì)
+		var phi_s: float = lerpf(prev, bphi, ELBOW_EASE)
+		_elbow_phi[side] = phi_s
+		pp = pp.rotated(dn, phi_s)
+	return [sh, sh + dn * a * ca + pp * a * sa]
 
 func _place_block_arm(side: String, slot_vm: Transform3D) -> void:
 	var o := slot_vm.origin
-	var ik := _arm_ik(side, o)
+	var ik := _arm_ik(side, o, slot_vm.basis.y)
 	var sh: Vector3 = ik[0]; var elbow: Vector3 = ik[1]
 	var dir := (elbow - o).normalized()
 	var wrist: Vector3 = o + dir * .075
@@ -495,9 +553,11 @@ func _place_block_arm(side: String, slot_vm: Transform3D) -> void:
 		var bk := _hand_bake(side, empty)
 		var wl: Vector3 = bk.wrist * _hand_scale() * (_fist_1h() if not two_hand else 1.0)
 		wrist = o + h * wl.x + av * wl.y + z * wl.z
-		ik = _arm_ik(side, wrist); sh = ik[0]; elbow = ik[1]
+		ik = _arm_ik(side, wrist, h); sh = ik[0]; elbow = ik[1]
 		dir = (elbow - wrist).normalized()
 		fist_w = o - av * .05
+		# đo (test): cổ tay lệch quay / trụ — góc giữa cẳng tay và mặt phẳng vuông góc cán (0 = cổ tay thẳng)
+		dbg[side + "_dev"] = rad_to_deg(asin(clampf(-dir.dot(h), -1, 1))); dbg[side + "_elbow"] = elbow; dbg[side + "_sh"] = sh
 		if PSX_CUFF_FLARE:   # cổ tay áo loe (miệng loe ôm cổ bàn tay), kiểu găng / tay áo nhân vật hoạt hình
 			_seg(root.get_node("bracer"), wrist - dir * PSX_WRIST_IN * 2, wrist + dir * PSX_CUFF_LEN, up)
 		else:
@@ -913,6 +973,13 @@ static func _path(k: Array, u: float) -> Array:
 		p += (B[0] - M[0]) * e; d = d.slerp((B[1] - M[1] * .5).normalized(), clampf(e, 0, 1))
 	return [p, d, n]
 
+const OVER_BACK := Vector3(.03, .05, .24)
+const WIND_REACH := .82   # lấy đà: tới thế lúc này (phần còn lại nén thêm)
+const WIND_LAG := .12     # lưỡi bắt đầu xoay trễ sau tay
+const WHIP := .07         # biên độ cổ tay trễ / quật (đơn vị tiến trình đòn)
+const REL_K := .75        # đường cong ra đòn: vận tốc ∝ sin(π·REL_K·p) — cực đại gần lúc chạm, cuối pha còn ~70% đà
+static func _rel_curve(p: float) -> float: return (1 - cos(PI * REL_K * p)) / (1 - cos(PI * REL_K))
+
 ## Tư thế đích; snap: theo ngay, không làm mượt (ra đòn phải gắt). Trả [tư thế, snap, trượt cán].
 func _target() -> Array:
 	var p := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
@@ -921,29 +988,40 @@ func _target() -> Array:
 	var slide: Array = sl.get(ty, [0.0, 0.0]) if ty else [0.0, 0.0]
 	match f.state:
 		"windup":
+			# lấy đà (anticipation): vũ khí có quán tính — khởi động chậm, nhanh dần rồi chậm lại khi tới thế (không giật
+			# tới thế ngay); tay dẫn, lưỡi theo sau (cổ tay trễ pha); cuối pha nén thêm chút như lò xo, không rung.
+			var x := minf(1.0, p / WIND_REACH)
+			var r := x * x * (3 - 2 * x)
+			var xd := clampf((p - WIND_LAG) / (WIND_REACH - WIND_LAG), 0, 1)
+			var rd := xd * xd * (3 - 2 * xd)
+			var c := smoothstep(WIND_REACH * .8, 1.0, p)
 			if ty == "over" and not chop.get("path", false):
-				# giơ lên theo cung (tay co lại), cuối lấy đà nhích thêm ra sau như nén lò xo
-				var r0 := 1 - pow(1 - minf(1, p / .7), 2)
-				var c0 := maxf(0, (p - .7) / .3)
-				return [_lerp_pose(IDLE, _chop(-.05 * c0, slide[0] * r0), r0, false), false, slide[0] * r0]
+				var cw: Array = _chop(-.05 * c, slide[0] * r)
+				var pw := _lerp_pose(IDLE, cw, r, false)
+				# vác ra sau đầu: tay lùi qua mặt phẳng camera → cánh tay đi ra sau, không phủ góc trên màn hình
+				pw[0] = (pw[0] as Vector3) + OVER_BACK * r
+				pw[1] = (IDLE[1] as Vector3).normalized().slerp((cw[1] as Vector3).normalized(), rd)
+				return [pw, false, slide[0] * r]
 			var k: Array = P[ty]
-			# tới thế lấy đà trong 70% đầu, rồi dồn thêm chút (căng như lò xo) và rung nhẹ trước khi tung
-			var r := 1 - pow(1 - minf(1, p / .7), 2)
 			var pose := _lerp_pose(IDLE, k[0], r)
-			if p > .7:
-				var c := (p - .7) / .3
-				pose[0] += (k[0][0] - k[1][0]).normalized() * .03 * c + Vector3(sin(f.t * 70), cos(f.t * 63), 0) * .002 * c
+			pose[1] = (IDLE[1] as Vector3).normalized().slerp((k[0][1] as Vector3).normalized(), rd)
+			pose[0] += (k[0][0] - k[1][0]).normalized() * .03 * c
 			return [pose, false, slide[0] * r]
 		"release":
 			var k: Array = P[ty]
-			# nhanh dần tới điểm chạm (~45%) rồi chậm lại
-			var q := pow(p, 1.35) * (3 - 2 * pow(p, 1.35))
+			# ra đòn: tăng tốc từ đứng yên tới cực đại ngay quanh lúc chạm (giữa đường), cuối pha vẫn còn đà (không dừng ở
+			# cuối pha rồi lại tăng tốc khi quá đà — quán tính chảy liền sang pha thu về)
+			var q := _rel_curve(p)
 			if ty == "over" and not chop.get("path", false):
-				# tăng tốc tới lúc chạm rồi dừng gắt
-				var qo := smoothstep(0, 1, pow(p, .85))
-				var sq := lerpf(slide[0], slide[1], qo)
-				return [_chop(qo, sq), true, sq]
-			return [_path(k, q), true, lerpf(slide[0], slide[1], q)]
+				var sq := lerpf(slide[0], slide[1], q)
+				var co: Array = _chop(q, sq)
+				co[0] = (co[0] as Vector3) + OVER_BACK * (1 - smoothstep(0, .4, q))   # tay từ sau đầu kéo ra trước
+				return [co, true, sq]
+			var pr := _path(k, q)
+			# cổ tay trễ pha (chuỗi truyền lực vai → khuỷu → cổ tay → lưỡi): nửa đầu lưỡi trễ sau tay, tới lúc chạm bắt kịp,
+			# nửa sau quật vượt qua tay
+			if ty != "stab": pr[1] = (_path(k, clampf(q - WHIP * sin(TAU * q), 0, 1)) as Array)[1]
+			return [pr, true, lerpf(slide[0], slide[1], q)]
 		"recovery":
 			if ty == null or not P.has(ty): return [IDLE, false, 0.0]
 			# vung quá đà 25% đầu, rồi thu về
@@ -968,7 +1046,14 @@ func _target() -> Array:
 			# cầm hai tay: quá đà chỉ đi theo tay, lưỡi giữ hướng cuối đòn (không quặt sang trái hai tay → không đan chéo);
 			# thu về thì chậm dần vào thủ thế
 			if two_hand and ty == "slash": pr[1] = (P[ty][2] as Array)[1]
-			return [_lerp_pose(pr, IDLE, back), true, lerpf(slide[1], 0, back)]
+			var rp := _lerp_pose(pr, IDLE, back)
+			# lưỡi dựng lại về thủ thế trải đều cả pha (không dồn xoay cuối pha thành cú lật quanh nắm tay); xoay qua hướng
+			# chĩa tới trước (không quét lưỡi qua mặt / ra sau lưng khi hai hướng gần ngược nhau)
+			var bd := smoothstep(.05, .95, p)
+			var d0: Vector3 = (pr[1] as Vector3).normalized(); var d1: Vector3 = (IDLE[1] as Vector3).normalized()
+			var m := smoothstep(0.0, -.6, d0.dot(d1))
+			rp[1] = (d0.slerp(d1, bd) + Vector3(0, 0, -1.2) * m * sin(PI * bd)).normalized()
+			return [rp, true, lerpf(slide[1], 0, back)]
 		"parry": return [P.guard, false, 0.0]
 		"wall": # tường khiên: thế đỡ dồn sát người, gồng (rung nhẹ)
 			var g: Array = P.guard.duplicate()
@@ -1070,7 +1155,7 @@ func _cam_target() -> Array:
 			match ty:
 				"slash":
 					# vặn người mạnh: lấy đà xoay sang phải, nghiêng; ra đòn quét sang trái, nghiêng ngược
-					r = Vector3(.018 * absf(w), -.09 * side * w, .13 * side * w * tilt) * wt
+					r = Vector3(.018 * absf(w), -.08 * side * w, .09 * side * w * tilt) * wt
 					t = Vector3(.04 * side * w, -.02 * absf(w), 0) * wt
 				"over":
 					r = Vector3(.07 * w if w > 0 else .13 * w, -.03 * w, (-.035 * absf(w) - .05 * maxf(0, -w)) * tilt) * wt
@@ -1178,8 +1263,27 @@ func _spring(goal: Array, dt: float) -> Array:
 			spring_v[j] = v; spring_p[j] = x + v * h
 	return [spring_p[0], (spring_p[1] as Vector3).normalized(), (spring_p[2] as Vector3).normalized()]
 
+var torso := 0.0       # thân vặn theo đòn: + lấy đà (vai phải ra sau), − ra đòn (vai phải đẩy tới)
+var torso_lift := 0.0  # vai nhô lên (đòn bổ lấy đà)
+## Thân dẫn trước cánh tay (hông → vai → khuỷu → cổ tay): pha ra đòn thân xoay xong sớm hơn tay (~70% pha), nên vai
+## đã kéo cánh tay đi trước khi cổ tay quật lưỡi.
+func _torso_target() -> Vector2:
+	var p := clampf(f.t / f.dur, 0, 1) if f.dur > 0 else 0.0
+	var ty = f.atk_type
+	if not f.state in ["windup", "release", "recovery"] or ty == null: return Vector2.ZERO
+	var w := 0.0
+	match f.state:
+		"windup": w = smoothstep(0, .85, p)
+		"release": w = 1 - 2 * smoothstep(0, .7, p)
+		"recovery": w = -1 + smoothstep(.1, 1, p)
+	var lift := 0.0
+	if ty == "over": lift = maxf(0, w)
+	return Vector2(w, lift)
+
 func update(dt: float, yaw: float, pitch: float) -> void:
 	_events()
+	var tt0 := _torso_target()
+	torso = lerpf(torso, tt0.x, 1 - exp(-14 * dt)); torso_lift = lerpf(torso_lift, tt0.y, 1 - exp(-10 * dt))
 	var ct := _cam_target()
 	var snap: float = 1 - exp(-(26.0 if f.state in ["release", "spin", "lunge", "dash", "dodge"] else 12.0) * dt)
 	cam_rot = cam_rot.lerp(ct[0], snap); cam_pos = cam_pos.lerp(ct[1], snap); fov_add = lerpf(fov_add, ct[2], snap)
@@ -1198,6 +1302,12 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 		elif attacking: off_t = _mirror(P.tuck)
 		elif guarding: off_t = _mirror(P.guard)
 	if wp.kind == "dagger": off_t = [Vector3(-.32, -.46, -.5), Vector3(.2, .9, -.3), Vector3(-.9, .2, .3)] # tay không: hạ thấp
+	# tay không đánh phản động tác (giữ thăng bằng, không đối xứng gương): lấy đà tay kia đưa tới trước một chút, ra đòn
+	# kéo về sát người và hạ xuống — ngược chiều với tay đánh
+	if not two_hand and wp.kind != "shield" and f.state in ["windup", "release", "recovery"]:
+		off_t = off_t.duplicate()
+		var cs := Vector3(.02 * (-1.0 if left else 1.0), .015, -.05) * maxf(0.0, torso) + Vector3(-.03 * (-1.0 if left else 1.0), -.04, .08) * maxf(0.0, -torso)
+		off_t[0] = (off_t[0] as Vector3) + cs
 	settle = maxf(0, settle - dt)
 	var k := 1.0 if tg[1] else 1 - exp(-(4.5 if settle > 0 and f.state == "idle" else 22.0) * dt)
 	slide = lerpf(slide, tg[2], 1.0 if tg[1] else 1 - exp(-22 * dt))
@@ -1275,6 +1385,20 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 		var vr: Vector3 = (cur[0] as Vector3).normalized()
 		var al := bl.dot(vr)
 		if absf(al) > .35: bl = (bl - vr * (al - signf(al) * .35)).normalized()
+	# giới hạn khớp cổ tay: cán không được gần song song cẳng tay (cổ tay người lệch quay / trụ được ~30°) — nghiêng cán về
+	# phía vuông góc cẳng tay vừa đủ; đường đi của tay giữ nguyên, chỉ góc lưỡi đổi chút
+	var wl_want := Quaternion()
+	if _use_block("r") and wp.kind != "spear" and not f.state in ["parry", "wall", "stance"]:
+		var bl0 := bl.normalized()
+		var o_r: Vector3 = (cur[0] as Vector3) + extra
+		bl = _wrist_limit("r", o_r, bl, cur[2])
+		# cầm hai tay: cổ tay trái cũng trong giới hạn (tay trái nắm dưới tay phải trên cùng cán) — kẹp xen kẽ hai tay
+		# tay trái khi cầm hai tay: không kẹp (hai ràng buộc xung đột làm lưỡi giật); khuỷu tự chọn + vai trái xoay tới
+		wl_want = Quaternion(bl0, bl.normalized())
+		bl = bl0
+	# phần chỉnh cổ tay được làm mượt (hai tay xung đột thì phép kẹp có thể đổi gắt giữa hai khung)
+	_wl_q = _wl_q.slerp(wl_want, 1 - exp(-28 * dt))
+	bl = _wl_q * bl
 	var rot_extra := jolt_r + lag_r + bob_r * (1 - near * .7) + breath_r
 	grip.transform = Transform3D(Basis.from_euler(rot_extra) * _basis(bl, cur[2]), cur[0] + extra)
 	if f.state != "dead" and f.state != "kick":
@@ -1305,7 +1429,9 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	wp.w.position = Vector3(0, slide + base_slide, 0)
 	hand_l_now = hand_l_eff
 	var rot_off := Vector3(rot_extra.x, -jolt_r.y + lag_r.y, -jolt_r.z + lag_r.z - bob_r.z)
-	off_grip.transform = Transform3D(Basis.from_euler(rot_off) * _basis(cur_off[1], cur_off[2]), cur_off[0] + Vector3(-extra.x, extra.y, extra.z))
+	var off_d: Vector3 = cur_off[1]
+	if wp.kind == "dual" and _use_block("l") and not f.state in ["parry", "wall", "stance"]: off_d = _wrist_limit("l", (cur_off[0] as Vector3) + Vector3(-extra.x, extra.y, extra.z), off_d, cur_off[2])
+	off_grip.transform = Transform3D(Basis.from_euler(rot_off) * _basis(off_d, cur_off[2]), cur_off[0] + Vector3(-extra.x, extra.y, extra.z))
 	if wp.kind == "shield":
 		var st := _shield_target()
 		shield_t = shield_t.interpolate_with(st, 1 - exp(-(26.0 if f.state == "release" else 15.0) * dt))

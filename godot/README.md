@@ -172,3 +172,15 @@ Khung hình: 60 khung/giây (giới hạn bởi đồng bộ màn hình) trên I
 - Chơi mạng: cần máy chủ Godot không màn hình, hoặc nối với máy chủ Node hiện có.
 - Trộn nửa người khi vừa đi vừa ra đòn.
 - Đóng gói bản cài: cần tải bộ xuất bản khoảng 1,3 GB.
+
+### Chuyển động đòn góc nhìn thứ nhất (cơ sinh học)
+- `tests/motion.tscn` đo từng khung 120 Hz: tốc độ tay / mũi, vận tốc góc lưỡi, gia tốc nhảy vọt, góc lệch cổ tay
+  (`godot --headless --path godot res://tests/motion.tscn -- <nhân vật> <vũ khí> <slash|stab|over> [csv]`).
+- Khuỷu chọn trên vòng tròn khả dĩ để cẳng tay gần vuông góc cán (cổ tay gần thẳng), thiên về khuỷu thõng xuống, có trễ
+  chống nhảy nghiệm; giới hạn khớp cổ tay ~35° (nghiêng cán vừa đủ, mềm dần ở vùng cán gần song song cẳng tay).
+- Nhịp đòn: lấy đà khởi động chậm (quán tính), lưỡi trễ sau tay, nén cuối pha không rung; ra đòn tăng tốc tới cực đại
+  quanh lúc chạm, cuối pha còn đà chảy sang quá đà; cổ tay trễ rồi quật vượt (chuỗi vai → khuỷu → cổ tay → lưỡi);
+  thu về dựng lưỡi trải đều cả pha.
+- Thân dẫn: vai tiến / lùi theo thân vặn (xong sớm hơn tay), đòn bổ nhô vai + vác ra sau đầu lúc lấy đà; cầm hai tay vai
+  trái xoay tới; tay không đánh phản động tác (không đối xứng gương); camera nghiêng ít hơn.
+
