@@ -71,8 +71,8 @@ const SETS := {
 			[Vector3(-.06, -.38, -.5), Vector3(-.78, -.72, -.78), Vector3(0, 1, 0)]],
 		# đâm một tay: lấy đà rút về sườn phải, xa mắt (lưỡi không chắn sát camera)
 		"stab": [[Vector3(.38, -.38, -.2), Vector3(.14, -.12, -1.05), Vector3(1, .2, 0)],
-			[Vector3(.28, -.24, -.55), Vector3(.02, 0, -1.35), Vector3(1, .2, 0)],
-			[Vector3(.25, -.22, -.7), Vector3(.02, 0, -1.5), Vector3(1, .2, 0)]],
+			[Vector3(.27, -.24, -.6), Vector3(.02, 0, -1.35), Vector3(1, .2, 0)],
+			[Vector3(.22, -.21, -.84), Vector3(.02, 0, -1.5), Vector3(1, .2, 0)]],
 		"over": [[Vector3(.24, .04, -.42), Vector3(.18, .92, -.32), Vector3(1, 0, 0)],
 			[Vector3(.16, -.04, -.6), Vector3(0, .45, -1.3), Vector3(1, 0, 0)],
 			[Vector3(.1, -.13, -.62), Vector3(-.55, -.6, -.9), Vector3(1, 0, 0)]],
@@ -123,16 +123,16 @@ const SETS := {
 			[Vector3(.4, -.06, -.58), Vector3(0, -.2, -2.3), Vector3(1, 0, 0)],
 			[Vector3(.36, -.12, -.66), Vector3(0, -.3, -2.45), Vector3(1, 0, 0)]],
 	},
-	"dagger": { # cầm xuôi kiểu dao găm bắn súng góc nhìn thứ nhất: tay thấp bên phải, lưỡi chĩa tới hơi hếch lên vào giữa,
-		# mặt lưỡi dựng (lưỡi sắc quay xuống); chém = vung ngang chéo phải → trái, đâm = rút về sườn rồi thọc thẳng tới
-		"idle": [Vector3(.26, -.3, -.46), Vector3(-.22, .38, -1), Vector3(1, .1, -.2)],
+	"dagger": { # cầm xuôi kiểu dao găm bắn súng góc nhìn thứ nhất: tay thấp bên phải, lưỡi chếch lên sang trái
+		# (cán vắt ngang lòng bàn tay, không thẳng hàng cẳng tay — thẳng hàng trông như đâm ra từ đầu nắm đấm, như cầm ngược); chém = vung ngang chéo phải → trái, đâm = rút về sườn rồi thọc thẳng tới
+		"idle": [Vector3(.3, -.3, -.44), Vector3(-.5, .55, -.65), Vector3(1, .1, -.2)],
 		"guard": [Vector3(.12, -.16, -.42), Vector3(-.15, .9, -.4), Vector3(1, 0, .1)],
 		"stun": [Vector3(.42, -.46, -.4), Vector3(.3, .3, -.8), Vector3(1, 0, 0)],
 		"slash": [[Vector3(.42, -.22, -.44), Vector3(.55, .35, -.8), Vector3(0, 1, .3)],
 			[Vector3(.08, -.24, -.58), Vector3(-.35, .1, -1), Vector3(0, 1, 0)],
 			[Vector3(-.26, -.34, -.46), Vector3(-.95, -.15, -.45), Vector3(0, 1, 0)]],
-		"stab": [[Vector3(.34, -.3, -.26), Vector3(-.05, .25, -1), Vector3(1, 0, 0)],
-			[Vector3(.2, -.24, -.56), Vector3(-.12, .12, -1), Vector3(1, 0, 0)],
+		"stab": [[Vector3(.34, -.3, -.26), Vector3(-.4, .45, -.8), Vector3(1, 0, 0)],
+			[Vector3(.2, -.24, -.56), Vector3(-.25, .2, -1), Vector3(1, 0, 0)],
 			[Vector3(.12, -.2, -.72), Vector3(-.15, .08, -1), Vector3(1, 0, 0)]],
 		# đòn trên: giơ dao cạnh thái dương phải rồi bổ chéo xuống qua tâm ngắm
 		"over": [[Vector3(.34, -.08, -.44), Vector3(.12, .85, -.5), Vector3(1, 0, .2)],
@@ -160,7 +160,9 @@ const CHOPS := {
 	# th: lấy đà ~110° (tay vòng ra sau vai phải, khuất trên khung) → kết thúc ~−65° (đi hẳn xuống dưới khung)
 	"blade": { "eye": true, "eye_x": EYE_X, "twist": 22.0, "s": CHOP_S, "t": Vector3(-.06, -.03, -1.4), "tilt": CHOP_TILT, "th": [BLADE_TH0, -62.0], "r": [.5, .42, .44], "wrist": [12.0, 30.0], "off": 0.0 },
 	# kiếm một tay bổ: lấy đà kiếm cạnh tai phải, khuỷu gập, lưỡi dựng ngược ra sau ("tag": thay cho thế giơ thẳng tay)
-	"shield": { "s": Vector3(.3, -.16, -.3), "t": Vector3(-.06, -.05, -1.4), "tilt": .55, "th": [58.0, -24.0], "r": [.42, .48, .46], "wrist": [26.0, -18.0], "off": 0.0,
+	# bổ một tay theo cùng mặt phẳng qua mắt như kiếm dài (cẳng tay quét một đường chéo thẳng, lưỡi nối dài cẳng tay —
+	# không bẻ cổ tay gập lưỡi xuống ở cuối nhát), bán kính ngắn hơn vì một tay
+	"shield": { "eye": true, "eye_x": EYE_X, "twist": 22.0, "s": CHOP_S, "t": Vector3(-.06, -.03, -1.4), "tilt": CHOP_TILT, "th": [BLADE_TH0, -62.0], "r": [.46, .4, .42], "wrist": [12.0, 30.0], "off": 0.0,
 		"tag": [Vector3(.36, -.02, -.3), Vector3(.25, .75, .65)] },
 	"dual": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.2), "tilt": .55, "th": [58.0, -26.0], "r": [.50, .56, .52], "wrist": [30.0, -14.0], "off": 0.0 },
 	"heavy": { "eye": true, "eye_x": EYE_X, "s": CHOP_S, "t": Vector3(-.06, -.04, -1.35), "tilt": CHOP_TILT, "th": [CHOP_TH0, -62.0], "r": [.58, .42, .44], "wrist": [16.0, 30.0], "off": 0.0, "edge": true },
@@ -1059,11 +1061,15 @@ const REL_K := .75        # đường cong ra đòn: vận tốc ∝ sin(π·REL
 static func _rel_curve(p: float) -> float: return (1 - cos(PI * REL_K * p)) / (1 - cos(PI * REL_K))
 
 ## Tham số u trên đường _path ứng với tỉ lệ chiều dài cung s ∈ [0, 1].
-static func _arc_u(k: Array, sfrac: float) -> float:
+## Đo theo đường đi của MŨI (tay + hướng lưỡi × chiều dài): lưỡi xoay dồn giữa đường thì mũi cũng chạy đều theo đường
+## cong lực, không vọt giữa nhát rồi chậm dần lúc chạm.
+func _arc_u(k: Array, sfrac: float) -> float:
 	var n := 24
-	var L := PackedFloat32Array([0.0]); var prev: Vector3 = _path(k, 0.0)[0]
+	var p0: Array = _path(k, 0.0)
+	var L := PackedFloat32Array([0.0]); var prev: Vector3 = (p0[0] as Vector3) + (p0[1] as Vector3).normalized() * blade_len
 	for i in range(1, n + 1):
-		var pt: Vector3 = _path(k, float(i) / n)[0]
+		var pi_: Array = _path(k, float(i) / n)
+		var pt: Vector3 = (pi_[0] as Vector3) + (pi_[1] as Vector3).normalized() * blade_len
 		L.append(L[i - 1] + pt.distance_to(prev)); prev = pt
 	var want := clampf(sfrac, 0, 1) * L[n]
 	for i in range(1, n + 1):

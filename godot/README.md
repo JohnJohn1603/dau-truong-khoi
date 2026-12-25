@@ -193,6 +193,8 @@ Khung hình: 60 khung/giây (giới hạn bởi đồng bộ màn hình) trên I
   tay cầm rồi khiên dựng theo cẳng tay (trục khiên dọc cẳng tay), nên đỡ / húc khiên / thu về khiên và cẳng tay đi như
   một khối. Tường khiên vào thế bằng một cú húc: vai + khuỷu đẩy khiên tới rồi rút về giữ thế.
 - Kiếm ngắn (đi với khiên): chém lấy đà nâng kiếm ngang vai phải, kết thúc trước khiên; bổ lấy đà kiếm cạnh tai phải
-  (khuỷu gập, không giơ thẳng tay); đâm lấy đà rút về sườn.
-- Dao găm góc nhìn thứ nhất cầm xuôi kiểu game bắn súng: tay thấp bên phải, lưỡi chĩa tới; chém vung ngang phải → trái,
+  rồi chặt theo mặt phẳng qua mắt như kiếm dài (lưỡi nối dài cẳng tay, không gập cổ tay cuối nhát); đâm lấy đà rút về
+  sườn, thọc xa hơn. Chém đi theo quãng đường của mũi kiếm nên mũi tăng tốc tới lúc chạm (không vọt giữa nhát).
+- Dao găm góc nhìn thứ nhất cầm xuôi kiểu game bắn súng: tay thấp bên phải, lưỡi chếch lên sang trái (cán vắt ngang
+  lòng bàn tay, không thẳng hàng cẳng tay); chém vung ngang phải → trái,
   đâm thọc thẳng, bổ chéo từ thái dương xuống.
