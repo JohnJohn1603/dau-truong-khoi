@@ -7,8 +7,9 @@ class_name QuatHand
 const SRC := "res://models/quat_rpg/rogue.fbx"
 const POSE := ["rest", 0.0]          # nắm ôm cán (tư thế gốc)
 const POSE_EMPTY := ["rest", 0.0]    # tay không: cũng dùng nắm (găng liền nên nắm rỗng không lộ)
-const WRIST_KEEP := .35   # giữ phần cẳng tay lấn vào bàn tay (theo chiều dài bàn tay)
+const WRIST_KEEP := .2   # giữ phần cẳng tay lấn vào bàn tay (theo chiều dài bàn tay)
 const THICK := Vector3(1, 1.1, 1.7)   # co giãn trong khung nắm: X dọc cán, Y cổ tay → cán, Z bề dày
+static var SMOOTH := true
 const WIDTH := .12   # bề rộng nắm dọc cán sau khi chuẩn hoá (cỡ bàn tay PSX ~.117)
 static var _cache := {}
 
@@ -28,10 +29,16 @@ static func bake(side: String, _anim: String = "rest", _t: float = 0.0) -> Dicti
 		var ra: Array = (r.mesh as ArrayMesh).surface_get_arrays(0)
 		var mv: PackedVector3Array = ra[Mesh.ARRAY_VERTEX]; var mn: PackedVector3Array = ra[Mesh.ARRAY_NORMAL]
 		for i in mv.size(): mv[i].z = -mv[i].z; mn[i].z = -mn[i].z
-		for k in range(0, mv.size(), 3):
-			var tv := mv[k + 1]; mv[k + 1] = mv[k + 2]; mv[k + 2] = tv
-			var tn := mn[k + 1]; mn[k + 1] = mn[k + 2]; mn[k + 2] = tn
 		ra[Mesh.ARRAY_VERTEX] = mv; ra[Mesh.ARRAY_NORMAL] = mn
+		if ra[Mesh.ARRAY_INDEX] != null:
+			var ix: PackedInt32Array = ra[Mesh.ARRAY_INDEX]
+			for k in range(0, ix.size(), 3): var ti := ix[k + 1]; ix[k + 1] = ix[k + 2]; ix[k + 2] = ti
+			ra[Mesh.ARRAY_INDEX] = ix
+		else:
+			for k in range(0, mv.size(), 3):
+				var tv := mv[k + 1]; mv[k + 1] = mv[k + 2]; mv[k + 2] = tv
+				var tn := mn[k + 1]; mn[k + 1] = mn[k + 2]; mn[k + 2] = tn
+			ra[Mesh.ARRAY_VERTEX] = mv; ra[Mesh.ARRAY_NORMAL] = mn
 		var lm := ArrayMesh.new(); lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ra)
 		var w: Vector3 = r.wrist; w.z = -w.z
 		_cache[side] = { mesh = lm, wrist = w, width = r.width }
@@ -97,7 +104,8 @@ static func bake(side: String, _anim: String = "rest", _t: float = 0.0) -> Dicti
 			var pp := (inv * P[I[t + q]]) * THICK   # bàn tay model mỏng như tấm: dày ra cho mập kiểu găng hoạt hình
 			lo = minf(lo, pp.x); hi = maxf(hi, pp.x)
 			st.add_vertex(pp)
-	st.generate_normals()   # không chỉ số: mỗi tam giác một pháp tuyến (mặt phẳng low-poly)
+	if SMOOTH: st.index()   # gộp đỉnh trùng → pháp tuyến mượt (khối tròn trịa, dễ đọc hình hơn mặt phẳng tô một màu)
+	st.generate_normals()
 	# đưa về cỡ chuẩn: bề rộng nắm dọc cán = WIDTH (model gốc đơn vị lớn, nhân vật cao ~2,9)
 	var k := WIDTH / maxf(hi - lo, 1e-6)
 	var sa := st.commit_to_arrays()

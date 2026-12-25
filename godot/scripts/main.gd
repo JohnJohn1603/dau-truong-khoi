@@ -73,7 +73,7 @@ func _ready() -> void:
 			"--fp-arms": i += 1; ViewModel.block_arms = a[i]   # all | two | spear | off (tay khối góc nhìn thứ nhất)
 			"--fists": i += 1; ViewModel.fist_style = a[i]   # psx | block (bàn tay có ngón / nắm tay khối)
 			"--arms": i += 1; ViewModel.arm_style = a[i]   # cube | finger (tay khối vuông / tay hai đoạn + bàn tay có ngón)
-			"--hands": i += 1; ViewModel.hand_model = a[i]   # quat | psx (găng hoạt hình bốn ngón liền / tay có ngón)
+			"--hands": i += 1; ViewModel.hand_model = a[i]   # mitt | quat | psx
 			"--bench": i += 1; bench = float(a[i])
 		i += 1
 	process_mode = Node.PROCESS_MODE_ALWAYS # Esc vẫn nhận khi tạm dừng

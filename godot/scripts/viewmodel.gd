@@ -138,14 +138,17 @@ const SETS := {
 # th: góc cánh tay trong mặt phẳng [lấy đà, kết thúc] (độ; 0 = chĩa vào điểm nhắm, dương = giơ lên); r: độ duỗi tay
 # [lấy đà, chạm, kết thúc]; wrist: cổ tay [lấy đà (lưỡi ngả ra sau), kết thúc (quật quá)]; off: lưỡi lệch so với tay
 # (dao găm cầm ngược: lưỡi chĩa xuống từ nắm tay); edge: rìu (lưỡi rìu theo chiều chặt).
+const EYE_X := .16
+const CHOP_TILT := .5
+const CHOP_TH0 := 106.0
 const CHOPS := {
 	# "eye": mặt phẳng chặt đi qua mắt (kiếm dài, rìu, chùy) — chuyển động phẳng qua mắt hiện thành một nét thẳng trên màn
 	# hình (như game kiếm thuật góc nhìn thứ nhất: cẳng tay quét một đường chéo thẳng từ trên phải xuống qua tâm ngắm).
 	# th: lấy đà ~110° (tay vòng ra sau vai phải, khuất trên khung) → kết thúc ~−65° (đi hẳn xuống dưới khung)
-	"blade": { "eye": true, "twist": 22.0, "s": Vector3(.3, -.2, -.6), "t": Vector3(-.06, -.03, -1.4), "tilt": .36, "th": [106.0, -62.0], "r": [.6, .42, .44], "wrist": [12.0, 30.0], "off": 0.0 },
+	"blade": { "eye": true, "eye_x": EYE_X, "twist": 22.0, "s": Vector3(.3, -.2, -.6), "t": Vector3(-.06, -.03, -1.4), "tilt": CHOP_TILT, "th": [CHOP_TH0, -62.0], "r": [.6, .42, .44], "wrist": [12.0, 30.0], "off": 0.0 },
 	"shield": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.4), "tilt": .55, "th": [58.0, -24.0], "r": [.52, .58, .54], "wrist": [26.0, -18.0], "off": 0.0 },
 	"dual": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.2), "tilt": .55, "th": [58.0, -26.0], "r": [.50, .56, .52], "wrist": [30.0, -14.0], "off": 0.0 },
-	"heavy": { "eye": true, "s": Vector3(.3, -.2, -.6), "t": Vector3(-.06, -.04, -1.35), "tilt": .36, "th": [105.0, -62.0], "r": [.58, .42, .44], "wrist": [16.0, 30.0], "off": 0.0, "edge": true },
+	"heavy": { "eye": true, "eye_x": EYE_X, "s": Vector3(.3, -.2, -.6), "t": Vector3(-.06, -.04, -1.35), "tilt": CHOP_TILT, "th": [CHOP_TH0, -62.0], "r": [.58, .42, .44], "wrist": [16.0, 30.0], "off": 0.0, "edge": true },
 	# giáo: đòn trên là đâm từ trên vai xuống (theo SETS.spear.over), không chặt — "path": dùng đường ba điểm thay cho cung chặt
 	"spear": { "path": true, "s": Vector3(.3, -.14, -.3), "t": Vector3(-.08, -.05, -1.8), "tilt": .55, "th": [50.0, -18.0], "r": [.52, .58, .54], "wrist": [10.0, -4.0], "off": 0.0 },
 	"dagger": { "s": Vector3(.3, -.12, -.3), "t": Vector3(-.06, -.1, -1.0), "tilt": .55, "th": [58.0, -24.0], "r": [.12, .52, .48], "wrist": [6.0, -10.0], "off": -70.0 },
@@ -157,12 +160,15 @@ var _cf: Vector3; var _cu: Vector3; var _cn: Vector3   # mặt phẳng chặt: h
 var _cc: Vector3   # tâm quay của tay (trên mặt phẳng chặt)
 func _chop_setup() -> void:
 	var eye: bool = chop.get("eye", false)
-	_cf = ((chop.t as Vector3) - (Vector3.ZERO if eye else chop.s as Vector3)).normalized()
+	# mặt phẳng chặt đi qua một điểm lệch phải so với mắt (eye_x): cánh tay quét một dải chéo bên phải màn hình, không
+	# phủ kín chính giữa lúc giơ lên lấy đà
+	var ep := Vector3(float(chop.get("eye_x", 0.0)), 0, 0)
+	_cf = ((chop.t as Vector3) - (ep if eye else chop.s as Vector3)).normalized()
 	var up := Vector3(sin(chop.tilt), cos(chop.tilt), 0)
 	_cu = (up - _cf * up.dot(_cf)).normalized()
 	_cn = _cf.cross(_cu).normalized()
 	var s0: Vector3 = chop.s
-	_cc = s0 - _cn * s0.dot(_cn) if eye else s0   # chiếu tâm quay lên mặt phẳng qua mắt
+	_cc = s0 - _cn * (s0 - ep).dot(_cn) if eye else s0   # chiếu tâm quay lên mặt phẳng qua mắt
 
 func _arc(deg: float) -> Vector3:
 	var a := deg_to_rad(deg)
@@ -314,6 +320,7 @@ uniform float rough = 0.8;
 uniform float metal = 0.0;
 instance uniform float glow = 0.0;   // Gồng sắt: tay rực cam
 uniform float fill = 0.0;            // ánh sáng bù: mặt khuất nắng không tối sẫm (nắm tay: thấy rãnh ngón)
+uniform float form = 0.0;            // tối dần về mép khối (mặt nghiêng so với mắt): bàn tay có khối tròn thay vì mảng phẳng một màu
 void vertex() {
 	POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
 	POSITION.z = mix(POSITION.z, POSITION.w, 0.9);
@@ -321,6 +328,7 @@ void vertex() {
 void fragment() {
 	vec3 c = albedo.rgb;
 	if (use_tex) c *= texture(tex, UV).rgb;
+	c *= mix(1.0 - form, 1.0, smoothstep(0.0, 0.8, abs(dot(NORMAL, VIEW))));
 	ALBEDO = c; ROUGHNESS = rough; METALLIC = metal;
 	EMISSION = vec3(1.0, 0.42, 0.08) * glow * (0.6 + 0.4 * (1.0 - abs(dot(NORMAL, VIEW)))) + c * fill;
 }
@@ -432,6 +440,8 @@ func _make_block_arm(sleeve: Color, cuff: Color) -> Node3D:
 ## thì vai trượt theo hướng bàn tay (vẫn ngoài khung) để khuỷu luôn gập nhẹ, không duỗi thẳng thành sào.
 const BLOCK_SHOULDER := { "r": Vector3(.4, -.6, .25), "l": Vector3(-.38, -.6, .25) }
 const BLOCK_POLE := { "r": Vector3(.8, -1, .15), "l": Vector3(-.8, -1, .15) }   # khuỷu chĩa xuống, ra ngoài
+const SH_LIFT_Y := [-.05, .4]
+const SH_LIFT := Vector3(.1, .42, -.1)
 const ARM_UP_LEN := .56
 const ARM_FORE_LEN := .44   # từ tâm nắm tay tới khuỷu
 func _seg(mi: Node3D, from: Vector3, to: Vector3, up_hint: Vector3, w := 1.0) -> void:
@@ -449,12 +459,18 @@ func _seg(mi: Node3D, from: Vector3, to: Vector3, up_hint: Vector3, w := 1.0) ->
 ## IK hai đoạn từ vai cố định tới điểm o: trả [vai, khuỷu].
 func _arm_ik(side: String, o: Vector3) -> Array:
 	var sh: Vector3 = BLOCK_SHOULDER[side]
+	# tay giơ cao (lấy đà bổ): vai nhô lên + dạt ra ngoài như người thật giơ tay — cánh tay đi sát mép khung, không
+	# chạy chéo một dải lớn từ góc dưới lên giữa màn hình
+	var lift := smoothstep(SH_LIFT_Y[0], SH_LIFT_Y[1], o.y)
+	sh += Vector3(SH_LIFT.x * signf(sh.x), SH_LIFT.y, SH_LIFT.z) * lift
 	var a := ARM_UP_LEN; var b := ARM_FORE_LEN
 	var reach := (a + b) * .96
 	if sh.distance_to(o) > reach: sh = o + (sh - o).normalized() * reach
 	var to_h := o - sh; var d := clampf(to_h.length(), absf(a - b) + .01, a + b - .001)
 	var dn := to_h.normalized()
 	var pole: Vector3 = BLOCK_POLE[side]
+	# tay giơ cao: khuỷu chĩa ngang ra ngoài, hơi lên và ra sau (khuỷu thõng xuống sẽ kéo bắp tay vắt ngang màn hình)
+	pole = pole.lerp(Vector3(signf(pole.x) * 1.0, .25, .5), lift)
 	var pp := (pole - dn * pole.dot(dn)).normalized()
 	var ca := clampf((a * a + d * d - b * b) / (2 * a * d), -1, 1)
 	return [sh, sh + dn * a * ca + pp * a * sqrt(1 - ca * ca)]
@@ -613,7 +629,8 @@ func _make_fist(col: Color) -> Node3D:
 	if fist_style == "psx":
 		var pm := MeshInstance3D.new(); pm.name = "psx"
 		pm.material_override = _fp_mat(base, false)
-		(pm.material_override as ShaderMaterial).set_shader_parameter("fill", PSX_FILL)   # tay có ngón tự đổ bóng giữa các ngón: bù sáng rất ít — đủ để mặt khuất nắng không thành khối tối, vẫn giữ màu găng
+		(pm.material_override as ShaderMaterial).set_shader_parameter("fill", PSX_FILL)
+		(pm.material_override as ShaderMaterial).set_shader_parameter("form", HAND_FORM)   # tay có ngón tự đổ bóng giữa các ngón: bù sáng rất ít — đủ để mặt khuất nắng không thành khối tối, vẫn giữ màu găng
 		pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(pm)
 		return root
@@ -639,14 +656,17 @@ const FIST_1H := 1.15
 const PSX_ARM_W := [.8, .84]   # bàn tay PSX: cổ tay, tay áo thon hơn (cổ tay to hơn bàn tay trông như ống)
 const PSX_WRIST_IN := .012   # bao cổ tay lấn vào cổ bàn tay PSX (che khe nối)
 const PSX_CUFF_FLARE := true
-const PSX_CUFF := [.068, .05, 1.0]   # cổ tay áo loe: [bán kính miệng (phía bàn tay), bán kính phía khuỷu, cao]
-const PSX_CUFF_LEN := .085
-static var hand_model := "quat"   # quat: găng hoạt hình bốn ngón liền (Quaternius, CC0); psx: tay có ngón (PSX, CC0)
-const QUAT_SCALE := 1.35
-static func _hand_scale() -> float: return QUAT_SCALE if hand_model == "quat" else PSX_SCALE
+const PSX_CUFF := [.056, .047, 1.0]   # cổ tay áo loe: [bán kính miệng (phía bàn tay), bán kính phía khuỷu, cao]
+const PSX_CUFF_LEN := .07
+static var hand_model := "mitt"   # mitt: găng hoạt hình dựng bằng code (mitt_hand.gd); quat: găng Quaternius (CC0); psx: tay có ngón (PSX, CC0)
+const QUAT_SCALE := 1.05
+const MITT_SCALE := 1.3
+static func _hand_scale() -> float: return QUAT_SCALE if hand_model == "quat" else MITT_SCALE if hand_model == "mitt" else PSX_SCALE
 static func _hand_bake(side: String, empty: bool) -> Dictionary:
 	if hand_model == "quat": return QuatHand.bake(side.to_upper())
+	if hand_model == "mitt": return MittHand.bake(side.to_upper())
 	return PsxHand.bake(side.to_upper(), PsxHand.POSE_EMPTY[0] if empty else PsxHand.POSE[0], PsxHand.POSE_EMPTY[1] if empty else PsxHand.POSE[1])
+const HAND_FORM := .45
 const PSX_FILL := .13
 const PSX_SCALE := 1.35  # bàn tay PSX so với kích thước gốc
 static var fist_style := "psx"   # psx: bàn tay có ngón (PSX First Person Arms, CC0); block: nắm tay khối kiểu Lego    # phóng nắm tay khi cầm vũ khí một tay    # bề rộng ngón cái dọc cán
