@@ -92,9 +92,10 @@ const SETS := {
 		"over": [[Vector3(.2, .08, -.34), Vector3(.16, .85, -.05), Vector3(0, -.4, .9)],
 			[Vector3(.14, -.06, -.58), Vector3(0, .45, -1.15), Vector3(0, .8, .55)],
 			[Vector3(.1, -.14, -.6), Vector3(-.5, -.6, -.95), Vector3(0, .78, -.62)]],
-		# lấy đà: tay trên (tay phải, nắm gần đầu rìu / chùy) trượt xuống sát tay dưới — vũ khí trượt lên trong tay
-		# (+), hai tay dồn ở đuôi cán cho đòn dài và mạnh; giữ nguyên suốt nhát, thu về mới trượt lại lên
-		"slide": { "over": [.25, .25], "slash": [.22, .22] },
+		# kỹ thuật trượt tay của rìu / chùy hai tay: giơ lên vẫn giữ hai tay cách nhau (tay trên gần đầu — kiểm soát vũ
+		# khí nặng khi nâng); bổ xuống thì tay trên trượt dọc cán về sát tay dưới trong nửa đầu cú bổ (cung dài ra, đầu
+		# vũ khí nhanh nhất lúc chạm), giữ ở đuôi cán tới hết nhát; thu về tay trên nắm lại lên cao
+		"slide": { "over": [0.0, .25], "slash": [0.0, .22] },
 	},
 	"spear": {
 		# giáo: tay phải (pose) nắm cán cách đuôi một gang, sát hông phải (khuất dưới khung); tay trái nắm phía trên cán (xem HANDS),
@@ -991,6 +992,14 @@ func _over_wind(c: float) -> Array:
 	if not chop.get("eye", false): return _chop(-.05 * c, 0.0)
 	var n: Vector3 = _cn if not chop.get("edge", false) else Vector3(-1, .2, 0)
 	return [TAG_HAND + Vector3(.02, .015, .05) * c, TAG_DIR.normalized(), n]
+const REL_VEND := .976    # đường cong ra đòn: du/dp tại p = 1 (cho theo đà nối liền vận tốc)
+const FOLLOW_T := { "slash": .32, "stab": .2 }        # theo đà tới dừng trong phần đầu pha thu về
+const FOLLOW_MAX := { "slash": .5, "stab": .3 }       # theo đà tối đa (đơn vị đường đòn)
+const FOLLOW_HOLD := { "slash": .36, "stab": .45 }     # dừng ở điểm cuối tới đây rồi mới thu
+const RECOVER_PART := { "slash": .6, "stab": .22 }    # hết pha thu về đi được bấy nhiêu đường; còn lại lắng chậm
+const RECOVER_DIR := { "slash": .75, "stab": .3 }   # lưỡi dựng lại được bấy nhiêu khi hết pha thu về
+const SETTLE_STAB := 3.0   # sau đâm: lắng về thủ thế chậm hơn (rút kiếm có kiểm soát)
+const SLIDE_DONE := .5   # tay trên trượt xong khi cú bổ / chém đi được nửa đường
 const WIND_COIL := .05    # cuối lấy đà nén thêm (m) — gồng lấy lực trước khi tung
 const STRIKE_A := 2.4     # chém / đâm: tốc độ ∝ e^(A·p) — tăng tới cuối pha
 static func _strike_curve(p: float) -> float: return (exp(STRIKE_A * p) - 1) / (exp(STRIKE_A) - 1)
@@ -999,6 +1008,20 @@ const WIND_LAG := .12     # lưỡi bắt đầu xoay trễ sau tay
 const WHIP := .07         # biên độ cổ tay trễ / quật (đơn vị tiến trình đòn)
 const REL_K := .75        # đường cong ra đòn: vận tốc ∝ sin(π·REL_K·p) — cực đại gần lúc chạm, cuối pha còn ~70% đà
 static func _rel_curve(p: float) -> float: return (1 - cos(PI * REL_K * p)) / (1 - cos(PI * REL_K))
+
+## Tham số u trên đường _path ứng với tỉ lệ chiều dài cung s ∈ [0, 1].
+static func _arc_u(k: Array, sfrac: float) -> float:
+	var n := 24
+	var L := PackedFloat32Array([0.0]); var prev: Vector3 = _path(k, 0.0)[0]
+	for i in range(1, n + 1):
+		var pt: Vector3 = _path(k, float(i) / n)[0]
+		L.append(L[i - 1] + pt.distance_to(prev)); prev = pt
+	var want := clampf(sfrac, 0, 1) * L[n]
+	for i in range(1, n + 1):
+		if L[i] >= want:
+			var f0 := (want - L[i - 1]) / maxf(L[i] - L[i - 1], 1e-6)
+			return (i - 1 + f0) / n
+	return 1.0
 
 ## Tư thế đích; snap: theo ngay, không làm mượt (ra đòn phải gắt). Trả [tư thế, snap, trượt cán].
 func _target() -> Array:
@@ -1033,7 +1056,7 @@ func _target() -> Array:
 			# cuối pha rồi lại tăng tốc khi quá đà — quán tính chảy liền sang pha thu về)
 			var q := _rel_curve(p)
 			if ty == "over" and not chop.get("path", false):
-				var sq := lerpf(slide[0], slide[1], q)
+				var sq := lerpf(slide[0], slide[1], smoothstep(0, SLIDE_DONE, q))
 				var co: Array = _chop(q, sq)
 				if chop.get("eye", false):
 					# từ thế vác vai phải vào cung chặt: tay rời vai đi lên – ra trước rồi bổ xuống theo cung (liền mạch, không
@@ -1044,7 +1067,11 @@ func _target() -> Array:
 				return [co, true, sq]
 			# chém / đâm: lực dồn tới cuối như nhát chặt — tốc độ tăng liên tục tới cuối pha (không đạt đỉnh giữa đường rồi
 			# chùng xuống), đà chảy thẳng sang quá đà; bắt đầu từ đúng thế nén cuối lấy đà (không nhảy)
-			q = _strike_curve(p)
+			# cùng đường cong lực với nhát chặt (vận tốc ∝ sin(0,75·π·p)): tăng tốc mượt từ đứng yên, đỉnh muộn, chạm vẫn
+			# còn ~70% đà — không vọt gấp 11 lần ở cuối như hàm mũ (trông giật, nhẹ)
+			# chém: đi theo chiều dài cung (giữ nguyên quỹ đạo ba điểm, chỉ đổi nhịp) — tham số đường cong không đều làm tốc
+			# độ đạt đỉnh giữa đường rồi tụt dù đường cong lực vẫn đang tăng
+			if ty == "slash": q = _arc_u(k, q)
 			var pr := _path(k, q)
 			# đâm: mũi đi thẳng một đường (thẳng tay đẩy tới), tốc độ đều theo đường cong lực — đường cong ba điểm làm tốc
 			# độ vọt ở đầu rồi chùng giữa đường
@@ -1053,7 +1080,7 @@ func _target() -> Array:
 			# cổ tay trễ pha (chuỗi truyền lực vai → khuỷu → cổ tay → lưỡi): nửa đầu lưỡi trễ sau tay, tới lúc chạm bắt kịp,
 			# nửa sau quật vượt qua tay
 			if ty != "stab": pr[1] = (_path(k, clampf(q - WHIP * sin(TAU * q), 0, 1)) as Array)[1]
-			return [pr, true, lerpf(slide[0], slide[1], q)]
+			return [pr, true, lerpf(slide[0], slide[1], smoothstep(0, SLIDE_DONE, q))]
 		"recovery":
 			if ty == null or not P.has(ty): return [IDLE, false, 0.0]
 			# vung quá đà 25% đầu, rồi thu về
@@ -1074,6 +1101,34 @@ func _target() -> Array:
 				var pr0: Array = _lerp_pose(e0, low, a1, false)
 				return [_lerp_pose(pr0, IDLE, a2, false), true, lerpf(slide[1], 0, a1)]
 			if ty == "over" and not chop.get("path", false): return [_lerp_pose(_chop(1 + o * .6 * (1 - back), slide[1] * (1 - back)), IDLE, back, false), true, lerpf(slide[1], 0, back)]
+			if ty == "slash" or ty == "stab":
+				# theo đà như nhát chặt: vũ khí đi tiếp với đúng vận tốc cuối đòn rồi giảm dần tới dừng (không đứng khựng ở cuối
+				# pha ra đòn), dừng một nhịp ở điểm cuối, rồi mới thu về — hết pha chỉ đi một phần đường, phần còn lại lắng chậm
+				# vào thủ thế (settle), không giật về
+				var kk: Array = P[ty]
+				var A0: Vector3 = kk[0][0]; var M0: Vector3 = kk[1][0]; var B0: Vector3 = kk[2][0]
+				var ft: float = FOLLOW_T[ty]
+				var rel_t: float = f.atk.rel; var rec_t: float = f.atk.rec
+				var vend := REL_VEND / rel_t                      # du/dt cuối pha ra đòn
+				var dir_ext: Vector3 = (B0 - A0) if ty == "stab" else (B0 - M0)
+				var tan_len := (B0 - A0).length() if ty == "stab" else (A0 + 3 * B0 - 4 * M0).length()
+				var E := clampf(vend * tan_len / maxf(dir_ext.length(), .01) * ft * rec_t / 2, 0, FOLLOW_MAX[ty])
+				if swing_hit: E *= .5   # trúng thì lưỡi cắn lại, theo đà ngắn
+				var xf := minf(p / ft, 1)
+				var e := E * (1 - (1 - xf) * (1 - xf))
+				var hold: float = FOLLOW_HOLD[ty]
+				var bk: float = smoothstep(hold, 1, p) * float(RECOVER_PART[ty])
+				var endp: Array = _path(kk, 1.0)
+				if ty == "stab": endp[0] = B0
+				endp[0] = (endp[0] as Vector3) + dir_ext * e
+				if two_hand and ty == "slash": endp[1] = (kk[2] as Array)[1]
+				var rq := _lerp_pose(endp, IDLE, bk)
+				var d0s: Vector3 = (endp[1] as Vector3).normalized(); var d1s: Vector3 = (IDLE[1] as Vector3).normalized()
+				var ms := smoothstep(0.0, -.6, d0s.dot(d1s))
+				# lưỡi dựng dần về thủ thế nhiều hơn phần đường tay đã về (để pha lắng không còn phải xoay lưỡi nhiều)
+				var bkd: float = smoothstep(hold, 1, p) * float(RECOVER_DIR[ty])
+				rq[1] = (d0s.slerp(d1s, bkd) + Vector3(0, 0, -1.2) * ms * sin(PI * bkd)).normalized()
+				return [rq, true, lerpf(slide[1], 0, bk)]
 			var pr: Array = _path(P[ty], 1 + o * (1 - back))
 			# cầm hai tay: quá đà chỉ đi theo tay, lưỡi giữ hướng cuối đòn (không quặt sang trái hai tay → không đan chéo);
 			# thu về thì chậm dần vào thủ thế
@@ -1180,7 +1235,7 @@ func _cam_target() -> Array:
 			match f.state:
 				"windup": w = 1 - pow(1 - minf(1, p / .7), 2)
 				"release": w = 1 - 2 * smoothstep(0, 1, p)   # 1 → −1: đi từ thế lấy đà qua phía bên kia
-				"recovery": w = -1 + smoothstep(0, 1, p)
+				"recovery": w = -1 + (smoothstep(float(FOLLOW_HOLD[ty]), 1, p) if ty in ["slash", "stab"] else smoothstep(0, 1, p))
 			# cả thân vặn theo đòn: nặng thì vặn nhiều hơn; lúc ra đòn góc nhìn nới nhẹ (cảm giác lao vào)
 			var wt := weight
 			var punch := sin(p * PI) * (1.0 if f.state == "release" else 0.0)
@@ -1232,10 +1287,11 @@ func _cam_target() -> Array:
 	t.y -= .06 * sin(land * PI)
 	return [r, t, fov]
 
+var settle_kind = null
 var settle := 0.0   # vừa đâm xong: về thủ thế chậm (không giật lên)
 func _events() -> void:
 	if f.state != last_state:
-		if last_state == "recovery" and (last_type == "stab" or (last_type == "over" and (chop.get("eye", false) or chop.get("path", false)))) and f.state == "idle": settle = .9
+		if last_state == "recovery" and (last_type == "stab" or last_type == "slash" or (last_type == "over" and (chop.get("eye", false) or chop.get("path", false)))) and f.state == "idle": settle = .9; settle_kind = last_type
 		if f.state == "feint": jolt += Vector3(.02, -.035, .08); jolt_r += Vector3(-.25, .1, .15)
 		if f.state == "kick": jolt += Vector3(0, -.05, .06)
 		last_state = f.state
@@ -1286,6 +1342,8 @@ func _spring(goal: Array, dt: float) -> Array:
 	var fast: bool = f.state in ["release", "spin", "lunge", "dash", "recoil"]
 	var w: float = (60.0 if fast else 26.0) / sqrt(weight)
 	var z: float = .62 if fast else .78
+	# chém / đâm: lò xo gần tới hạn (không nảy kiểu hoạt hình ở cuối nhát), quán tính đã nằm trong đường đòn
+	if f.atk_type in ["slash", "stab"] and f.state in ["release", "recovery"]: z = .9
 	var sub := maxi(1, ceili(dt / .004))
 	var h := dt / sub
 	for _i in sub:
@@ -1341,7 +1399,7 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 		var cs := Vector3(.02 * (-1.0 if left else 1.0), .015, -.05) * maxf(0.0, torso) + Vector3(-.03 * (-1.0 if left else 1.0), -.04, .08) * maxf(0.0, -torso)
 		off_t[0] = (off_t[0] as Vector3) + cs
 	settle = maxf(0, settle - dt)
-	var k := 1.0 if tg[1] else 1 - exp(-(4.5 if settle > 0 and f.state == "idle" else 22.0) * dt)
+	var k := 1.0 if tg[1] else 1 - exp(-((SETTLE_STAB if settle_kind == "stab" else 4.5) if settle > 0 and f.state == "idle" else 22.0) * dt)
 	slide = lerpf(slide, tg[2], 1.0 if tg[1] else 1 - exp(-22 * dt))
 	hand_l_eff = hand_l
 	if wp.kind == "spear":
@@ -1376,7 +1434,8 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 	var eye_chop: bool = f.atk_type == "over" and chop.get("eye", false)
 	# chặt qua mắt: không kéo lại gần camera (sẽ đẩy tay lệch khỏi mặt phẳng, vệt chém bị bẻ cong)
 	var atk_w := 1.0 if (f.state in ["release", "recovery", "spin", "lunge"] or (f.state == "windup" and f.atk_type == "stab")) and not left and not eye_chop else 0.0   # lấy đà thì giữ xa: tay không che màn hình
-	near = lerpf(near, atk_w, 1 - exp(-10 * dt))
+	# đang lắng sau đòn: thả lực kéo về giữa chậm theo nhịp lắng (tắt ngay thì tay giật sang bên khi vừa hết thu về)
+	near = lerpf(near, atk_w, 1 - exp(-(2.5 if settle > 0 else 10.0) * dt))
 	want_p[0] = (want_p[0] as Vector3) * Vector3(1 - .1 * near, 1, 1 - .08 * near)
 	# giáo: cả cây kéo lại gần người (về phía vai trái) — tay KayKit ngắn, để xa thì nắm tay trái hở khỏi cổ tay
 	if wp.kind == "spear" and not _use_block("l"): want_p[0] = (want_p[0] as Vector3) + SPEAR_PULL
@@ -1429,7 +1488,7 @@ func update(dt: float, yaw: float, pitch: float) -> void:
 		wl_want = Quaternion(bl0, bl.normalized())
 		bl = bl0
 	# phần chỉnh cổ tay được làm mượt (hai tay xung đột thì phép kẹp có thể đổi gắt giữa hai khung)
-	_wl_q = _wl_q.slerp(wl_want, 1 - exp(-28 * dt))
+	_wl_q = _wl_q.slerp(wl_want, 1 - exp(-(6.0 if settle > 0 else 28.0) * dt))
 	bl = _wl_q * bl
 	var rot_extra := jolt_r + lag_r + bob_r * (1 - near * .7) + breath_r
 	grip.transform = Transform3D(Basis.from_euler(rot_extra) * _basis(bl, cur[2]), cur[0] + extra)

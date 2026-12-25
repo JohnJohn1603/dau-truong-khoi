@@ -183,8 +183,10 @@ Khung hình: 60 khung/giây (giới hạn bởi đồng bộ màn hình) trên I
   thu về dựng lưỡi trải đều cả pha.
 - Thân dẫn: vai tiến / lùi theo thân vặn (xong sớm hơn tay), đòn chặt (kiếm dài, rìu, chùy) lấy đà kiểu vác vai phải (hai tay cạnh vai phải, lưỡi dựng ngược qua vai — không giơ tay trước trán làm cánh tay trái quét ngang mặt), tâm quay nhát chặt sát vai nên tay gập khuỷu, không duỗi thẳng thành hai ống dài; khuỷu vểnh ra ngoài khi tay giơ cao; cầm hai tay vai
   trái xoay tới; tay không đánh phản động tác (không đối xứng gương); camera nghiêng ít hơn.
-- Chém / đâm phát lực như nhát chặt: lấy đà nén thêm cuối pha (gồng), ra đòn tốc độ ∝ e^(2,4·p) tăng tới cuối pha, đà
-  chảy sang thu về; đâm đi thẳng một đường, không kéo tay vào khung giữa nhát.
-- Rìu, chùy: lấy đà tay trên trượt xuống sát tay dưới ở đuôi cán (vũ khí trượt lên trong tay), giữ suốt nhát chặt / chém,
-  thu về mới trượt lên lại.
+- Chém / đâm dùng chung nguyên tắc lực với nhát chặt (không đổi tư thế khoá / quỹ đạo): lấy đà nén cuối pha (gồng); ra
+  đòn cùng đường cong lực (vận tốc ∝ sin(0,75·π·p): tăng tốc mượt, chạm vẫn còn đà; chém đi theo chiều dài cung, đâm đi
+  thẳng một đường); theo đà nối đúng vận tốc cuối đòn rồi giảm dần tới dừng, dừng một nhịp ở điểm cuối, thu về chỉ một
+  phần đường, phần còn lại lắng chậm (đâm lắng chậm hơn); lò xo gần tới hạn (không nảy); camera giữ thế theo đà.
+- Rìu, chùy (kỹ thuật trượt tay): giơ lên hai tay vẫn cách nhau; bổ / chém xuống tay trên trượt về sát tay dưới trong nửa
+  đầu cú đánh, giữ ở đuôi cán tới hết nhát; thu về tay trên nắm lại lên cao.
 
