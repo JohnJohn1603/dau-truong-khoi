@@ -354,7 +354,7 @@ static func _fp_materials(root: Node) -> void:
 var bodies := {}
 var fists := {}           # nắm tay khối riêng cho góc nhìn thứ nhất (thay bàn tay "găng hộp" KayKit khi cầm vũ khí)
 var cubes := {}           # tay khối vuông kiểu voxel (xem _place_cube_arm)
-static var arm_style := "cube"   # cube: mỗi tay một khối hộp thẳng, đầu khối là bàn tay; finger: tay khối hai đoạn + bàn tay có ngón PSX
+static var arm_style := "finger"   # cube: mỗi tay một khối hộp thẳng, đầu khối là bàn tay; finger: tay khối hai đoạn + bàn tay có ngón PSX
 var blocks := {}          # cẳng tay khối riêng cho góc nhìn thứ nhất (xem _place_block_arm)
 ## Tay khối góc nhìn thứ nhất thay tay KayKit: "spear" (chỉ khi cầm giáo), "all", "off". Tay KayKit kiểu chibi rất ngắn —
 ## vũ khí dài (giáo) bắt tay với xa thì vai bị kéo ra trước mặt hoặc hở cổ tay; tay khối dài đúng tỉ lệ người, màu lấy từ
@@ -415,7 +415,7 @@ const ARM_ELBOW := .15                 # khối khuỷu
 func _make_block_arm(sleeve: Color, cuff: Color) -> Node3D:
 	var root := Node3D.new(); add_child(root); root.visible = false
 	for spec in [["sleeve", sleeve, ARM_SLEEVE[0], ARM_SLEEVE[1], 1.0], ["upper", sleeve, ARM_UPPER[0], ARM_UPPER[1], 1.0],
-			["bracer", cuff, ARM_BRACER[0], ARM_BRACER[1], 1.0], ["elbow", sleeve, 0, 0, 0]]:
+			["bracer", cuff] + (PSX_CUFF if fist_style == "psx" and PSX_CUFF_FLARE else [ARM_BRACER[0], ARM_BRACER[1], 1.0]), ["elbow", sleeve, 0, 0, 0]]:
 		var mt := StandardMaterial3D.new(); mt.albedo_color = spec[1]; mt.roughness = .85
 		var mi := MeshInstance3D.new(); mi.name = spec[0]; mi.material_override = _fp_mat(mt, false)
 		if spec[0] == "elbow":
@@ -482,10 +482,14 @@ func _place_block_arm(side: String, slot_vm: Transform3D) -> void:
 		ik = _arm_ik(side, wrist); sh = ik[0]; elbow = ik[1]
 		dir = (elbow - wrist).normalized()
 		fist_w = o - av * .05
-		_seg(root.get_node("bracer"), wrist - dir * PSX_WRIST_IN, wrist - dir * PSX_WRIST_IN + dir * ARM_BRACER[2], up, PSX_ARM_W[0])
+		if PSX_CUFF_FLARE:   # cổ tay áo loe (miệng loe ôm cổ bàn tay), kiểu găng / tay áo nhân vật hoạt hình
+			_seg(root.get_node("bracer"), wrist - dir * PSX_WRIST_IN * 2, wrist + dir * PSX_CUFF_LEN, up)
+		else:
+			_seg(root.get_node("bracer"), wrist - dir * PSX_WRIST_IN, wrist - dir * PSX_WRIST_IN + dir * ARM_BRACER[2], up, PSX_ARM_W[0])
 	else:
 		_seg(root.get_node("bracer"), wrist - dir * .015, wrist - dir * .015 + dir * ARM_BRACER[2], up)
-	_seg(root.get_node("sleeve"), wrist + dir * (ARM_BRACER[2] - .04), elbow, up, PSX_ARM_W[1] if fist_style == "psx" else 1.0)
+	var sl0 := PSX_CUFF_LEN - .01 if fist_style == "psx" and PSX_CUFF_FLARE else ARM_BRACER[2] - .04
+	_seg(root.get_node("sleeve"), wrist + dir * sl0, elbow, up, PSX_ARM_W[1] if fist_style == "psx" else 1.0)
 	_seg(root.get_node("upper"), elbow, sh + (sh - elbow).normalized() * .15, up, PSX_ARM_W[1] if fist_style == "psx" else 1.0)
 	var el: MeshInstance3D = root.get_node("elbow")
 	el.transform = Transform3D(Basis(), elbow); el.scale = Vector3.ONE * ARM_ELBOW * (PSX_ARM_W[1] if fist_style == "psx" else 1.0)
@@ -634,8 +638,11 @@ const FIST_FILL := .3    # ánh sáng bù cho nắm tay
 const FIST_1H := 1.15
 const PSX_ARM_W := [.8, .84]   # bàn tay PSX: cổ tay, tay áo thon hơn (cổ tay to hơn bàn tay trông như ống)
 const PSX_WRIST_IN := .012   # bao cổ tay lấn vào cổ bàn tay PSX (che khe nối)
+const PSX_CUFF_FLARE := true
+const PSX_CUFF := [.068, .05, 1.0]   # cổ tay áo loe: [bán kính miệng (phía bàn tay), bán kính phía khuỷu, cao]
+const PSX_CUFF_LEN := .085
 const PSX_FILL := .13
-const PSX_SCALE := 1.18  # bàn tay PSX so với kích thước gốc
+const PSX_SCALE := 1.35  # bàn tay PSX so với kích thước gốc
 static var fist_style := "psx"   # psx: bàn tay có ngón (PSX First Person Arms, CC0); block: nắm tay khối kiểu Lego    # phóng nắm tay khi cầm vũ khí một tay    # bề rộng ngón cái dọc cán
 var left_empty := false          # tay trái không cầm gì (lấp lòng nắm)
 const FIST_THUMB_Z := 1.0   # phía ngón cái (+Z / −Z của khung nắm tay), tay trái lấy dấu ngược
@@ -726,7 +733,7 @@ func _kaykit_arms(id: String) -> void:
 		# bàn tay có ngón: cổ tay áo xám nhạt (gần như không màu) cạnh bàn tay trông như khe hở trắng giữa tay và áo —
 		# dùng màu găng / da cho cổ tay, bàn tay liền một khối tới tay áo. Bao cổ tay có màu rõ (da thuộc) thì giữ.
 		var cuff: Color = fc[1]
-		if fist_style == "psx" and cuff.s < .25: cuff = gc
+		if fist_style == "psx" and cuff.s < .25 and not PSX_CUFF_FLARE: cuff = gc
 		blocks[side] = _make_block_arm(fc[0], cuff)
 		cubes[side] = _make_cube_arm(fc[0], fc[1], gc)
 	body = bodies.r; sk = sks.r

@@ -9,8 +9,9 @@ const POSE := ["knife_idle", 0.0]       # nắm ôm cán
 const POSE_EMPTY := ["guard_idle", 0.0]  # nắm đấm kín (tay không cầm gì)
 const INFLATE := .0035
 static var MITTEN := true          # bốn ngón gom một cụm (kiểu găng Lego, giữ ngón cái)
-const FINGER_WIDE := 1.75         # nới bề ngang mỗi ngón (dọc cán) để bốn ngón chồng lên nhau thành một cụm
-const FINGER_PUFF := 1.12         # phồng bề dày ngón
+const FINGER_WIDE := 2.15         # nới bề ngang mỗi ngón (dọc cán) để bốn ngón chồng lên nhau thành một cụm
+const FINGER_PUFF := 1.2          # phồng bề dày ngón
+static var FLAT := true            # tô mặt phẳng low-poly
 static var _cache := {}
 
 static func _is_hand_bone(n: String, side: String) -> bool:
@@ -29,9 +30,15 @@ static func bake(side: String, anim: String = POSE[0], t: float = POSE[1]) -> Di
 		var mv: PackedVector3Array = ra[Mesh.ARRAY_VERTEX]; var mn: PackedVector3Array = ra[Mesh.ARRAY_NORMAL]
 		for i in mv.size(): mv[i].z = -mv[i].z; mn[i].z = -mn[i].z
 		ra[Mesh.ARRAY_VERTEX] = mv; ra[Mesh.ARRAY_NORMAL] = mn
-		var ix: PackedInt32Array = ra[Mesh.ARRAY_INDEX]
-		for k in range(0, ix.size(), 3): var tmp := ix[k + 1]; ix[k + 1] = ix[k + 2]; ix[k + 2] = tmp
-		ra[Mesh.ARRAY_INDEX] = ix
+		if ra[Mesh.ARRAY_INDEX] != null:
+			var ix: PackedInt32Array = ra[Mesh.ARRAY_INDEX]
+			for k in range(0, ix.size(), 3): var tmp := ix[k + 1]; ix[k + 1] = ix[k + 2]; ix[k + 2] = tmp
+			ra[Mesh.ARRAY_INDEX] = ix
+		else:   # mesh mặt phẳng (không chỉ số): đảo thứ tự đỉnh trong từng tam giác
+			for k in range(0, mv.size(), 3):
+				var tv := mv[k + 1]; mv[k + 1] = mv[k + 2]; mv[k + 2] = tv
+				var tn := mn[k + 1]; mn[k + 1] = mn[k + 2]; mn[k + 2] = tn
+			ra[Mesh.ARRAY_VERTEX] = mv; ra[Mesh.ARRAY_NORMAL] = mn
 		var lm := ArrayMesh.new(); lm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ra)
 		var w: Vector3 = r.wrist; w.z = -w.z
 		_cache[key] = { mesh = lm, wrist = w, width = r.width }
@@ -102,6 +109,10 @@ static func bake(side: String, anim: String = POSE[0], t: float = POSE[1]) -> Di
 	for i in sv.size(): sv[i] += sn[i] * INFLATE
 	sa[Mesh.ARRAY_VERTEX] = sv
 	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, sa)
+	if FLAT:
+		# mặt phẳng low-poly (mỗi tam giác một pháp tuyến): khối găng góc cạnh kiểu nhân vật hoạt hình low-poly
+		var fs := SurfaceTool.new(); fs.create_from(am, 0); fs.deindex(); fs.generate_normals()
+		am = fs.commit()
 	var out := { mesh = am, wrist = inv * wrist, width = hi - lo }
 	m.free()
 	_cache[key] = out
