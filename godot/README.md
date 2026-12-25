@@ -181,6 +181,6 @@ Khung hình: 60 khung/giây (giới hạn bởi đồng bộ màn hình) trên I
 - Nhịp đòn: lấy đà khởi động chậm (quán tính), lưỡi trễ sau tay, nén cuối pha không rung; ra đòn tăng tốc tới cực đại
   quanh lúc chạm, cuối pha còn đà chảy sang quá đà; cổ tay trễ rồi quật vượt (chuỗi vai → khuỷu → cổ tay → lưỡi);
   thu về dựng lưỡi trải đều cả pha.
-- Thân dẫn: vai tiến / lùi theo thân vặn (xong sớm hơn tay), đòn bổ nhô vai + vác ra sau đầu lúc lấy đà; cầm hai tay vai
+- Thân dẫn: vai tiến / lùi theo thân vặn (xong sớm hơn tay), đòn chặt (kiếm dài, rìu, chùy) lấy đà kiểu vác vai phải (hai tay cạnh vai phải, lưỡi dựng ngược qua vai — không giơ tay trước trán làm cánh tay trái quét ngang mặt), tâm quay nhát chặt sát vai nên tay gập khuỷu, không duỗi thẳng thành hai ống dài; khuỷu vểnh ra ngoài khi tay giơ cao; cầm hai tay vai
   trái xoay tới; tay không đánh phản động tác (không đối xứng gương); camera nghiêng ít hơn.
 

@@ -139,16 +139,20 @@ const SETS := {
 # [lấy đà, chạm, kết thúc]; wrist: cổ tay [lấy đà (lưỡi ngả ra sau), kết thúc (quật quá)]; off: lưỡi lệch so với tay
 # (dao găm cầm ngược: lưỡi chĩa xuống từ nắm tay); edge: rìu (lưỡi rìu theo chiều chặt).
 const EYE_X := .16
+# tâm quay nhát chặt sát vai (người chặt bằng xoay vai + gập khuỷu): tâm xa trước mặt thì tay ra xa ~1 m, hai cánh tay
+# duỗi thẳng thành hai ống dài từ góc màn hình tới bàn tay nhỏ xíu ở giữa
+const BLADE_TH0 := 90.0   # kiếm dài lấy đà: tay ló ở mép trên (không vọt hẳn ra khỏi khung)
+const CHOP_S := Vector3(.26, -.24, -.3)
 const CHOP_TILT := .5
 const CHOP_TH0 := 106.0
 const CHOPS := {
 	# "eye": mặt phẳng chặt đi qua mắt (kiếm dài, rìu, chùy) — chuyển động phẳng qua mắt hiện thành một nét thẳng trên màn
 	# hình (như game kiếm thuật góc nhìn thứ nhất: cẳng tay quét một đường chéo thẳng từ trên phải xuống qua tâm ngắm).
 	# th: lấy đà ~110° (tay vòng ra sau vai phải, khuất trên khung) → kết thúc ~−65° (đi hẳn xuống dưới khung)
-	"blade": { "eye": true, "eye_x": EYE_X, "twist": 22.0, "s": Vector3(.3, -.2, -.6), "t": Vector3(-.06, -.03, -1.4), "tilt": CHOP_TILT, "th": [CHOP_TH0, -62.0], "r": [.6, .42, .44], "wrist": [12.0, 30.0], "off": 0.0 },
+	"blade": { "eye": true, "eye_x": EYE_X, "twist": 22.0, "s": CHOP_S, "t": Vector3(-.06, -.03, -1.4), "tilt": CHOP_TILT, "th": [BLADE_TH0, -62.0], "r": [.5, .42, .44], "wrist": [12.0, 30.0], "off": 0.0 },
 	"shield": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.4), "tilt": .55, "th": [58.0, -24.0], "r": [.52, .58, .54], "wrist": [26.0, -18.0], "off": 0.0 },
 	"dual": { "s": Vector3(.33, -.12, -.3), "t": Vector3(-.06, -.05, -1.2), "tilt": .55, "th": [58.0, -26.0], "r": [.50, .56, .52], "wrist": [30.0, -14.0], "off": 0.0 },
-	"heavy": { "eye": true, "eye_x": EYE_X, "s": Vector3(.3, -.2, -.6), "t": Vector3(-.06, -.04, -1.35), "tilt": CHOP_TILT, "th": [CHOP_TH0, -62.0], "r": [.58, .42, .44], "wrist": [16.0, 30.0], "off": 0.0, "edge": true },
+	"heavy": { "eye": true, "eye_x": EYE_X, "s": CHOP_S, "t": Vector3(-.06, -.04, -1.35), "tilt": CHOP_TILT, "th": [CHOP_TH0, -62.0], "r": [.58, .42, .44], "wrist": [16.0, 30.0], "off": 0.0, "edge": true },
 	# giáo: đòn trên là đâm từ trên vai xuống (theo SETS.spear.over), không chặt — "path": dùng đường ba điểm thay cho cung chặt
 	"spear": { "path": true, "s": Vector3(.3, -.14, -.3), "t": Vector3(-.08, -.05, -1.8), "tilt": .55, "th": [50.0, -18.0], "r": [.52, .58, .54], "wrist": [10.0, -4.0], "off": 0.0 },
 	"dagger": { "s": Vector3(.3, -.12, -.3), "t": Vector3(-.06, -.1, -1.0), "tilt": .55, "th": [58.0, -24.0], "r": [.12, .52, .48], "wrist": [6.0, -10.0], "off": -70.0 },
@@ -449,7 +453,7 @@ const ELBOW_EASE := .06   # khuỷu dời dần về vị trí tốt nhất (m�
 const ELBOW_NAT := .25   # giá khuỷu lệch khỏi hướng tự nhiên (so với độ lệch cổ tay)
 var _elbow_phi := {}
 const SH_LIFT_Y := [-.05, .4]
-const SH_LIFT := Vector3(.1, .42, -.1)
+const SH_LIFT := Vector3(.04, .48, .06)
 const ARM_UP_LEN := .56
 const ARM_FORE_LEN := .44   # từ tâm nắm tay tới khuỷu
 func _seg(mi: Node3D, from: Vector3, to: Vector3, up_hint: Vector3, w := 1.0) -> void:
@@ -492,7 +496,8 @@ func _arm_ik(side: String, o: Vector3, shaft := Vector3.ZERO) -> Array:
 	var tsg := -1.0 if (wp and wp.kind == "dual" and f and f.hand == 1) else 1.0
 	# cầm hai tay: vai trái xoay tới trước, vào trong (thân hơi nghiêng về vũ khí) — cánh tay trái còn gập khuỷu, không
 	# duỗi thẳng tới đuôi cán (duỗi thẳng thì cổ tay trái phải bẻ gập theo cán)
-	if side == "l" and two_hand and wp and wp.kind != "spear": sh += TWO_HAND_L_SH
+	# (giơ cao thì thôi: vai trái kéo tới sát mắt làm bắp tay vắt ngang ngay trước mặt)
+	if side == "l" and two_hand and wp and wp.kind != "spear": sh += TWO_HAND_L_SH * (1 - smoothstep(SH_LIFT_Y[0] - .2, SH_LIFT_Y[0] + .1, o.y))
 	sh += Vector3(-.03 * torso * tsg, -.02 * absf(torso), TORSO_Z * torso * tsg * signf(sh.x)) + Vector3(0, .05, 0) * torso_lift
 	# tay giơ cao (lấy đà bổ): vai nhô lên + dạt ra ngoài như người thật giơ tay — cánh tay đi sát mép khung, không
 	# chạy chéo một dải lớn từ góc dưới lên giữa màn hình
@@ -524,8 +529,10 @@ func _arm_ik(side: String, o: Vector3, shaft := Vector3.ZERO) -> Array:
 			var dev := absf(fd.dot(hn))
 			# khuỷu không vểnh cao hơn bàn tay / chĩa vào giữa người
 			# trọng lực: khuỷu thấp hơn trung điểm vai – tay (không xoè ngang thành "cánh gà")
-			var bad := maxf(0.0, el.y - lerpf(sh.y, o.y, .5)) * 3.0 + maxf(0.0, -(el.x - sh.x) * signf(sh.x) - .12) * 1.5
-			var sc := dev + ELBOW_NAT * (1 - cos(phi)) + bad + ELBOW_HYST * absf(phi - prev)
+			# (tay giơ quá đầu thì khuỷu phải vểnh ra ngoài, lên — bỏ ràng buộc trọng lực, kẻo khuỷu kéo bắp tay vắt ngang
+			# ngay trước mắt)
+			var bad := maxf(0.0, el.y - lerpf(sh.y, o.y, .5)) * 3.0 * (1 - lift) + maxf(0.0, -(el.x - sh.x) * signf(sh.x) - .12) * 1.5
+			var sc := dev * (1 - .7 * lift) + (ELBOW_NAT + lift) * (1 - cos(phi)) + bad + ELBOW_HYST * absf(phi - prev)
 			if sc < best: best = sc; bphi = phi
 		# khung sau bám theo dần (không lật khuỷu tức thì)
 		var phi_s: float = lerpf(prev, bphi, ELBOW_EASE)
@@ -973,7 +980,15 @@ static func _path(k: Array, u: float) -> Array:
 		p += (B[0] - M[0]) * e; d = d.slerp((B[1] - M[1] * .5).normalized(), clampf(e, 0, 1))
 	return [p, d, n]
 
-const OVER_BACK := Vector3(.03, .05, .24)
+# Đòn chặt (kiếm dài, rìu, chùy) lấy đà kiểu vác vai phải ("vom Tag"): hai tay cạnh vai phải, ngang cằm, lưỡi dựng
+# ngược ra sau – lên qua vai. Giơ tay ngay trước trán thì cánh tay trái vươn chéo qua mặt thành một dải lớn che màn hình.
+const TAG_HAND := Vector3(.4, -.22, -.42)
+const TAG_DIR := Vector3(.3, .8, .6)
+const TAG_BLEND := .45   # phần đầu pha ra đòn: tay rời vai nhập vào cung chặt
+func _over_wind(c: float) -> Array:
+	if not chop.get("eye", false): return _chop(-.05 * c, 0.0)
+	var n: Vector3 = _cn if not chop.get("edge", false) else Vector3(-1, .2, 0)
+	return [TAG_HAND + Vector3(.02, .015, .05) * c, TAG_DIR.normalized(), n]
 const WIND_REACH := .82   # lấy đà: tới thế lúc này (phần còn lại nén thêm)
 const WIND_LAG := .12     # lưỡi bắt đầu xoay trễ sau tay
 const WHIP := .07         # biên độ cổ tay trễ / quật (đơn vị tiến trình đòn)
@@ -996,10 +1011,8 @@ func _target() -> Array:
 			var rd := xd * xd * (3 - 2 * xd)
 			var c := smoothstep(WIND_REACH * .8, 1.0, p)
 			if ty == "over" and not chop.get("path", false):
-				var cw: Array = _chop(-.05 * c, slide[0] * r)
+				var cw: Array = _over_wind(c)
 				var pw := _lerp_pose(IDLE, cw, r, false)
-				# vác ra sau đầu: tay lùi qua mặt phẳng camera → cánh tay đi ra sau, không phủ góc trên màn hình
-				pw[0] = (pw[0] as Vector3) + OVER_BACK * r
 				pw[1] = (IDLE[1] as Vector3).normalized().slerp((cw[1] as Vector3).normalized(), rd)
 				return [pw, false, slide[0] * r]
 			var k: Array = P[ty]
@@ -1015,7 +1028,12 @@ func _target() -> Array:
 			if ty == "over" and not chop.get("path", false):
 				var sq := lerpf(slide[0], slide[1], q)
 				var co: Array = _chop(q, sq)
-				co[0] = (co[0] as Vector3) + OVER_BACK * (1 - smoothstep(0, .4, q))   # tay từ sau đầu kéo ra trước
+				if chop.get("eye", false):
+					# từ thế vác vai phải vào cung chặt: tay rời vai đi lên – ra trước rồi bổ xuống theo cung (liền mạch, không
+					# nhảy: q = 0 đúng bằng thế lấy đà)
+					var kb := smoothstep(0, TAG_BLEND, q)
+					var tg: Array = _over_wind(1.0)
+					co = [(tg[0] as Vector3).lerp(co[0], kb), (tg[1] as Vector3).normalized().slerp((co[1] as Vector3).normalized(), kb), (tg[2] as Vector3).lerp(co[2], kb)]
 				return [co, true, sq]
 			var pr := _path(k, q)
 			# cổ tay trễ pha (chuỗi truyền lực vai → khuỷu → cổ tay → lưỡi): nửa đầu lưỡi trễ sau tay, tới lúc chạm bắt kịp,
