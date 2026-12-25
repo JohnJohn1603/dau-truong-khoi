@@ -11,7 +11,7 @@ func _ready() -> void:
 	env.environment.background_mode = Environment.BG_COLOR; env.environment.background_color = Color(.75, .8, .85)
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.environment.ambient_light_color = Color(.6, .6, .65)
 	add_child(env)
-	var h := PsxHand.bake(side, sp.split(":")[0], float(sp.split(":")[1]))
+	var h: Dictionary = (QuatHand.bake(side) if OS.has_environment("QUAT") else PsxHand.bake(side, sp.split(":")[0], float(sp.split(":")[1])))
 	print("wrist ", h.wrist, " width ", h.width)
 	var mi := MeshInstance3D.new(); mi.mesh = h.mesh; add_child(mi)
 	var mt := StandardMaterial3D.new(); mt.albedo_color = Color(.35, .45, .7); mi.material_override = mt

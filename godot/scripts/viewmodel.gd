@@ -476,8 +476,8 @@ func _place_block_arm(side: String, slot_vm: Transform3D) -> void:
 		av = av.normalized() if av.length() > .001 else slot_vm.basis.x.normalized()
 		var z := h.cross(av).normalized()
 		var empty := side == "l" and left_empty
-		var bk := PsxHand.bake(side.to_upper(), PsxHand.POSE_EMPTY[0] if empty else PsxHand.POSE[0], PsxHand.POSE_EMPTY[1] if empty else PsxHand.POSE[1])
-		var wl: Vector3 = bk.wrist * PSX_SCALE * (FIST_1H if not two_hand else 1.0)
+		var bk := _hand_bake(side, empty)
+		var wl: Vector3 = bk.wrist * _hand_scale() * (FIST_1H if not two_hand else 1.0)
 		wrist = o + h * wl.x + av * wl.y + z * wl.z
 		ik = _arm_ik(side, wrist); sh = ik[0]; elbow = ik[1]
 		dir = (elbow - wrist).normalized()
@@ -641,6 +641,12 @@ const PSX_WRIST_IN := .012   # bao cổ tay lấn vào cổ bàn tay PSX (che kh
 const PSX_CUFF_FLARE := true
 const PSX_CUFF := [.068, .05, 1.0]   # cổ tay áo loe: [bán kính miệng (phía bàn tay), bán kính phía khuỷu, cao]
 const PSX_CUFF_LEN := .085
+static var hand_model := "quat"   # quat: găng hoạt hình bốn ngón liền (Quaternius, CC0); psx: tay có ngón (PSX, CC0)
+const QUAT_SCALE := 1.35
+static func _hand_scale() -> float: return QUAT_SCALE if hand_model == "quat" else PSX_SCALE
+static func _hand_bake(side: String, empty: bool) -> Dictionary:
+	if hand_model == "quat": return QuatHand.bake(side.to_upper())
+	return PsxHand.bake(side.to_upper(), PsxHand.POSE_EMPTY[0] if empty else PsxHand.POSE[0], PsxHand.POSE_EMPTY[1] if empty else PsxHand.POSE[1])
 const PSX_FILL := .13
 const PSX_SCALE := 1.35  # bàn tay PSX so với kích thước gốc
 static var fist_style := "psx"   # psx: bàn tay có ngón (PSX First Person Arms, CC0); block: nắm tay khối kiểu Lego    # phóng nắm tay khi cầm vũ khí một tay    # bề rộng ngón cái dọc cán
@@ -671,9 +677,9 @@ func _place_fist(side: String, slot_vm: Transform3D, wrist_vm: Vector3) -> void:
 		# bàn tay có ngón (model PSX nướng sẵn ở tư thế nắm, khung nắm trùng khung này); tay không cầm gì: nắm đấm kín
 		var pm: MeshInstance3D = fr.get_node("psx")
 		var empty := side == "l" and left_empty
-		var bk := PsxHand.bake(side.to_upper(), PsxHand.POSE_EMPTY[0] if empty else PsxHand.POSE[0], PsxHand.POSE_EMPTY[1] if empty else PsxHand.POSE[1])
+		var bk := _hand_bake(side, empty)
 		pm.mesh = bk.mesh
-		pm.scale = Vector3.ONE * PSX_SCALE
+		pm.scale = Vector3.ONE * _hand_scale()
 		return
 	# khung: X dọc cán (về phía mũi), Y từ cổ tay qua cán, Z pháp tuyến; gốc ở tâm cán
 	var R := FIST_R; var J := FIST_J; var W := FIST_W
@@ -728,7 +734,7 @@ func _kaykit_arms(id: String) -> void:
 		var gc := _glove_color(m, sks[side] as Skeleton3D, side)
 		fists[side] = _make_fist(gc)
 		if fist_style == "psx": # nướng sẵn lúc vào trận (không giật khung lần đầu nắm / buông cán)
-			PsxHand.bake(side.to_upper()); PsxHand.bake(side.to_upper(), PsxHand.POSE_EMPTY[0], PsxHand.POSE_EMPTY[1])
+			_hand_bake(side, false); _hand_bake(side, true)
 		var fc := _forearm_colors(m, sks[side] as Skeleton3D, side)
 		# bàn tay có ngón: cổ tay áo xám nhạt (gần như không màu) cạnh bàn tay trông như khe hở trắng giữa tay và áo —
 		# dùng màu găng / da cho cổ tay, bàn tay liền một khối tới tay áo. Bao cổ tay có màu rõ (da thuộc) thì giữ.

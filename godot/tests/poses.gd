@@ -18,6 +18,7 @@ func _ready() -> void:
 	var fpv := a.size() > 5 and a[5] == "fp"
 	if OS.has_environment("FPARMS"): ViewModel.block_arms = OS.get_environment("FPARMS")
 	if OS.has_environment("ARMS"): ViewModel.arm_style = OS.get_environment("ARMS")
+	if OS.has_environment("HANDS"): ViewModel.hand_model = OS.get_environment("HANDS")
 	if OS.has_environment("FISTS"): ViewModel.fist_style = OS.get_environment("FISTS")
 	var vm: ViewModel = null
 	if fpv: v.make_first_person(); vm = ViewModel.new(); cam.add_child(vm); vm.setup(f)
